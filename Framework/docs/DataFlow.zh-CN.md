@@ -96,7 +96,7 @@ Bootstrap 扫描 ISDSCompatAdapter（反射，无静态引用）
 
 - **写**：`SDS_GameComponent_Grid.ExposeData` → `SDS_Ledger.ExposeData`（账本）+ `SDS_VanillaState.ExposeData`（运行壳）+ `sdsReclaim`（回收账本，组件级节点）；节点名与 LookMode 见《ModuleInterfaces.zh-CN.md》八。镜像 / 展示物 / 曝光都是派生缓存，除迁移用的镜像壳外不落盘。
 - **读**：组件构造的固定顺序见《ModuleRules.zh-CN.md》九第 7 步；`ExposeData` 只填内容、不重建 → `FinalizeInit` 输出一次载入报数。
-- **恢复**：结构事实由建筑 `SpawnSetup` 重新登记；镜像表由 `SyncAll` 按账本重建；未解析的 key 保留 `defName` / `stuffName` 等待下次解析；回收账本经 `sdsReclaim` 导入（旧 `sdsProtectedOutputs` 已于 2026-11-16 退役，见《SDS.Vanilla/CompatibilityRetirement.zh-CN.md》）。
+- **恢复**：结构事实由建筑 `SpawnSetup` 重新登记；镜像表由 `SyncAll` 按账本重建；未解析的 key 保留 `defName` / `stuffName` 等待下次解析；玩家可在库存面板二次确认后显式清除未解析条目（`SDS_Core.ClearUnresolved`，永久删除、不可撤销）；回收账本经 `sdsReclaim` 导入（旧 `sdsProtectedOutputs` 已于 2026-11-16 退役，见《SDS.Vanilla/CompatibilityRetirement.zh-CN.md》）。
 
 ```text
 存档 XML ◀──▶ SDS_GameComponent_Grid（壳） ◀──▶ SDS_Ledger + SDS_VanillaState

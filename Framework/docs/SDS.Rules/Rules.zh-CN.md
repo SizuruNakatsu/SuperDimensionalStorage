@@ -79,8 +79,8 @@
 
 ### 2.1 W22 外部消费只扣账
 
-- 规范句：外部消费只扣账、不回改预留；可用量 = max(0, 物理 − 预留)，预留可暂时大于物理。镜像的 `Destroy` 不走本口径（W19 fail-closed）。
-- 实现：`SDS_AvailabilityImpl.AvailableOf`（`RULE:W22`）；`TryConsumeMirror` 只扣账、不预留（当前无生产调用，镜像 Destroy 走 W19）；账本 `GetAvailable` 不裁剪他人预留。
+- 规范句：外部消费只扣账、不回改预留；可用量 = max(0, 物理 − 预留)，预留可暂时大于物理。镜像的外部 `Destroy` 亦走本口径（W19）。
+- 实现：`SDS_AvailabilityImpl.AvailableOf`（`RULE:W22`）；`TryConsumeMirror` 只扣账、不预留（Vanilla 外部销毁调用，扣镜像当前 `stackCount`，并返回扣账前的平均 HP / 腐烂供失败回滚）；账本 `GetAvailable` 不裁剪他人预留。
 - 检查方式：自检可用量区间；`LedgerTests.*`；E2 `AssertAvailableWithinTotal`。
 
 ### 2.2 W33 武器 / 衣物强制虚拟化

@@ -321,6 +321,14 @@ Release v3.2.5
 1. When taking B (items) from A (buildings) and hauling to C (cells, non-containers), items go straight into Hyperdimensional Space; Hyperdimensional Space can be treated as a vanilla storage zone cell, with no need to designate a storage zone as an intermediary.
 2. Improved the logic flow: removed the colonist/mechanoid endpoint special case; all endpoints now participate uniformly in vanilla priority and distance comparison, depositing directly only when the final destination is Hyperdimensional Space and its own endpoint is available.
 
+Updated: Nov 25, 7:33 PM
 Author: 中津静流
 Release v3.2.6
 Improved the mirror lifecycle: fill-type workbenches from mods such as the Vanilla Expanded (VE) series no longer throw errors when holding mirrors for extended periods.
+
+Updated: Dec 6, 10:03 AM
+Author: 中津静流
+Release v3.3
+1. Mirrors can now be externally destroyed and removed by third-party MODs, adapting to mods such as Black Tech; note that one mirror stack equals the entire stock count of its single category.
+2. Optimized chip implant positioning to support third-party unknown races; chips can now be removed through surgery.
+3. After a third-party MOD is removed, unknown defs left in stock can now be manually cleared by the player to eliminate stock warnings — at the cost that the stock cannot be recovered even if the MOD is installed again.

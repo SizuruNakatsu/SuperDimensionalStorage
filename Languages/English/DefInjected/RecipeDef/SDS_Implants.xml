@@ -1,6 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LanguageData>
 
+    <SDS_RemoveImplantA.label>remove super dimensional basic chip</SDS_RemoveImplantA.label>
+    <SDS_RemoveImplantA.description>Surgically remove the implanted super dimensional basic chip.</SDS_RemoveImplantA.description>
+    <SDS_RemoveImplantA.jobString>Removing super dimensional basic chip.</SDS_RemoveImplantA.jobString>
+
+    <SDS_RemoveImplantB.label>remove super dimensional advanced chip</SDS_RemoveImplantB.label>
+    <SDS_RemoveImplantB.description>Surgically remove the implanted super dimensional advanced chip.</SDS_RemoveImplantB.description>
+    <SDS_RemoveImplantB.jobString>Removing super dimensional advanced chip.</SDS_RemoveImplantB.jobString>
+
     <SDS_MakeImplantA.label>make super dimensional basic chip</SDS_MakeImplantA.label>
     <SDS_MakeImplantA.description>Make a super dimensional basic chip at a super dimensional core from 100 silver and 1 component.</SDS_MakeImplantA.description>
     <SDS_MakeImplantA.jobString>Making super dimensional basic chip.</SDS_MakeImplantA.jobString>

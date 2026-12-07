@@ -714,6 +714,39 @@ namespace SuperDimensionalStorage
         }
 
         /// <summary>
+        /// 清除全部未解析 def 的虚拟条目（玩家确认后的显式操作）。
+        /// 入：无。
+        /// 出：实际清除的条目数（0 = 没有可清除项）。
+        /// 副作用：stock / stockVitals / forbiddenKeys 同步移除，StockVersion++。
+        /// 区别：与 UnresolvedSnapshot 只读不同，本方法会永久删除账目；仅由 UI 的清除按钮在玩家确认后调用，
+        ///       读档 / 巡检等自动路径一律不得调用（R13 默认仍是保留）。
+        /// </summary>
+        internal int ClearUnresolved()
+        {
+            List<SDS_StockKey> remove = new List<SDS_StockKey>();
+            foreach (KeyValuePair<SDS_StockKey, long> pair in stock)
+            {
+                if (pair.Key == null || pair.Value <= 0L || pair.Key.Resolved || !pair.Key.HasIdentity)
+                {
+                    continue;
+                }
+                remove.Add(pair.Key);
+            }
+            for (int i = 0; i < remove.Count; i++)
+            {
+                SDS_StockKey key = remove[i];
+                stock.Remove(key);
+                stockVitals.Remove(key);
+                forbiddenKeys.Remove(key);
+            }
+            if (remove.Count > 0)
+            {
+                stockVersion++;
+            }
+            return remove.Count;
+        }
+
+        /// <summary>
         /// 把全部虚拟键追加到列表。
         /// 入：into —— 目标列表；null 忽略。
         /// 出：无；不清空目标列表。

@@ -74,37 +74,39 @@ namespace SuperDimensionalStorage
             return base.IndexOf(item);
         }
 
-        /// <summary>Remove 在投影上等价于整堆取走；批量只读操作期间只摘引用、不扣账。</summary>
+        /// <summary>Remove 在投影上等价于整件取走整堆；批量只读操作期间只摘引用、不扣账。</summary>
         public override bool Remove(Thing item)
         {
             EnsureFresh();
             List<Thing> list = InnerListForReading;
-            int index = list.LastIndexOf(item);
-            if (index < 0)
-            {
-                return false;
-            }
             if (viewOpDepth > 0)
             {
-                list.RemoveAt(index);
+                int viewIndex = list.LastIndexOf(item);
+                if (viewIndex < 0)
+                {
+                    return false;
+                }
+                list.RemoveAt(viewIndex);
                 return true;
             }
-            // Remove 没有返回值：只有"一件就能装下"的镜像才能安全地整件交出。
-            int stackLimit = item != null && item.def != null ? Math.Max(1, item.def.stackLimit) : 1;
-            if (item == null || item.stackCount > stackLimit)
+            // 投影理论上只含镜像；防御性保留非镜像走原版 Remove（按 holdingOwner 判定）。
+            if (item == null || !SDS_MirrorRegistry.IsMirror(item))
             {
-                return false;
+                return base.Remove(item);
             }
-            if (item.stackCount > 0 && !SDS_TakeService.TryTake(item, item.stackCount, out _))
+            // 0 库存：与外部销毁「0 也放行」一致，只摘引用。
+            if (item.stackCount <= 0)
             {
-                return false;
+                int zeroIndex = list.LastIndexOf(item);
+                if (zeroIndex < 0)
+                {
+                    return false;
+                }
+                list.RemoveAt(zeroIndex);
+                return true;
             }
-            index = list.LastIndexOf(item);
-            if (index >= 0)
-            {
-                list.RemoveAt(index);
-            }
-            return true;
+            // 整件语义：整堆取走只保留 TryTakeForTransfer 一份实现（不加 stackLimit 判据）。
+            return TryTakeForTransfer(item, item.stackCount, out _);
         }
 
         internal bool ContainsReference(Thing thing)

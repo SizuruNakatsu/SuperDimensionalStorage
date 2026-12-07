@@ -26,9 +26,9 @@
 | `CanDeposit(Thing)` / `TryDeposit(Thing, ISDS_Port, out int)` | 存入可行性 / 落账；虚拟通道实转虚 | Api / Vanilla |
 | `TryWithdraw(...)` / `TryWithdrawPreservedExact(...)` / `TryWithdrawPreservedExactAdopted(...)` / `TryWithdrawReservedForJob(...)` | 取货事务与 Job 接管（W21 / W24） | Api / Vanilla |
 | `TryReserveForJob(...)` / `TryReservePreservedForJob(...)` / `ReleaseJobReservation(int)` | Job 预留生命周期 | Vanilla |
-| `TryTakeMirror(...)` / `TryConsumeMirror(Thing, out int)` | 镜像取出 / 外部销毁确认（W22） | Api / Vanilla |
+| `TryTakeMirror(...)` / `TryConsumeMirror(Thing, out int)` / `TryConsumeMirror(Thing, out int, out SDS_StockVitals)` | 镜像取出 / 外部销毁确认（W22）；带 `vitals` 的重载返回扣账前平均 HP / 腐烂，供失败回滚 | Api / Vanilla |
 | `ConvertPreservedGearToVirtual()` | W34 玩家确认后的存量迁移 | Bootstrap |
-| `ReturnThing(...)`（两重载）/ `ReturnVirtualCount(...)` / `ReturnThings(...)` | 回充与失败退路（W27 / W49） | Api / Vanilla |
+| `ReturnThing(...)`（两重载）/ `ReturnVirtualCount(...)`（两重载）/ `ReturnThings(...)` | 回充与失败退路（W27 / W49）；带 `vitals` 的重载用于外部销毁失败回滚 | Api / Vanilla |
 | `IsProducedMarked` / `MarkProduced` / `UnmarkProduced` | 在途物化标记（W49） | Api / Vanilla |
 | `RegisterAll()` | 登记 4 个静态清理项与 Rules 自检提供者（E1） | Bootstrap |
 

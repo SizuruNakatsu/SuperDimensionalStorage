@@ -617,23 +617,40 @@ namespace SuperDimensionalStorage
 
         /// <summary>
         /// 外部消费确认能力（W22）：只扣账、不预留；账本不足时按现有量扣。
-        /// 当前无生产调用：镜像被外部 Destroy 已改为 W19 fail-closed（拒绝销毁），不再由此扣账。
+        /// 无 vitals 重载；外部销毁回滚必须用带 vitals 的重载。
         /// </summary>
         /// <remarks>入：mirror = 待销毁镜像（须在图上、未销毁、虚拟通道）。出：true = 允许销毁，consumed = 实扣件数。
         /// 区别：与 TryTakeMirror 的区别是不生成实物；与 TryWithdraw 的区别是不足额也放行。</remarks>
         public static bool TryConsumeMirror(Thing mirror, out int consumed)
+            => TryConsumeMirror(mirror, out consumed, out _);
+
+        /// <summary>
+        /// 外部消费确认能力（W22，带平均状态）：只扣账、不预留；账本不足时按现有量扣。
+        /// </summary>
+        /// <remarks>入：mirror = 待销毁镜像（须在图上、未销毁、虚拟通道）。出：true = 允许销毁，
+        /// consumed = 实扣件数，vitals = 扣账前的平均 HP / 腐烂。
+        /// 区别：与无 vitals 重载的唯一差别是额外捕获平均状态；扣账口径完全一致。</remarks>
+        public static bool TryConsumeMirror(Thing mirror, out int consumed, out SDS_StockVitals vitals)
         {
             consumed = 0;
+            vitals = null;
             SDS_Ledger ledger = SDS_CoreImpl.Ledger;
             if (ledger == null || mirror == null || mirror.Destroyed || !mirror.Spawned || mirror.Map == null)
             {
                 return false;
             }
-            SDS_StockKey key = SDS_StockData.FromThing(mirror);
-            if (key == null || key.thingDef == null || key.preserved)
+            // 键口径与外部销毁入口 / 回滚共用同一规则（含保真账本分流），不再单独走 FromThing。
+            if (!TryGetStockKey(mirror, out SDS_StockKey key)
+                || key == null || key.thingDef == null || key.preserved)
             {
                 return false;
             }
+            // 扣账前捕获平均状态：整堆扣完后账本条目可能被移除，之后再取就只剩默认值。
+            vitals = new SDS_StockVitals
+            {
+                hitPoints = SDS_StockData.CaptureHitPoints(mirror),
+                rotProgress = SDS_StockData.CaptureRotProgress(mirror)
+            };
             return ledger.TryConsumeVirtual(key, mirror.stackCount, out consumed);
         }
 
@@ -683,15 +700,21 @@ namespace SuperDimensionalStorage
 
         /// <summary>销毁失败时的数量回充：只补虚拟账本，不涉及实物。</summary>
         /// <remarks>入：key = 虚拟键（保真键 / null / count ≤0 一律 false）；count = 件数。出：true = 已补账。
-        /// 区别：与 ReturnThing 的区别是没有实物、不做物化。</remarks>
+        /// 区别：与 ReturnThing 的区别是没有实物、不做物化；本重载不恢复平均状态。</remarks>
         public static bool ReturnVirtualCount(SDS_StockKey key, int count)
+            => ReturnVirtualCount(key, count, null);
+
+        /// <summary>销毁失败时的数量回充（带平均状态）：只补虚拟账本，不涉及实物。</summary>
+        /// <remarks>入：key = 虚拟键（保真键 / null / count ≤0 一律 false）；count = 件数；vitals = 平均 HP / 腐烂（可空）。
+        /// 出：true = 已补账。区别：与无 vitals 重载的唯一差别是恢复平均状态；补账口径完全一致。</remarks>
+        public static bool ReturnVirtualCount(SDS_StockKey key, int count, SDS_StockVitals vitals)
         {
             SDS_Ledger ledger = SDS_CoreImpl.Ledger;
             if (ledger == null || key == null || key.preserved || count <= 0)
             {
                 return false;
             }
-            return ledger.TryDepositVirtual(key, count, null);
+            return ledger.TryDepositVirtual(key, count, vitals);
         }
 
         /// <summary>批量回充（逐件走 ReturnThing，忽略单件结果）。入：things = 列表，可空。出：无。

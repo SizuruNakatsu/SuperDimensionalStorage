@@ -10,7 +10,7 @@
 > Lightweight digital-storage mod for RimWorld 1.7.
 > All Hyperdimensional Space Cores, Hyperdimensional Space Anchors, colonists carrying a Hyperdimensional Space Chip (and their mechanoids) **share one single ultra-large-capacity Hyperdimensional Space** — virtual stock is fully visible, readable, findable, takeable and storable for vanilla systems, with no manual materialization.
 
-- **Version**: v3.2.6 (2026-11) · full history: [Changelog (English)](Framework/docs/CHANGELOG.en.md) / [更新日志 (中文)](Framework/docs/CHANGELOG.zh-CN.md)
+- **Version**: v3.3 (2026-12) · full history: [Changelog (English)](Framework/docs/CHANGELOG.en.md) / [更新日志 (中文)](Framework/docs/CHANGELOG.zh-CN.md)
 - **Game**: RimWorld 1.7 (.NET 10 runtime)
 - **Dependency**: [Harmony](https://steamcommunity.com/sharedfiles/filedetails/?id=2009463077)
 - **Author**: 中津静流 (Sizuru) · Art: PSIONIC海豹
@@ -21,7 +21,7 @@
 
 The author's role: requirements definition, architecture design, acceptance criteria, in-game testing and bug root-cause analysis. Quality does not rely on trusting a person — it is backed by verifiable mechanisms:
 
-- **234 xUnit unit tests**: ledger conservation, save/load round-trips, transaction rollback, migration, identity dedup and other core invariants are pinned by tests;
+- **250 xUnit unit tests**: ledger conservation, save/load round-trips, transaction rollback, migration, identity dedup and other core invariants are pinned by tests;
 - **In-game self-check system**: startup reports patch install counts (A/B), 11 host-interface injection states and adapter application status; runtime reports cover ledger invariants and availability consistency;
 - **Independent per-patch degradation**: every Harmony patch and third-party adapter runs in its own try/catch — a failure degrades only that feature and logs it, never breaking vanilla behavior or the rest of the mod.
 
@@ -51,6 +51,7 @@ Storage mods traditionally suffer from missing features, redundant features, bug
 **General compatibility**:
 
 - Any mod that strictly calls vanilla function APIs (this mod only patches at the vanilla API level);
+- Mirrors (virtual-channel stock projections) can be safely destroyed or removed by other mods: the ledger debits the whole stack the caller sees and rolls back on failure — no manual cleanup needed;
 - Any non-fully-automated third-party workbench;
 - A **public API (v4)** — the five-axis facade (See / Read / Find / Take / Store) lets third-party mods use the Hyperdimensional Space as an inventory backend. Public surface manifests: [`Source/Tools/PublicSurface/`](Source/Tools/PublicSurface/).
 
@@ -180,7 +181,7 @@ Detailed evidence via email is the only official fast-feedback channel. The `[�
 > RimWorld 1.7 轻量化数字化存储 MOD。
 > 所有超维空间核心、超维空间锚点、携带超维空间芯片的殖民者（及其机械体）**共享同一个超大容量超维空间**——虚拟物资对原版机制完全可见、可读、可取、可存，无需手动实物化。
 
-- **当前版本**：v3.2.6（2026-11），完整版本历史见 [更新日志 (中文)](Framework/docs/CHANGELOG.zh-CN.md) / [Changelog (English)](Framework/docs/CHANGELOG.en.md)
+- **当前版本**：v3.3（2026-12），完整版本历史见 [更新日志 (中文)](Framework/docs/CHANGELOG.zh-CN.md) / [Changelog (English)](Framework/docs/CHANGELOG.en.md)
 - **游戏版本**：RimWorld 1.7（.NET 10 运行时）
 - **前置依赖**：[Harmony](https://steamcommunity.com/sharedfiles/filedetails/?id=2009463077)
 - **作者**：中津静流（Sizuru）　美术：PSIONIC海豹
@@ -191,7 +192,7 @@ Detailed evidence via email is the only official fast-feedback channel. The `[�
 
 作者承担的角色是：需求定义、架构设计、验收标准制定、游戏内实测与 bug 根因定位。代码质量的保障不依赖对作者个人的信任，而依赖以下可验证的机制：
 
-- **234 个 xUnit 单元测试**：账本守恒、存读档往返、事务回滚、迁移、身份去重等核心不变量全部有测试固化；
+- **250 个 xUnit 单元测试**：账本守恒、存读档往返、事务回滚、迁移、身份去重等核心不变量全部有测试固化；
 - **游戏内自检系统**：启动时输出补丁安装数（A/B）、11 个宿主接口注入状态、适配器应用状态；运行期可生成账本不变量与可用量一致性报告；
 - **全补丁独立降级**：每个 Harmony 补丁、每个第三方适配器独立 try/catch，失败只降级对应功能并写入日志，不影响原版行为与本 MOD 其他功能。
 
@@ -221,6 +222,7 @@ Detailed evidence via email is the only official fast-feedback channel. The `[�
 **通用兼容**：
 
 - 所有严格调用原版函数 API 的 MOD（本 MOD 只在原版 API 层补丁）；
+- 其它 MOD 对镜像（虚拟通道库存投影）的外部销毁 / 移除会安全扣减超维库存：按调用方看到的整堆扣账、失败自动回滚，无需手动清理；
 - 所有非全自动的第三方工作台；
 - 提供**公共 API（版本 v4）**：看 / 读 / 找 / 取 / 存五轴门面，第三方 MOD 可直接把超维空间当作库存后端。API 公开面见 [`Source/Tools/PublicSurface/`](Source/Tools/PublicSurface/)。
 

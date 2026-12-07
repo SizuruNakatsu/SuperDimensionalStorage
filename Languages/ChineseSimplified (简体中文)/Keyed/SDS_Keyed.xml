@@ -24,6 +24,10 @@
     <SDS.Window.UnresolvedHeader>未解析条目 {0} 类：def / Mod 缺失，账目已保留，当前不可取用</SDS.Window.UnresolvedHeader>
     <SDS.Window.RetryResolve>重试解析</SDS.Window.RetryResolve>
     <SDS.Window.RetryResolveDone>重试解析完成：仍有 {0} 类无法解析。</SDS.Window.RetryResolveDone>
+    <SDS.Window.UnresolvedClear>清除</SDS.Window.UnresolvedClear>
+    <SDS.Window.UnresolvedClearTip>永久删除全部未解析条目（含数量与堆平均状态）。</SDS.Window.UnresolvedClearTip>
+    <SDS.Window.UnresolvedClearConfirm>确认清除这 {0} 类未解析条目？&#10;&#10;后果：条目及其数量、堆平均生命值 / 腐烂进度将被永久删除，无法取回；即使重新安装缺失的 Mod 也不会恢复。&#10;&#10;建议先确认第三方 Mod 是否只是暂时停用。</SDS.Window.UnresolvedClearConfirm>
+    <SDS.Window.UnresolvedClearDone>已清除 {0} 类未解析条目。</SDS.Window.UnresolvedClearDone>
 
     <SDS.Window.OutputButton>输出</SDS.Window.OutputButton>
     <SDS.Window.BigTitle>超维空间存储</SDS.Window.BigTitle>

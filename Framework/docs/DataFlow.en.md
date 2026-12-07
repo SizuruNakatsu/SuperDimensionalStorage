@@ -96,7 +96,7 @@ third-party mod containers / recipes / UI ──▶ adapter callbacks (facts onl
 
 - **Write**: `SDS_GameComponent_Grid.ExposeData` → `SDS_Ledger.ExposeData` (ledger) + `SDS_VanillaState.ExposeData` (runtime shell) + `sdsReclaim` (the reclaim ledger, a component-level node); node names and LookMode are in ModuleInterfaces.en.md §8. Mirrors / display things / exposure are all derived caches; nothing is written to disk except the mirror shells kept for migration.
 - **Read**: the fixed component-construction order is ModuleRules.en.md §9 step 7; `ExposeData` only fills content and never rebuilds → `FinalizeInit` emits a single post-load count report.
-- **Restore**: structural facts are re-registered by building `SpawnSetup`; the mirror table is rebuilt from the ledger by `SyncAll`; unresolved keys keep `defName` / `stuffName` and wait for the next resolution pass; the reclaim ledger is imported via `sdsReclaim` (the old `sdsProtectedOutputs` was retired on 2026-11-16, see SDS.Vanilla/CompatibilityRetirement.en.md).
+- **Restore**: structural facts are re-registered by building `SpawnSetup`; the mirror table is rebuilt from the ledger by `SyncAll`; unresolved keys keep `defName` / `stuffName` and wait for the next resolution pass; the player can explicitly clear unresolved entries from the stock panel after a second confirmation (`SDS_Core.ClearUnresolved`, permanent and irreversible); the reclaim ledger is imported via `sdsReclaim` (the old `sdsProtectedOutputs` was retired on 2026-11-16, see SDS.Vanilla/CompatibilityRetirement.en.md).
 
 ```text
 save XML ◀──▶ SDS_GameComponent_Grid (shell) ◀──▶ SDS_Ledger + SDS_VanillaState

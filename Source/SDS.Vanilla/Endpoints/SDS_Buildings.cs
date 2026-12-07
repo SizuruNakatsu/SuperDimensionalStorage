@@ -1195,6 +1195,31 @@ namespace SuperDimensionalStorage
         }
     }
 
+    /// <summary>
+    /// 芯片取出（手术 / 其他走原版 RemoveHediff 的移除路径）：
+    /// 端点集合与芯片缓存失效；芯片识别本身只认 hediff def，不绑定身体部位。
+    /// </summary>
+    [HarmonyPatch(typeof(Pawn_HealthTracker), nameof(Pawn_HealthTracker.RemoveHediff))]
+    internal static class Patch_SDS_EndpointChipRemoved
+    {
+        public static void Postfix(Hediff hediff)
+        {
+            try
+            {
+                if (hediff != null
+                    && (hediff.def == SDS_HediffDefOf.ChipA || hediff.def == SDS_HediffDefOf.ChipB))
+                {
+                    SDS_ImplantUtility.NotifyChipStateChanged();
+                    SDS_Rules.NotifyEndpointChanged();
+                }
+            }
+            catch (Exception e)
+            {
+                SDS_Diag.ErrorOnce("端点：芯片取出事件处理失败（已忽略）", e);
+            }
+        }
+    }
+
     /// <summary>带芯片小人 / 机械体进图：端点候选与可用性都可能变化。</summary>
     [HarmonyPatch(typeof(Pawn), nameof(Pawn.SpawnSetup), new[] { typeof(Map), typeof(bool) })]
     internal static class Patch_SDS_EndpointPawnSpawned

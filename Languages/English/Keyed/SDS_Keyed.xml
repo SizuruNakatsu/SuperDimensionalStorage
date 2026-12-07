@@ -24,6 +24,10 @@
     <SDS.Window.UnresolvedHeader>Unresolved entries: {0} (missing def / mod; kept in the ledger, not usable)</SDS.Window.UnresolvedHeader>
     <SDS.Window.RetryResolve>Retry</SDS.Window.RetryResolve>
     <SDS.Window.RetryResolveDone>Retry finished: {0} entries still unresolved.</SDS.Window.RetryResolveDone>
+    <SDS.Window.UnresolvedClear>Clear</SDS.Window.UnresolvedClear>
+    <SDS.Window.UnresolvedClearTip>Permanently delete all unresolved entries (including counts and averaged vitals).</SDS.Window.UnresolvedClearTip>
+    <SDS.Window.UnresolvedClearConfirm>Clear these {0} unresolved entries?&#10;&#10;Consequence: the entries, their counts and averaged hit points / rot progress will be permanently deleted and cannot be recovered; reinstalling the missing mod will NOT restore them.&#10;&#10;Make sure the third-party mod is not just temporarily disabled.</SDS.Window.UnresolvedClearConfirm>
+    <SDS.Window.UnresolvedClearDone>Cleared {0} unresolved entries.</SDS.Window.UnresolvedClearDone>
 
     <SDS.Window.OutputButton>Output</SDS.Window.OutputButton>
     <SDS.Window.BigTitle>Super Storage</SDS.Window.BigTitle>

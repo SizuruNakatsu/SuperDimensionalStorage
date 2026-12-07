@@ -277,9 +277,17 @@ namespace SuperDimensionalStorage
     [HarmonyPriority(Priority.Low)]
     internal static class Patch_SDS_MirrorDestroyConsume
     {
-        public static bool Prefix(Thing __instance)
+        public static bool Prefix(Thing __instance, ref SDS_ExternalDestroyState __state)
         {
-            return SDS_MirrorConsume.Allow(__instance);
+            return SDS_MirrorConsume.TryBegin(__instance, out __state);
+        }
+
+        public static Exception Finalizer(Thing __instance, SDS_ExternalDestroyState __state,
+            Exception __exception)
+        {
+            SDS_MirrorConsume.Finish(__instance, __state,
+                __instance != null && __instance.Destroyed, __exception);
+            return __exception;
         }
     }
 
@@ -287,9 +295,17 @@ namespace SuperDimensionalStorage
     [HarmonyPriority(Priority.Low)]
     internal static class Patch_SDS_MirrorDestroyConsumeWithComps
     {
-        public static bool Prefix(ThingWithComps __instance)
+        public static bool Prefix(ThingWithComps __instance, ref SDS_ExternalDestroyState __state)
         {
-            return SDS_MirrorConsume.Allow(__instance);
+            return SDS_MirrorConsume.TryBegin(__instance, out __state);
+        }
+
+        public static Exception Finalizer(ThingWithComps __instance, SDS_ExternalDestroyState __state,
+            Exception __exception)
+        {
+            SDS_MirrorConsume.Finish(__instance, __state,
+                __instance != null && __instance.Destroyed, __exception);
+            return __exception;
         }
     }
 }

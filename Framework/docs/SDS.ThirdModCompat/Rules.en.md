@@ -103,12 +103,12 @@
 
 > CE ammo refill policy (implementation fact, no new rule ID): the count supplied by `TryFindSupplyAmmo` = `MissingToFullMagazine ∩ stackLimit` (preferring `SelectedAmmo`; when not drafted, falling back to `CurAmmoSet` is allowed); the amount actually carried on the trip is clamped by the vanilla `TakeInventory` / CE's own reload chain — the adapter neither clamps the carried amount nor judges availability (R11).
 
-## 5. Compatibility Boundary (Frozen, 2026-11-16)
+## 5. Compatibility Boundary (Frozen, 2026-11-16; §5.3 revised 2026-12-06 to align with W19)
 
 > This section is the final boundary of "this mod's generic third-party compatibility"; new requirements must first be re-adjudicated under E3 — no ad-hoc holes may be opened inside adapters.
 
 1. Third parties that explicitly require 1 thing (`count = 1` / `SplitOff(1)` / iterating `Thing` by `Thing`): **no count intervention**; this mod only guarantees that every single-thing withdrawal matches the real storage.
 2. Only behaviors going through the vanilla seams are covered: `SplitOff` / `TryStartCarry` / `TakeToInventory` / `ThingOwner` / the vanilla driver's `Notify_Starting` / `Toils_Haul.ErrorCheckForCarry` / `ReservationManager` reservations.
-3. Third parties that bypass those seams and `Destroy` mirrors directly: **fail-closed (refuse + warn)**, not supported; `ThingOwner.Remove` (no return value) is likewise refused, not supported.
+3. Third parties that bypass those seams and `Destroy` mirrors directly: handled uniformly by W19 — adapters neither hook in nor deduct twice; W19's deduction basis and failure branches are in SDS.Vanilla/Rules.en.md §10. `ThingOwner.Remove` is handled under the projection owner's withdrawal basis (removing the whole thing debits the whole stack; inside read-only batch views only the reference is dropped), not refused. Directly mutating `stackCount`, moving, or copying mirrors is outside the guarantee.
 4. No new adapters for individual mods; unless there is a separate L2 adjudication with the impact surface registered.
 5. If a third party withdraws with `job.count ≤ 0` and has already reserved the mirror (`Reservation.StackCount`, -1 = whole stack), W58 fills the count in uniformly; third parties neither need to nor may register counts themselves.

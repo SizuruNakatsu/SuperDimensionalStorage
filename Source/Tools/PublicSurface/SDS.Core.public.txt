@@ -23,6 +23,7 @@ ISDS_LedgerRead :: void CopyKeys(List<SDS_StockKey> into);
 ISDS_LedgerRead :: void CopyKeysForDef(ThingDef def, List<SDS_StockKey> into);
 ISDS_LedgerRead :: void CopyPreservedKeysForDef(ThingDef def, List<SDS_StockKey> into);
 SDS_Core :: public static bool SetForbidden(SDS_StockKey key, bool forbidden)
+SDS_Core :: public static int ClearUnresolved()
 SDS_Core :: public static ISDS_LedgerHost CreateLedger()
 SDS_Core :: public static ISDS_LedgerRead Ledger
 SDS_Core :: public static long UsedCapacity

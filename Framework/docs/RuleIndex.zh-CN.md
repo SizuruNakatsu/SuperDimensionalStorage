@@ -26,9 +26,9 @@
 | W2 | 投影 owner 的取用 / 物化统一走取货主干（`SDS_TakeService` / 执行器），不得自行扣账。 | SDS.Vanilla/规则 §十 | `SDS_EndpointHandle.cs` | `CheckPatchInventory.ps1`：挂点存在 |
 | W5 | 镜像作为 Job 目标 / 携带 / 拆分目标时，取真身发生在消费接缝（W58 数量补齐、W59 消费点物化）或取货原语（SplitOff / CarryTracker / ThingOwner），不在 `StartJob` 派活期物化。 | SDS.Vanilla/规则 §十 | — | `CheckPatchInventory.ps1`：挂点存在 |
 | W18 | 未 `Unmark` 的镜像拒绝 `DeSpawn`；地图卸载窗口临时放行。 | SDS.Vanilla/规则 §十 | — | `CheckPatchInventory.ps1`：挂点存在 |
-| W19 | 镜像被外部 `Destroy` 时 fail-closed：拒绝销毁并一次性告警；不得按镜像当前数量做整品类扣账；内部清理必须先 `Unmark`。 | SDS.Vanilla/规则 §十 | — | `CheckPatchInventory.ps1`：挂点存在 |
+| W19 | 外部销毁镜像 = 外部消费：按镜像当前 `stackCount` 扣整堆（不足按现有量、0 也放行、不回改预留）→ 收口 Job → `Unmark` → 放行；失败回滚（含平均 HP / 腐烂）并重新登记；读档 / 卸载 / 非 `Playing` / 未 spawn / 零栈 / 不可销毁放行不扣；内部清理先 `Unmark`。 | SDS.Vanilla/规则 §十 | `SDS_Mirrors.cs` | `CheckPatchInventory.ps1`：挂点存在 |
 | W20 | 镜像不参与合并语义；吸收先取货。 | SDS.Vanilla/规则 §十 | — | `CheckPatchInventory.ps1`：挂点存在 |
-| W22 | 外部消费只扣账、不回改预留；可用量 = max(0, 物理 − 预留)，预留可暂时大于物理。镜像的 `Destroy` 不走本口径（W19 fail-closed）。 | SDS.Rules/规则 §一 | `SDS_Availability.cs` | 自检：可用量区间 |
+| W22 | 外部消费只扣账、不回改预留；可用量 = max(0, 物理 − 预留)，预留可暂时大于物理。镜像的外部 `Destroy` 亦走本口径（W19）。 | SDS.Rules/规则 §一 | `SDS_Availability.cs` | 自检：可用量区间 |
 | W23 | 交易成交前按行校验：虚拟按 key 共享预算，保真按自身分组桶，本地 / 远程 / 聚落 / 商队同一套。 | SDS.Vanilla/规则 §十 | SDS_Trade.cs | — |
 | W24 | 保真交付只从同一分组桶摘真身；桶内不足整笔拒绝，禁止跨桶顶替。 | SDS.Vanilla/规则 §十 | SDS_Trade.cs | — |
 | W25 | 编成差额与装载差额是两个不同口径：编成（出发校验）= `CountToTransfer − 行内未被任何 holder 持有的实物量`（不含展示物）；装载（派活）= `CountToTransfer − 该容器原版在途 Job 已认领量`（`HaulToTransporter` / `HaulToPortal` 的 `initialCount`，不含本 Mod 待派活）。两者不得互换：装载不以地图实物量扣减，因为原版只在找不到可装实物时才让超维空间接管；编成阶段没有该容器的原版在途 Job，故第二项为 0。 | SDS.Vanilla/规则 §十 | SDS_CaravanTransport.cs | — |

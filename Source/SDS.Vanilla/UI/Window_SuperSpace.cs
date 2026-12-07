@@ -605,7 +605,7 @@ namespace SuperDimensionalStorage
         }
 
         /// <summary>未解析区（def 暂缺）：只展示、不可选中、不可取出；修复 def 后读档自动恢复。</summary>
-        private static void DrawUnresolvedSection(Rect rect, List<SDS_StockEntry> entries)
+        private void DrawUnresolvedSection(Rect rect, List<SDS_StockEntry> entries)
         {
             GameFont prevFont = Text.Font;
             TextAnchor prevAnchor = Text.Anchor;
@@ -616,7 +616,15 @@ namespace SuperDimensionalStorage
                 line.height = 18f;
                 Text.Font = GameFont.Tiny;
                 Text.Anchor = TextAnchor.MiddleLeft;
-                Widgets.Label(line, "SDS.Window.UnresolvedHeader".Translate(entries.Count).ToString());
+                const float clearWidth = 56f;
+                Rect headerRect = new Rect(line.x, line.y, Mathf.Max(0f, line.width - clearWidth - 4f), line.height);
+                Widgets.Label(headerRect, "SDS.Window.UnresolvedHeader".Translate(entries.Count).ToString());
+                Rect clearRect = new Rect(line.xMax - clearWidth, line.y, clearWidth, line.height);
+                if (Widgets.ButtonText(clearRect, "SDS.Window.UnresolvedClear".Translate().ToString()))
+                {
+                    ConfirmClearUnresolved(entries.Count);
+                }
+                TooltipHandler.TipRegion(clearRect, "SDS.Window.UnresolvedClearTip".Translate().ToString());
                 line.y += 18f;
                 int max = Mathf.Min(entries.Count, Mathf.FloorToInt((rect.height - 26f) / 18f));
                 for (int i = 0; i < max; i++)
@@ -634,6 +642,22 @@ namespace SuperDimensionalStorage
                 Text.Anchor = prevAnchor;
                 Text.Font = prevFont;
             }
+        }
+
+        /// <summary>清除未解析条目前的二次确认；确认后永久删除，不可撤销。</summary>
+        private void ConfirmClearUnresolved(int count)
+        {
+            Find.WindowStack.Add(Dialog_MessageBox.CreateConfirmation(
+                "SDS.Window.UnresolvedClearConfirm".Translate(count),
+                delegate
+                {
+                    int removed = SDS_Core.ClearUnresolved();
+                    message = "SDS.Window.UnresolvedClearDone".Translate(removed).ToString();
+                    rowsDirty = true;
+                },
+                null,
+                destructive: true,
+                title: "SDS.Window.UnresolvedClear".Translate().ToString()));
         }
 
         private static void DrawCentered(Rect rect, string text)

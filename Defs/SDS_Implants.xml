@@ -165,6 +165,38 @@
         <initialSeverity>1</initialSeverity>
     </HediffDef>
 
+    <!-- ============================================================
+         取出：只提供手术取出，不提供手术植入（植入仍只走右键使用）。
+         ParentName = SurgeryRemoveImplantBase 提供原版标准手术字段
+         （Recipe_RemoveImplant、1 份药品、医疗 5 级、isViolation、recipeUsers = Human/CreepJoiner）。
+         取出成功后由 Recipe_RemoveImplant 按 HediffDef.spawnThingOnRemoved 掉回对应芯片物品。
+         HAR 种族（如 Milira）在 ResolveReferences 时会因 humanRecipeImport 自动把
+         本条配方追加到 race.recipes 并把种族加入 recipeUsers，无需额外补丁。
+         ============================================================ -->
+    <RecipeDef ParentName="SurgeryRemoveImplantBase">
+        <defName>SDS_RemoveImplantA</defName>
+        <label>取出超维空间基础芯片</label>
+        <description>通过手术取出已植入的超维空间基础芯片。</description>
+        <descriptionHyperlinks>
+            <ThingDef>SDS_ImplantA</ThingDef>
+            <HediffDef>SDS_ImplantHediffA</HediffDef>
+        </descriptionHyperlinks>
+        <jobString>正在取出超维空间基础芯片。</jobString>
+        <removesHediff>SDS_ImplantHediffA</removesHediff>
+    </RecipeDef>
+
+    <RecipeDef ParentName="SurgeryRemoveImplantBase">
+        <defName>SDS_RemoveImplantB</defName>
+        <label>取出超维空间高级芯片</label>
+        <description>通过手术取出已植入的超维空间高级芯片。</description>
+        <descriptionHyperlinks>
+            <ThingDef>SDS_ImplantB</ThingDef>
+            <HediffDef>SDS_ImplantHediffB</HediffDef>
+        </descriptionHyperlinks>
+        <jobString>正在取出超维空间高级芯片。</jobString>
+        <removesHediff>SDS_ImplantHediffB</removesHediff>
+    </RecipeDef>
+
     <!-- 制造：超维空间基础芯片（100 银 + 1 零部件）。
          制造台 = 「超维空间核心」SDS_BuildingCore，这是**唯一**制作途径（原版精密装配台已移除）。
          核心的 thingClass 是 Building_WorkTable 的子类，并配了 WorkGiverDef `SDS_DoBillsCore`

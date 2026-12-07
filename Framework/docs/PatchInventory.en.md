@@ -39,8 +39,8 @@
 | `Patch_SDS_MirrorNoDeSpawn` | `Thing.DeSpawn` | Consumption | Projection | SDS.Vanilla/Rules §10 | W18 | Mirrors refuse DeSpawn unless Unmarked |
 | `Patch_SDS_MirrorNoDeSpawnWithComps` | `ThingWithComps.DeSpawn` | Consumption | Projection | SDS.Vanilla/Rules §10 | W18 | Same as above (WithComps subclass) |
 | `Patch_SDS_MapDeinitAllowMirrorDespawn` | `MapDeiniter.Deinit` | Consumption | Projection | SDS.Vanilla/Rules §10 | W18 | Temporarily allows mirror DeSpawn during map unloading; also calls `EvacuateForStructureChange` before `Deinit` to evacuate this map's projections |
-| `Patch_SDS_MirrorDestroyConsume` | `Thing.Destroy` | Consumption | Projection | SDS.Vanilla/Rules §10 | W19 | External destruction of mirrors is **fail-closed**: refuse destruction + one-time warning; internal cleanup Unmarks first and bypasses this check |
-| `Patch_SDS_MirrorDestroyConsumeWithComps` | `ThingWithComps.Destroy` | Consumption | Projection | SDS.Vanilla/Rules §10 | W19 | Same as above (WithComps subclass) |
+| `Patch_SDS_MirrorDestroyConsume` | `Thing.Destroy` | Consumption | Projection | SDS.Vanilla/Rules §10 | W19 | External mirror destruction: debit the whole stack per the current `stackCount` and allow it; roll back if `Destroy` did not take effect / threw (including average HP / rot); internal cleanup Unmarks first and bypasses this check |
+| `Patch_SDS_MirrorDestroyConsumeWithComps` | `ThingWithComps.Destroy` | Consumption | Projection | SDS.Vanilla/Rules §10 | W19 | Same as above (WithComps subclass); deducts only once when nested with `Thing.Destroy` |
 | `Patch_SDS_MirrorReserveNonExclusiveCanReserve` | `ReservationManager.CanReserve` | Consumption | Projection | SDS.Vanilla/Rules §10 | W61 | Reservation conflicts on mirror targets are always ignored; **returns false when G is off** (candidate-stage filtering, preventing Job infinite loops); non-mirrors unchanged |
 | `Patch_SDS_MirrorReserveNonExclusiveCanReserveStack` | `ReservationManager.CanReserveStack` | Consumption | Projection | SDS.Vanilla/Rules §10 | W61 | Reservable count for a mirror target = the mirror's current stack count; **returns 0 when G is off** |
 | `Patch_SDS_MirrorNoRealtimeDraw` | `Thing.DynamicDrawPhaseAt` | Seeing/Search | Projection | SDS.Vanilla/Rules §11 | — | Mirrors are excluded from realtime drawing |
@@ -270,7 +270,8 @@
 
 | Patch class | Node | Layer | Reason | Authority | Rules | Function |
 |---|---|---|---|---|---|---|
-| `Patch_SDS_EndpointChipAdded` | `Pawn_HealthTracker.AddHediff` | Boundary | Rule | SDS.Vanilla/Interfaces §4.1 | — | Marks the endpoint registry dirty after chips are added or removed |
+| `Patch_SDS_EndpointChipAdded` | `Pawn_HealthTracker.AddHediff` | Boundary | Rule | SDS.Vanilla/Interfaces §4.1 | — | Marks the endpoint registry / chip cache dirty after a chip is implanted |
+| `Patch_SDS_EndpointChipRemoved` | `Pawn_HealthTracker.RemoveHediff` | Boundary | Rule | SDS.Vanilla/Interfaces §4.1 | — | Marks the endpoint registry / chip cache dirty after a chip is removed (surgery / other removal paths) |
 | `Patch_SDS_EndpointPawnSpawned` | `Pawn.SpawnSetup` | Boundary | Rule | SDS.Vanilla/Interfaces §4.1 | — | Refreshes endpoints and the map set when player / chip pawns enter a map |
 | `Patch_SDS_PlayerPresencePawnDespawned` | `Pawn.DeSpawn` | Boundary | Rule | SDS.Vanilla/Interfaces §4.1 | — | Refreshes the map set when player pawns leave a map |
 | `Patch_SDS_PlayerPresenceFactionChanged` | `Pawn.SetFaction` | Boundary | Rule | SDS.Vanilla/Interfaces §4.1 | — | Refreshes the map set on faction change |
@@ -418,7 +419,7 @@
 | `SDS_PreservedUsage.cs` | 9 |
 | `SDS_Selection.cs` | 5 |
 | `Patch_VanillaSeams.cs` | 11 |
-| `SDS_Buildings.cs` | 4 |
+| `SDS_Buildings.cs` | 5 |
 | `SDS_Implants.cs` | 2 |
 | `SDS_Transmission.cs` | 2 |
 | `SDS_UI.cs` | 5 |
@@ -427,18 +428,18 @@
 | `SDS_HaulCountIntent.cs` | 1 |
 | `SDS_MirrorConsumeSeams.cs` | 4 |
 | `SDS_MirrorReservations.cs` | 2 |
-| **Total (attribute patches)** | **112** |
+| **Total (attribute patches)** | **113** |
 | Registry entries (19 guards + 10 projection owners, see §11) | 29 |
-| **Total (patch points)** | **141** |
+| **Total (patch points)** | **142** |
 | Dynamic patches (Pick Up And Haul / Combat Extended / UF Light Industries Furniture / Manipulator Beam Emitter / Milira Expanded - Future Technology / CeleTech Shuttle Extension / ProjectE — all in `SDS_ModCompat*.cs`: files split by responsibility within one directory, one per third party) | 7 groups (multi-target) |
 
 > The public API (`SDS_API`) is a code facade, not a Harmony patch, and is not counted in the table above; its contract is in [PublicAPI.en.md](PublicAPI.en.md). Phases 1–4 (the See/Read/Find/Store/Take facades + adapter migration) and the phase-5 thin adapters for Manipulator Beam Emitter / CeleTech Shuttle Extension are implemented; phase 6 has not started.
 
-> Source measurements are authoritative: attribute classes **112** + registry entries **29** = patch points **141** (reconciled by the checker on 2026-11-16; the attribute count covers both `[HarmonyPatch(...)]` and `[HarmonyPatch]`+`TargetMethod()` forms).
-> Source measurement: TargetMethod text keys deduplicated to **138** (see the §11 acceptance criteria; the difference comes from multiple classes hooking the same method).
+> Source measurements are authoritative: attribute classes **113** + registry entries **29** = patch points **142** (reconciled by the checker on 2026-11-16; the attribute count covers both `[HarmonyPatch(...)]` and `[HarmonyPatch]`+`TargetMethod()` forms).
+> Source measurement: TargetMethod text keys deduplicated to **139** (see the §11 acceptance criteria; the difference comes from multiple classes hooking the same method).
 > `Patch_SDS_JobGiverHaul` **is still present**: it handles supplementary dispatch when vanilla `JobGiver_Haul` returns null — a different division of labor from `HaulToStorageJob`.
 > `Patch_SDS_JobReportHaulToContainer` is the 5th UI-side patch (`HaulToContainer.GetReport` override that does not call the base class).
 > `JobDriver_SDS_WithdrawForJob` is the **target-architecture name**, not yet implemented; the current drivers are `JobDriver_SDS_WithdrawFromGrid` / `JobDriver_SDS_WithdrawPreservedForBill`.
-> The take trunk's new classes (`SDS_WithdrawResolver` / `SDS_WithdrawTransaction` / `SDS_WithdrawExecutor`) are not Harmony patches and are not counted in the 141.
+> The take trunk's new classes (`SDS_WithdrawResolver` / `SDS_WithdrawTransaction` / `SDS_WithdrawExecutor`) are not Harmony patches and are not counted in the 142.
 
 All attribute patches compile; `SDS_Mod.ApplyHarmonyPatches` wraps each class in try/catch, so a single failure does not affect the other patches.

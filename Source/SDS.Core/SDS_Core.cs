@@ -182,6 +182,14 @@ namespace SuperDimensionalStorage
             return ledger != null && ledger.SetForbidden(key, forbidden);
         }
 
+        /// <summary>清除全部未解析 def 的虚拟条目（玩家确认后的显式写入口）。</summary>
+        /// <remarks>入：无。出：实际清除的条目数；无账本返回 0。
+        /// 区别：这是唯一允许删除未解析账目的入口；读档 / 巡检等自动路径仍按 R13 保留。</remarks>
+        public static int ClearUnresolved()
+        {
+            return ledger != null ? ledger.ClearUnresolved() : 0;
+        }
+
         // ---------- 账本版本通知 ----------
 
         /// <summary>存入筛选变化：推进账本筛选版本。入：无。出：无；无账本时静默忽略。

@@ -39,8 +39,8 @@
 | `Patch_SDS_MirrorNoDeSpawn` | `Thing.DeSpawn` | 消费 | 投影 | SDS.Vanilla/规则 §十 | W18 | 未 Unmark 的镜像拒绝 DeSpawn |
 | `Patch_SDS_MirrorNoDeSpawnWithComps` | `ThingWithComps.DeSpawn` | 消费 | 投影 | SDS.Vanilla/规则 §十 | W18 | 同上（带 comp 子类） |
 | `Patch_SDS_MapDeinitAllowMirrorDespawn` | `MapDeiniter.Deinit` | 消费 | 投影 | SDS.Vanilla/规则 §十 | W18 | 地图卸载期间临时放行镜像 DeSpawn；并在 `Deinit` 前调用 `EvacuateForStructureChange` 撤离本图投影 |
-| `Patch_SDS_MirrorDestroyConsume` | `Thing.Destroy` | 消费 | 投影 | SDS.Vanilla/规则 §十 | W19 | 外部销毁镜像 **fail-closed**：拒绝销毁 + 一次性告警；内部清理先 `Unmark`，不走本判定 |
-| `Patch_SDS_MirrorDestroyConsumeWithComps` | `ThingWithComps.Destroy` | 消费 | 投影 | SDS.Vanilla/规则 §十 | W19 | 同上（带 comp 子类） |
+| `Patch_SDS_MirrorDestroyConsume` | `Thing.Destroy` | 消费 | 投影 | SDS.Vanilla/规则 §十 | W19 | 外部销毁镜像：按当前 `stackCount` 扣整堆后放行；`Destroy` 未生效 / 异常回滚（含平均 HP / 腐烂）；内部清理先 `Unmark`，不走本判定 |
+| `Patch_SDS_MirrorDestroyConsumeWithComps` | `ThingWithComps.Destroy` | 消费 | 投影 | SDS.Vanilla/规则 §十 | W19 | 同上（带 comp 子类）；与 `Thing.Destroy` 嵌套时只扣一次 |
 | `Patch_SDS_MirrorReserveNonExclusiveCanReserve` | `ReservationManager.CanReserve` | 消费 | 投影 | SDS.Vanilla/规则 §十 | W61 | 镜像目标的预留冲突一律忽略；**G 关闭时返回 false**（候选阶段过滤，防 Job 死循环）；非镜像不变 |
 | `Patch_SDS_MirrorReserveNonExclusiveCanReserveStack` | `ReservationManager.CanReserveStack` | 消费 | 投影 | SDS.Vanilla/规则 §十 | W61 | 镜像目标可预留量 = 镜像当前堆量；**G 关闭时返回 0** |
 | `Patch_SDS_MirrorNoRealtimeDraw` | `Thing.DynamicDrawPhaseAt` | 看见/搜索 | 投影 | SDS.Vanilla/规则 §十一 | — | 镜像不实时绘制 |
@@ -270,7 +270,8 @@
 
 | 补丁类 | 节点 | 层 | 理由 | 权威 | 规则 | 作用 |
 |---|---|---|---|---|---|---|
-| `Patch_SDS_EndpointChipAdded` | `Pawn_HealthTracker.AddHediff` | 边界 | 规则 | SDS.Vanilla/接口 §4.1 | — | 芯片增删后端点注册表置脏 |
+| `Patch_SDS_EndpointChipAdded` | `Pawn_HealthTracker.AddHediff` | 边界 | 规则 | SDS.Vanilla/接口 §4.1 | — | 芯片植入后端点注册表 / 芯片缓存置脏 |
+| `Patch_SDS_EndpointChipRemoved` | `Pawn_HealthTracker.RemoveHediff` | 边界 | 规则 | SDS.Vanilla/接口 §4.1 | — | 芯片取出（手术 / 其他移除路径）后端点注册表 / 芯片缓存置脏 |
 | `Patch_SDS_EndpointPawnSpawned` | `Pawn.SpawnSetup` | 边界 | 规则 | SDS.Vanilla/接口 §4.1 | — | 玩家 / 芯片小人进图时刷新端点与地图集 |
 | `Patch_SDS_PlayerPresencePawnDespawned` | `Pawn.DeSpawn` | 边界 | 规则 | SDS.Vanilla/接口 §4.1 | — | 玩家小人离图时刷新地图集 |
 | `Patch_SDS_PlayerPresenceFactionChanged` | `Pawn.SetFaction` | 边界 | 规则 | SDS.Vanilla/接口 §4.1 | — | 阵营变化时刷新地图集 |
@@ -418,7 +419,7 @@
 | `SDS_PreservedUsage.cs` | 9 |
 | `SDS_Selection.cs` | 5 |
 | `Patch_VanillaSeams.cs` | 11 |
-| `SDS_Buildings.cs` | 4 |
+| `SDS_Buildings.cs` | 5 |
 | `SDS_Implants.cs` | 2 |
 | `SDS_Transmission.cs` | 2 |
 | `SDS_UI.cs` | 5 |
@@ -427,18 +428,18 @@
 | `SDS_HaulCountIntent.cs` | 1 |
 | `SDS_MirrorConsumeSeams.cs` | 4 |
 | `SDS_MirrorReservations.cs` | 2 |
-| **合计（特性补丁）** | **112** |
+| **合计（特性补丁）** | **113** |
 | 注册表条目（守卫 19 + 投影 owner 10，见 §十一） | 29 |
-| **合计（补丁点）** | **141** |
+| **合计（补丁点）** | **142** |
 | 动态补丁（Pick Up And Haul / Combat Extended / 联合轻工家具拓展-UF Light Industries Furniture / 牵引光束搬运器Manipulator Beam Emitter / 米莉拉扩展-未来科技Milira Expanded - Future Technology / 天工模块化穿梭机 CeleTech Shuttle Extension / ProjectE 等价交换，均在 `SDS_ModCompat*.cs`：同目录按职责分文件，每个第三方一个） | 7 组（多目标） |
 
 > 公共 API（`SDS_API`）是代码门面，不是 Harmony 补丁，不计入上表；其契约见 [PublicAPI.zh-CN.md](PublicAPI.zh-CN.md)。阶段 1–4（看/读/找/存/取门面 + 适配器迁移）与阶段 5 的牵引光束搬运器Manipulator Beam Emitter / 天工模块化穿梭机 CeleTech Shuttle Extension 薄适配已实现，阶段 6 未开始。
 
-> 以源码实测为准：特性类 **112** + 注册表条目 **29** = 补丁点 **141**（2026-11-16 校验器对账；特性计数覆盖 `[HarmonyPatch(...)]` 与 `[HarmonyPatch]`+`TargetMethod()` 两种形态）。
-> 源码实测：TargetMethod 文本键去重 **138**（见 §十一 验收；差额来自多类挂同一方法）。
+> 以源码实测为准：特性类 **113** + 注册表条目 **29** = 补丁点 **142**（2026-11-16 校验器对账；特性计数覆盖 `[HarmonyPatch(...)]` 与 `[HarmonyPatch]`+`TargetMethod()` 两种形态）。
+> 源码实测：TargetMethod 文本键去重 **139**（见 §十一 验收；差额来自多类挂同一方法）。
 > `Patch_SDS_JobGiverHaul` **仍在**：它负责原版 `JobGiver_Haul` 返回 null 时的补派，与 `HaulToStorageJob` 分工不同。
 > `Patch_SDS_JobReportHaulToContainer` 是第 5 个 UI 侧补丁（`HaulToContainer.GetReport` 覆写，不调基类）。
 > `JobDriver_SDS_WithdrawForJob` 是**目标架构名称**，当前未落地；现有驱动为 `JobDriver_SDS_WithdrawFromGrid` / `JobDriver_SDS_WithdrawPreservedForBill`。
-> 取货主干的新类（`SDS_WithdrawResolver` / `SDS_WithdrawTransaction` / `SDS_WithdrawExecutor`）不是 Harmony 补丁，不计入 141。
+> 取货主干的新类（`SDS_WithdrawResolver` / `SDS_WithdrawTransaction` / `SDS_WithdrawExecutor`）不是 Harmony 补丁，不计入 142。
 
 所有特性补丁均通过编译；`SDS_Mod.ApplyHarmonyPatches` 逐类 try/catch，单点失败不影响其余补丁。

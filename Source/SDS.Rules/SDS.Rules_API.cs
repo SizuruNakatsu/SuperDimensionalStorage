@@ -165,9 +165,19 @@ namespace SuperDimensionalStorage
         /// </summary>
         /// <remarks>入：mirror = 将被外部销毁的镜像；out consumed = 实际扣减件数。出：true = 允许销毁。
         /// 区别：与 TryTakeMirror 的区别是不生成实物、不做物理转换，只同步账面；
-        ///       与 TryWithdraw 的区别是不预留、不做足额校验，允许 0 件也放行。</remarks>
+        ///       与 TryWithdraw 的区别是不预留、不做足额校验，允许 0 件也放行。
+        /// 本重载不返回平均状态；销毁失败回滚必须使用带 <see cref="SDS_StockVitals"/> 的重载。</remarks>
         public static bool TryConsumeMirror(Thing mirror, out int consumed)
-            => SDS_RulesImpl.TryConsumeMirror(mirror, out consumed);
+            => TryConsumeMirror(mirror, out consumed, out _);
+
+        /// <summary>
+        /// 外部销毁确认（W22，带平均状态）：只扣账、不预留；不足按现有量扣，0 也放行。
+        /// </summary>
+        /// <remarks>入：mirror = 将被外部销毁的镜像；out consumed = 实际扣减件数；
+        /// out vitals = 扣账前的平均 HP / 腐烂（失败回滚用）。出：true = 允许销毁。
+        /// 区别：与无 vitals 重载的唯一差别是额外返回平均状态；扣账口径完全一致。</remarks>
+        public static bool TryConsumeMirror(Thing mirror, out int consumed, out SDS_StockVitals vitals)
+            => SDS_RulesImpl.TryConsumeMirror(mirror, out consumed, out vitals);
 
         /// <summary>
         /// W34 一次性存量迁移：只迁移设置生效后已不需要保真的武器 / 衣物。
@@ -200,9 +210,16 @@ namespace SuperDimensionalStorage
 
         /// <summary>销毁失败时的数量回充：只补虚拟账本，不涉及实物。</summary>
         /// <remarks>入：key = 虚拟键；count = 补回件数（≤0 忽略）。出：true = 已补账。
-        /// 区别：与 ReturnThing 的区别是没有实物、不做物化；仅用于「账已扣但销毁失败」的补偿。</remarks>
+        /// 区别：与 ReturnThing 的区别是没有实物、不做物化；仅用于「账已扣但销毁失败」的补偿。
+        /// 本重载不恢复平均状态；外部销毁回滚必须使用带 <see cref="SDS_StockVitals"/> 的重载。</remarks>
         public static bool ReturnVirtualCount(SDS_StockKey key, int count)
-            => SDS_RulesImpl.ReturnVirtualCount(key, count);
+            => ReturnVirtualCount(key, count, null);
+
+        /// <summary>销毁失败时的数量回充（带平均状态）：只补虚拟账本，不涉及实物。</summary>
+        /// <remarks>入：key = 虚拟键；count = 补回件数；vitals = 扣账前平均 HP / 腐烂（可空）。出：true = 已补账。
+        /// 区别：与无 vitals 重载的唯一差别是恢复平均状态；补账口径完全一致。</remarks>
+        public static bool ReturnVirtualCount(SDS_StockKey key, int count, SDS_StockVitals vitals)
+            => SDS_RulesImpl.ReturnVirtualCount(key, count, vitals);
 
         /// <summary>逐件调用 <see cref="ReturnThing"/>；单件失败不影响其余。</summary>
         /// <remarks>入：things = 待回充列表，可空；其余同 ReturnThing。出：无；不汇总失败数（失败由诊断通道记录）。
@@ -388,14 +405,16 @@ namespace SuperDimensionalStorage
         public static void NotifyChipStateChanged()
             => SDS_ImplantUtilityImpl.NotifyChipStateChanged();
 
-        /// <summary>取该 Pawn 的脑部零件；无芯片可绑位置或身体缺失时返回 null。</summary>
+        /// <summary>取该 Pawn 的脑部零件；无可用脑部或身体缺失时返回 null。</summary>
         /// <remarks>入：pawn = 目标小人，可空。出：脑部 BodyPartRecord 或 null。纯读。
+        /// 口径：原版 HediffSet.GetBrain()（ConsciousnessSource 标签），兼容自定义种族脑部零件。
         /// 区别：只解析身体部位，不判断芯片是否可用；可用性见 IsPortOperational。</remarks>
         public static BodyPartRecord ResolveBrainPart(Pawn pawn)
             => SDS_ImplantUtilityImpl.ResolveBrainPart(pawn);
 
         /// <summary>当前生效芯片 hediff；B 优先于 A，均无则 null。</summary>
         /// <remarks>入：pawn = 目标小人。出：身上 hediff 列表中的芯片 def（B 优先于 A）或 null。纯读。
+        /// 口径：只认 hediff def，不绑定身体部位。
         /// 区别：与 EffectiveChipDef 的区别是不含机械体继承与缓存。</remarks>
         public static HediffDef CurrentChipHediffDef(Pawn pawn)
             => SDS_ImplantUtilityImpl.CurrentChipHediffDef(pawn);

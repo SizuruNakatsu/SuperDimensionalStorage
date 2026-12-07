@@ -26,9 +26,9 @@
 | `CanDeposit(Thing)` / `TryDeposit(Thing, ISDS_Port, out int)` | Deposit feasibility / ledger posting; the virtual channel converts physical into virtual | Api / Vanilla |
 | `TryWithdraw(...)` / `TryWithdrawPreservedExact(...)` / `TryWithdrawPreservedExactAdopted(...)` / `TryWithdrawReservedForJob(...)` | Withdraw transactions and Job adoption (W21 / W24) | Api / Vanilla |
 | `TryReserveForJob(...)` / `TryReservePreservedForJob(...)` / `ReleaseJobReservation(int)` | Job reservation lifecycle | Vanilla |
-| `TryTakeMirror(...)` / `TryConsumeMirror(Thing, out int)` | Mirror withdrawal / external destroy confirmation (W22) | Api / Vanilla |
+| `TryTakeMirror(...)` / `TryConsumeMirror(Thing, out int)` / `TryConsumeMirror(Thing, out int, out SDS_StockVitals)` | Mirror withdrawal / external destroy confirmation (W22); the `vitals` overload returns the pre-debit average HP / rot for failure rollback | Api / Vanilla |
 | `ConvertPreservedGearToVirtual()` | W34 stock migration after player confirmation | Bootstrap |
-| `ReturnThing(...)` (two overloads) / `ReturnVirtualCount(...)` / `ReturnThings(...)` | Returns and failure fallbacks (W27 / W49) | Api / Vanilla |
+| `ReturnThing(...)` (two overloads) / `ReturnVirtualCount(...)` (two overloads) / `ReturnThings(...)` | Returns and failure fallbacks (W27 / W49); the `vitals` overloads serve external destroy failure rollback | Api / Vanilla |
 | `IsProducedMarked` / `MarkProduced` / `UnmarkProduced` | In-transit materialization marking (W49) | Api / Vanilla |
 | `RegisterAll()` | Registers the 4 static cleanup items and the Rules self-check provider (E1) | Bootstrap |
 

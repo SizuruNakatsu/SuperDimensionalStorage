@@ -1252,15 +1252,28 @@ namespace SuperDimensionalStorage
     }
 
     /// <summary>
-    /// W19：镜像被外部 Destroy 时 fail-closed —— 拒绝销毁并一次性告警。
+    /// Harmony <c>__state</c>：一次外部 <c>Destroy</c> 的扣账快照（不落盘、不登记静态缓存）。
+    /// </summary>
+    internal struct SDS_ExternalDestroyState
+    {
+        internal SDS_StockKey key;
+        internal int consumed;
+        internal SDS_StockVitals vitals;
+        internal bool active;
+    }
+
+    /// <summary>
+    /// W19：外部销毁镜像 = 外部消费 —— 按镜像当前 <c>stackCount</c> 扣整堆后放行；
+    /// <c>Destroy</c> 未生效 / 抛异常时回滚账本（含平均 HP / 腐烂）并重新登记镜像。
     /// 内部清理（RemoveMirror / EvacuateForStructureChange / 地图卸载）必须先 Unmark，
-    /// 因此不会进入本判定；账本不再按“镜像当前数量”整品类扣账。
+    /// 因此不会进入本状态机。
     /// </summary>
     internal static class SDS_MirrorConsume
     {
         // RULE:W19
-        internal static bool Allow(Thing thing)
+        internal static bool TryBegin(Thing thing, out SDS_ExternalDestroyState state)
         {
+            state = default;
             if (thing == null || !SDS_MirrorRegistry.IsMirror(thing))
             {
                 return true;
@@ -1273,20 +1286,66 @@ namespace SuperDimensionalStorage
             {
                 return true;
             }
-            if (!thing.Spawned)
+            if (!thing.Spawned || thing.stackCount <= 0)
             {
-                // 未 spawn 的镜像销毁：只摘标记，不涉及账本（与 3.2 行为一致）。
+                // 内部清理 / 零栈放行：只摘标记，不涉及账本（外部 DeSpawn 已被 W18 守卫拦截）。
                 SDS_MirrorRegistry.Unmark(thing);
                 return true;
             }
-            if (thing.stackCount <= 0)
+            // 定键失败 / 保真键 / 账本不可写：统一 fail-closed，只保留一处告警。
+            SDS_StockKey key = null;
+            int consumed = 0;
+            SDS_StockVitals vitals = null;
+            if (!SDS_Rules.TryGetStockKey(thing, out key) || key == null || key.preserved
+                || !SDS_Rules.TryConsumeMirror(thing, out consumed, out vitals))
             {
-                SDS_MirrorRegistry.Unmark(thing);
-                return true;
+                Log.WarningOnce("[超维存储] 外部销毁镜像被拒绝（W19 fail-closed）：" + thing.ToStringSafe(),
+                    thing.thingIDNumber ^ 0x5D1901);
+                return false;
             }
-            Log.WarningOnce("[超维存储] 外部销毁镜像被拒绝（W19 fail-closed）：" + thing.ToStringSafe(),
-                thing.thingIDNumber ^ 0x5D1901);
-            return false;
+            // W19 顺序：扣账 → 收口引用 Job → Unmark → 请求同步 → 放行销毁。
+            Map map = thing.Map;
+            SDS_MirrorJobTargets.CloseReferencing(map, thing, "external-destroy");
+            SDS_MirrorRegistry.Unmark(thing);
+            SDS_MirrorService.MarkChanged();
+            SDS_MirrorService.NotifyStockChanged();
+            state.key = key;
+            state.consumed = consumed;
+            state.vitals = vitals;
+            state.active = true;
+            Log.WarningOnce("[超维存储] 外部销毁镜像已扣账：" + consumed + " × "
+                + thing.def.defName + "（W19）", key.GetHashCode() ^ map.uniqueID);
+            return true;
+        }
+
+        /// <summary>
+        /// <c>Destroy</c> 收尾：成功销毁则保留扣账；未生效 / 抛异常则回滚数量与平均状态并重新登记镜像。
+        /// 异常吞在本方法内（原始异常仍由 Finalizer 原样返回给调用方）。
+        /// </summary>
+        internal static void Finish(Thing thing, SDS_ExternalDestroyState state,
+            bool destroyed, Exception exception)
+        {
+            if (!state.active)
+            {
+                return;
+            }
+            if (destroyed && exception == null)
+            {
+                return;
+            }
+            try
+            {
+                SDS_Rules.ReturnVirtualCount(state.key, state.consumed, state.vitals);
+                SDS_MirrorRegistry.Mark(thing);
+                SDS_MirrorService.MarkChanged();
+                Log.WarningOnce("[超维存储] 外部销毁未生效（已回滚账本）：" + thing.ToStringSafe(),
+                    state.key.GetHashCode() ^ 0x5D1902);
+            }
+            catch (Exception e)
+            {
+                SDS_Diag.Fail("外部销毁回滚失败（账本可能不一致）",
+                    SDS_Diag.Ctx(thing != null ? thing.Map : null, null, thing, null), e);
+            }
         }
     }
 }

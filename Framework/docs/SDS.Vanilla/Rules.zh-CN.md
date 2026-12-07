@@ -41,7 +41,7 @@
 | 玩家持有量 / 热键 | `PlayerHasDef`（Prefix）、`Hotkeys`（Prefix） | `SDS_Selection.cs`、`SDS_Hotkeys.cs` | 只读重算 / UI 输入；不改账本 |
 | 财富过滤 | `WealthItemsFilterProjection`（Prefix） | `Patch_Mirrors.cs` | 只按原版 Pawn 口径过滤投影 |
 | 离场放行 | `MapDeinitAllowMirrorDespawn` 的 Prefix + Finalizer | `Patch_Mirrors.cs` | 卸载期间临时放行 `AllowDeSpawn` 并在结束后恢复，不做扣账 |
-| 销毁守卫 | `MirrorDestroyConsume` / `MirrorDestroyConsumeWithComps` 的 Prefix | `Patch_Mirrors.cs` | W19 fail-closed：只拒绝 / 放行销毁，不做扣账 |
+| 销毁守卫 | `MirrorDestroyConsume` / `MirrorDestroyConsumeWithComps` 的 Prefix + Finalizer | `Patch_Mirrors.cs` | W19 外部销毁：按镜像当前 `stackCount` 扣整堆后放行；失败回滚（含平均 HP / 腐烂）；内部清理先 `Unmark` |
 
 **存量例外（2026-11-17）**：全模块 60 个 Prefix 方法（含动态注册表处理器；112 个特性类中 48 个未标 `HarmonyPriority`），按现状保留、不得作为新增类先例。『写接管 / 校验』行中当前未标 Low 的 8 个：`TradeDealValidate`、`BeaconLaunchTake`、`SettlementGiveBought`、`CaravanGiveBought`、`CaravanValidate`、`CaravanBlockInstant`、`TransporterDepositIdentity`、`PortalDepositIdentity`。其余未标类含 `SDS_PreservedUsage` 9 个、`Patch_Trade` 9 个、`Patch_CaravanTransport` 6 个、`Patch_TransportLoad` 5 个、`SDS_MirrorConsumeSeams` 4 个、`SDS_Buildings` 4 个等；完整清单以源码对账。
 
@@ -76,7 +76,7 @@
 | `SDS_VanillaState` | `depositFilter`（`Deep`） | `ThingFilter` 回调不落盘；读档后用 `NotifyFilterChanged` 重建并 `CopyAllowancesFrom` | `Grep "CopyAllowancesFrom" SDS_VanillaState.cs` |
 | `SDS_VanillaState` | `coreStoragePriority`（`Value`，默认 -1） | -1 回退 Mod 设置；写入前 `SDS_Config.Clamp`；变更后 `NotifyEndpointChanged` | `Grep "coreStoragePriority"` |
 | `SDS_VanillaState` | `sidebarUI` / `transportLoadScratch` | `Deep`；读档为空时补默认对象 | `Grep "sidebarUI\|transportLoadRequests"` |
-| 旧档迁移 | 未知 def / 缺失字段 | 保留未解析项，不丢数据；一次 `Warn` 后继续 | 代码审查 + 读档手工验证 |
+| 旧档迁移 | 未知 def / 缺失字段 | 保留未解析项，不丢数据；一次 `Warn` 后继续。玩家可在库存面板对未解析区二次确认后「清除」（永久删除，不可撤销；入口 `SDS_Core.ClearUnresolved`） | 代码审查 + 读档手工验证 |
 
 禁止：在 `ExposeData` 里 `new SDS_Ledger()`、`SDS_Core.Attach`、清空账本或重排节点顺序。
 
@@ -149,7 +149,7 @@
 | W2 | 投影 owner 取用 / 物化走统一取货 | `SDS_ProjectionOwnerBridge.cs`、`SDS_Mirrors.cs` |
 | W5 | 镜像作为 Job / 携带 / 拆分目标时先取真身：取真身发生在消费接缝（W58 / W59）或取货原语，不在 `StartJob` 派活期物化 | `SDS_Mirrors.cs`、`SDS_JobTargets.cs` |
 | W18 | 未 `Unmark` 的镜像拒绝 `DeSpawn`；地图卸载临时放行 | `SDS_MirrorGuardRegistry.cs`、`SDS_Mirrors.cs` |
-| W19 | 外部销毁镜像 **fail-closed**：拒绝销毁 + 一次性告警；不得按镜像当前数量整品类扣账；内部清理必须先 `Unmark` | `SDS_MirrorConsume`、`Patch_SDS_MirrorDestroyConsume*` |
+| W19 | 外部销毁镜像 = 外部消费：按该镜像当前 `stackCount` 从账本扣减（不足按现有量、0 也放行、不回改预留），随后收口引用它的 Job、`Unmark`、移出镜像表并请求同步，再放行销毁；读档、地图卸载、非 `Playing`、未 spawn、`stackCount ≤ 0`、`def` 不可销毁仍放行且不扣账；内部清理必须先 `Unmark`；`Destroy` 未生效或抛异常时回滚扣账（含平均 HP / 腐烂）并重新登记镜像 | `SDS_MirrorConsume`、`Patch_SDS_MirrorDestroyConsume*` |
 | W20 | 镜像不参与合并语义；吸收先取货 | `SDS_MirrorAbsorb`、`Patch_SDS_MirrorNotMergeable` |
 | W23 / W24 | 交易成交按行校验；保真只从同一分组桶摘真身 | `SDS_Trade.cs`、`SDS_PreservedBuckets` |
 | W25 | 编成差额与装载差额是两个不同口径：编成（出发校验）= `CountToTransfer − 行内未被任何 holder 持有的实物量`（不含展示物）；装载（派活）= `CountToTransfer − 该容器原版在途 Job 已认领量`（`HaulToTransporter` / `HaulToPortal` 的 `initialCount`，不含本 Mod 待派活）。两者不得互换：装载不以地图实物量扣减，因为原版只在找不到可装实物时才让超维空间接管；编成阶段没有该容器的原版在途 Job，故第二项为 0 | `SDS_CaravanTransport.cs`（编成）；`SDS_TransportVirtual.cs`（装载） |
@@ -269,7 +269,7 @@
 ### 12.3 结构离场与单格自愈
 
 - 结构离场撤离：零账本写入、不产出实物、可重复执行；局部缓冲防重入；窗口内计数回落账本；与单格自愈互不替代。
-- W19 的放行分支（不算「外部销毁」）：def 不可销毁、未 spawn、`stackCount <= 0`（后两者先 `Unmark` 再放行）、`AllowDeSpawn`（地图卸载）、非 `Playing`（读档）；其余游玩期外部 `Destroy` 一律拒绝并 `Log.WarningOnce`。
+- W19 的放行分支（不算「外部销毁」）：def 不可销毁、未 spawn、`stackCount <= 0`（后两者先 `Unmark` 再放行）、`AllowDeSpawn`（地图卸载）、非 `Playing`（读档）；其余游玩期外部 `Destroy` 按镜像当前 `stackCount` 扣整堆后放行，失败回滚（含平均 HP / 腐烂）并重新登记。扣减量 = 调用方看到的整堆；“只扣几千”必须由调用方 `SplitOff(n)` / 带数量 API 表达，销毁接口不猜数量。
 - 单格上限自愈：`EdificeGrid.DeRegister` 不校验归属 → 上限可能掉回 1；重建走 `GenSpawn` 搬迁，`DeSpawn` 会触发保护红字；落子前必须查 `GetMaxItemsAllowedInCell`。
 
 ### 12.4 存入 / 派活原子性

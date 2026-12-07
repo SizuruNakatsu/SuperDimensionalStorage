@@ -42,8 +42,8 @@
 | `IsPreservedThingId(int)` | 按 `thingID` 判定是否已有「存活且内容完整」的保真真身；读档缓冲去重与运行期重复入库 / 回充身份门的唯一 ID 级判定 | Vanilla 端点缓冲清理；`SDS_Ledger.IsPreservedIdentityOccupied` |
 | `SetForbidden(SDS_StockKey, bool)` | 品类禁用唯一写入口；变化时推进 `StockVersion` | Vanilla 侧边栏锁形开关 |
 | `ReconcileStructures(List<SDS_StructureFact>)` | 以活体事实集为准补齐 / 剔除 / 修正结构登记；有变化才推进端点版本 | Vanilla 250-tick 结构对账 |
-| `TryConsumeMirror(Thing, out int)` | W22 外部销毁确认：只扣账、不预留、不足按现有量扣、0 也放行 | Vanilla 镜像销毁 |
-| `ReturnVirtualCount(SDS_StockKey, int)` | 销毁未完成时的纯数量回充 | Vanilla 镜像销毁 Finalizer |
+| `TryConsumeMirror(Thing, out int, out SDS_StockVitals)` | W22 外部销毁确认：只扣账、不预留、不足按现有量扣、0 也放行；返回扣账前平均 HP / 腐烂 | Vanilla 镜像销毁 |
+| `ReturnVirtualCount(SDS_StockKey, int, SDS_StockVitals)` | 销毁未完成时的纯数量回充（带平均状态） | Vanilla 镜像销毁 Finalizer |
 | `ReturnThing(..., SDS_ReturnFallback, IntVec3 cell)` | 回充落点：cell 只作用于 Ground 退路；无效 / 越界回退 pawn 脚下 / 地图中心 | Api 回充桥 |
 | `TryWithdrawPreservedExactAdopted(int, List<ThingCount>, out, mode)` | 接管 Job 预留后的精确保真取出；失败不释放预留 | Vanilla 装载 Job |
 | `AuditReservations(Func<int,bool> ownerAlive)` | 预留终老：Core 不认识 Job / Lord，判活委托由 Vanilla 传入 | Vanilla 存档壳 |
@@ -165,7 +165,7 @@ Diag 侧：`SDS_Diag.Fail` / `Warn` / `ErrorOnce` / `Ctx` / `Assert*`；`SDS_Sta
 
 ### D.5 已知缺口与边界
 
-- 未解析条目的口径：`Snapshot` **不跳过**未解析条目，由消费方按 `entry.key.thingDef == null` / `key.Resolved` 过滤；`UnresolvedSnapshot()` 只供诊断与旧档核对（Vanilla 用量窗口单独展示）。2026-11-16 复审已核对 `SDS.Vanilla` 各 `Snapshot(0)` 调用点均显式过滤未解析键。
+- 未解析条目的口径：`Snapshot` **不跳过**未解析条目，由消费方按 `entry.key.thingDef == null` / `key.Resolved` 过滤；`UnresolvedSnapshot()` 只供诊断与旧档核对（Vanilla 用量窗口单独展示）。2026-11-16 复审已核对 `SDS.Vanilla` 各 `Snapshot(0)` 调用点均显式过滤未解析键。2026-12-06 起新增玩家显式清除：`SDS_Core.ClearUnresolved()` 返回清除条目数，仅由 Vanilla 库存面板二次确认后调用；默认自动路径仍按 R13 保留。
 - 容量粒度：`UsedCapacity` = `CategoryKeyOf`（def + 材质 + 品质 + 通道）去重后的品类数；同一品类多件 / 多真身只占一个名额。“归属组”不是独立容量维度；见 `SDS.Rules/Rules.zh-CN.md` §12.24 与本文件 §12.29。
 - 测试覆盖：`SDS.Core.Tests` 覆盖 `ConservationTests`（随机虚拟数量守恒）、`InvariantTests`（E2 / SelfCheck 入口）、`UnresolvedVitalsTests`（未解析 def 的 vitals 往返）与 `LedgerCoreTests`（容量 thingID 去重、保真预留 / 取出、预留终老、禁用持久化）；账本结构 / 预留 / 存档往返在 `SDS.Rules.Tests/Core`（`LedgerStructureTests`、`ReservationTests`、`ScribeRoundTripTests` 等），跨模块集成在 `SDS.Tests`。保真 / 预留的规则侧用例仍经 `RulesTestEnv` 驱动，与 Core 纯账本用例分层。
 - Core 仍需原版 `Thing` 实例参与 `ThingOwner` 与 `SplitOff`，无法完全脱离 RimWorld 程序集；「脱离游戏环境」指不启动 `Game` / 不加载地图 / 不装 Harmony。

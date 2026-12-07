@@ -42,7 +42,8 @@ namespace SuperDimensionalStorage
     /// <summary>
     /// 右键使用芯片即植入：复用原版 CompUsable + CompUseEffect 机制。
     /// 1) CanBeUsedBy 只按本 Mod 两个芯片做层级门控（原版 canUpgrade 不支持跨芯片覆盖）；
-    /// 2) DoEffect 先摘被覆盖的旧芯片，再装到脑部（人 = Brain，机械体 = ArtificialBrain）；
+    /// 2) DoEffect 先摘被覆盖的旧芯片，再装到脑部（原版口径 HediffSet.GetBrain()，
+    ///    同时覆盖 Brain / ArtificialBrain / 带 ConsciousnessSource 标签的自定义种族脑部零件）；
     /// 3) 消耗芯片（原版安装效果不销毁父物品）。
     /// </summary>
     public class SDS_CompInstallChip : CompUseEffect_InstallImplant

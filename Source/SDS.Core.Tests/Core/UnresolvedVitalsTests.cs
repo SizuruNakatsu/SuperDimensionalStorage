@@ -59,5 +59,37 @@ namespace SuperDimensionalStorage
             List<string> lines = new List<string>();
             Assert.Equal(0, (int)CoreTestKit.InvokeInternal(target, "AppendLedgerInvariantReport", lines));
         }
+
+        [Fact]
+        public void ClearUnresolved_RemovesOnlyUnresolvedEntries()
+        {
+            CoreTestEnv env = CoreTestEnv.Create();
+            ThingDef missing = CoreTestKit.Def("UnresolvedClear_" + Guid.NewGuid().ToString("N"));
+            ThingDef kept = CoreTestKit.RegisteredDef("ResolvedClear_" + Guid.NewGuid().ToString("N"));
+            SDS_StockKey missingKey = new SDS_StockKey(missing, null, -1);
+            SDS_StockKey keptKey = new SDS_StockKey(kept, null, -1);
+
+            Assert.True((bool)CoreTestKit.InvokeInternal(env.Ledger, "TryDepositVirtual",
+                missingKey, 3L, new SDS_StockVitals { hitPoints = 60f, rotProgress = 5f }));
+            Assert.True((bool)CoreTestKit.InvokeInternal(env.Ledger, "TryDepositVirtual",
+                keptKey, 2L, new SDS_StockVitals()));
+
+            // 读档后 missing 未注册 → 未解析；kept 仍可解析。
+            ISDS_LedgerHost target = SDS_Core.CreateLedger();
+            CoreTestKit.RoundTrip(env.Ledger, target);
+            Assert.Single(target.UnresolvedSnapshot());
+
+            Assert.Equal(1, (int)CoreTestKit.InvokeInternal(target, "ClearUnresolved"));
+
+            Assert.Equal(0L, target.GetCount(missingKey));
+            Assert.Equal(2L, target.GetCount(keptKey));
+            Assert.Empty(target.UnresolvedSnapshot());
+            Dictionary<SDS_StockKey, SDS_StockVitals> vitals =
+                (Dictionary<SDS_StockKey, SDS_StockVitals>)CoreTestKit.GetField(target, "stockVitals");
+            Assert.False(vitals.ContainsKey(missingKey));
+
+            List<string> lines = new List<string>();
+            Assert.Equal(0, (int)CoreTestKit.InvokeInternal(target, "AppendLedgerInvariantReport", lines));
+        }
     }
 }

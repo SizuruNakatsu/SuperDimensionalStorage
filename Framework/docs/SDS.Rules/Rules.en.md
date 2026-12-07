@@ -79,8 +79,8 @@ Verification: code review of `ExecuteMirror`; `SDS.Rules.Tests/Core/ReviewRegres
 
 ### 2.1 W22 External Consumption Only Debits
 
-- Normative sentence: external consumption only debits and never retroactively alters reservations; availability = max(0, physical − reserved), and reservations may temporarily exceed physical. The mirror's `Destroy` does not follow this semantics (W19 fail-closed).
-- Implementation: `SDS_AvailabilityImpl.AvailableOf` (`RULE:W22`); `TryConsumeMirror` only debits, never reserves (no production callers today; mirror Destroy follows W19); the ledger's `GetAvailable` does not trim others' reservations.
+- Normative sentence: external consumption only debits and never retroactively alters reservations; availability = max(0, physical − reserved), and reservations may temporarily exceed physical. A mirror's external `Destroy` also follows this semantics (W19).
+- Implementation: `SDS_AvailabilityImpl.AvailableOf` (`RULE:W22`); `TryConsumeMirror` only debits, never reserves (called by Vanilla external destruction: debits the mirror's current `stackCount`, and returns the pre-debit average HP / rot for failure rollback); the ledger's `GetAvailable` does not trim others' reservations.
 - Verification: self-check availability range; `LedgerTests.*`; E2 `AssertAvailableWithinTotal`.
 
 ### 2.2 W33 Forced Virtualization of Weapons / Apparel

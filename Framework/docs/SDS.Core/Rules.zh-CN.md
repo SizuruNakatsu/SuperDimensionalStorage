@@ -132,7 +132,7 @@ Scribe_Collections.Look(ref preservedScratch, "preservedThings", LookMode.Deep);
 候选枚举、排序与平局口径的规则正文已随 `SDS_EndpointResolver` 迁至 `SDS.Rules/Rules.zh-CN.md`；Core 只保留结构事实与端点版本时钟。
 
 ### 12.26 读侧不变量 R1–R14（仍适用）
-- R1 读只读；R2 同候选 + 同投影 = 同有效格 / 距离 / 存储状态；R3 排序键条件化（priority → distance → tieBreaker → thingIDNumber）；R4 排序距离用最近访问点、不掺可达，走位另取最近可达点；R5 源可达 = 任一访问点，目的地可达 = 格 / 落脚格，不得互换；R6 `Available = Total − Reserved`，key 级只是闸门，Execute 消费预留；R7 Total 读账本 / `preservedOwner` 存活真身，不读镜像 `stackCount`；R8 快照版本化，`CanReach` / `ReservationVersion` 不进快照；R9 快照不是预留，执行前事务复检；R10 候选按 `Thing` 引用去重；R11 holder 读深度必须显式（单层 `GetDirectlyHeldThings` vs 递归 `GetChildHolders`）；R12 存档只存可验证状态，读档首 tick 审计、不按 def 重建；R13 `Unresolved` 保留、供给归零、永不删除；数量与 vitals（HP / 腐烂）一起保留，def 回来自动恢复；R14 展示聚合键永不进入读路径，行 → 真实键唯一解析 `TryNormalizeRowKey`。
+- R1 读只读；R2 同候选 + 同投影 = 同有效格 / 距离 / 存储状态；R3 排序键条件化（priority → distance → tieBreaker → thingIDNumber）；R4 排序距离用最近访问点、不掺可达，走位另取最近可达点；R5 源可达 = 任一访问点，目的地可达 = 格 / 落脚格，不得互换；R6 `Available = Total − Reserved`，key 级只是闸门，Execute 消费预留；R7 Total 读账本 / `preservedOwner` 存活真身，不读镜像 `stackCount`；R8 快照版本化，`CanReach` / `ReservationVersion` 不进快照；R9 快照不是预留，执行前事务复检；R10 候选按 `Thing` 引用去重；R11 holder 读深度必须显式（单层 `GetDirectlyHeldThings` vs 递归 `GetChildHolders`）；R12 存档只存可验证状态，读档首 tick 审计、不按 def 重建；R13 `Unresolved` 默认保留、供给归零、不自动删除；数量与 vitals（HP / 腐烂）一起保留，def 回来自动恢复；唯一例外是玩家在库存面板二次确认后的显式「清除」（`SDS_Core.ClearUnresolved`），该操作永久删除条目与 vitals 且不可撤销，读档 / 巡检等自动路径不得调用；R14 展示聚合键永不进入读路径，行 → 真实键唯一解析 `TryNormalizeRowKey`。
 
 ### 12.27 同一真身单一所有者（写入与读档）
 - 同一真身同一时刻只能有一个所有者：`preservedOwner` / 端点 `inputBuffer` / 地图 / 容器四者互斥。
@@ -172,7 +172,7 @@ Scribe_Collections.Look(ref preservedScratch, "preservedThings", LookMode.Deep);
 
 ### 12.35 诊断与未解析键
 
-- 未解析 def 条目按 R13「保留、供给归零、永不删除」处理：不参与 `total − reserved` 比对，单独输出「未解析 N 条」统计；HP / 腐烂（`vitals`）同样保留——`RotProgressIllegal` 对未解析 def 只做 NaN / 无穷 / `< -1` 结构校验，`MergeVitals` 允许在未知 def 下合并。
+- 未解析 def 条目按 R13「默认保留、供给归零、不自动删除」处理：不参与 `total − reserved` 比对，单独输出「未解析 N 条」统计；HP / 腐烂（`vitals`）同样保留——`RotProgressIllegal` 对未解析 def 只做 NaN / 无穷 / `< -1` 结构校验，`MergeVitals` 允许在未知 def 下合并。玩家在库存面板二次确认后可显式清除：唯一写入口 `SDS_Core.ClearUnresolved` → `SDS_Ledger.ClearUnresolved`（同键移除 stock / vitals / 禁用集合，StockVersion++），UI 提示清除条数；该路径不可撤销。
 - 保真自检同时检查：所有者一致、thingID 唯一、内容完整、读档待恢复项为 0。
 - 完整账本自检 `AppendLedgerInvariantReport` 不依赖宿主事实，检查 stock / vitals / `keysByDef` / `preservedByKey` / `preservedKeysByInnerDef` / `categoryKeys` / 预留结构 / 待恢复 / `dataVersion`；由 `SDS_CoreDiagnostics.AppendReport` 调用。
 - 独立校验边界：`SDS.Core.Tests` 只引用 Contracts / Diag / Core，覆盖账本随机数量守恒、不变量、未解析 vitals 往返、容量去重与预留终老；规则 / 流程 / Scribe 往返测试在 `SDS.Rules.Tests`；`SDS.Tests` 只做跨模块集成。

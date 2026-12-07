@@ -103,12 +103,12 @@
 
 > CE 补弹口径（实现事实，不新增规则 ID）：`TryFindSupplyAmmo` 供数 = `MissingToFullMagazine ∩ stackLimit`（优先 `SelectedAmmo`，未征召允许 `CurAmmoSet` 回退）；本趟实际携带由原版 `TakeInventory` / CE 自身换弹链夹取，适配器不夹携带量、不判可用量（R11）。
 
-## 五、兼容边界（冻结，2026-11-16）
+## 五、兼容边界（冻结，2026-11-16；2026-12-06 修订 §五.3 对齐 W19）
 
 > 本节是「本 Mod 与第三方通用兼容」的最终边界；新增需求必须先按 E3 重新裁定，不得在适配器里临时开口子。
 
 1. 显式要求 1 件的第三方（`count = 1` / `SplitOff(1)` / 逐 `Thing` 迭代）**不做数量干预**；本 Mod 只保证每次取 1 件与真实仓库一致。
 2. 只覆盖走原版接缝的行为：`SplitOff` / `TryStartCarry` / `TakeToInventory` / `ThingOwner` / 原版 driver `Notify_Starting` / `Toils_Haul.ErrorCheckForCarry` / `ReservationManager` 预留。
-3. 不走上述接缝、直接对镜像 `Destroy` 的第三方：**fail-closed（拒绝 + 告警）**，不支持；`ThingOwner.Remove`（无返回值）同样拒绝，不支持。
+3. 不走上述接缝、直接对镜像 `Destroy` 的第三方：由 W19 统一处理，适配器不另接、不重复扣账；W19 的扣账口径与失败分支见《SDS.Vanilla/Rules.zh-CN.md》§十。`ThingOwner.Remove` 按投影 owner 的取用口径处理（整件取走扣整堆；只读批量视图内只摘引用），不拒绝。直接改 `stackCount`、移动、复制镜像不在保证范围内。
 4. 不为单个 Mod 新增适配器；除非另有一次 L2 裁定并登记影响面。
 5. 第三方若在取货时 `job.count ≤ 0` 且已对镜像预留（`Reservation.StackCount`，-1 = 整堆），由 W58 统一补齐；第三方不需要、也不得再注册数量。

@@ -6,7 +6,8 @@ namespace SuperDimensionalStorage
 {
     /// <summary>
     /// 植入体端口：芯片识别、机械体继承、可用性判定与等级缓存。
-    /// 只认本 Mod 的两枚芯片 hediff；A 要求本图有可用核心，B 只要求全局可用。
+    /// 只认本 Mod 的两枚芯片 hediff；芯片识别只认 hediff def，不绑定身体部位。
+    /// A 要求本图有可用核心，B 只要求全局可用。
     /// 入 / 出：入 Pawn（或 Pawn + 芯片），出芯片 def / 端口是否可用；不写账本。
     /// 区别：SDS_StructureRegistry 管建筑事实；本类把「芯片 + 核心 + 阵营 + 状态」折算成端口可用性。
     /// </summary>
@@ -72,61 +73,29 @@ namespace SuperDimensionalStorage
             }
         }
 
-        private static bool brainDefsResolved;
-        private static BodyPartDef normalBrain;
-        private static BodyPartDef mechBrain;
-
-        /// <summary>
-        /// 一次性解析脑部零件 def（进程级常量）。
-        /// 入：无。
-        /// 出：无；结果写入 normalBrain / mechBrain。
-        /// 区别：ResolveBrainPart 每次按 Pawn 查实际零件；本方法只缓存 def 查询结果。
-        /// </summary>
-        private static void ResolveBrainDefs()
-        {
-            if (brainDefsResolved)
-            {
-                return;
-            }
-            brainDefsResolved = true;
-            normalBrain = DefDatabase<BodyPartDef>.GetNamedSilentFail("Brain");
-            mechBrain = DefDatabase<BodyPartDef>.GetNamedSilentFail("ArtificialBrain");
-        }
-
         /// <summary>
         /// 取该 Pawn 的脑部零件（芯片必须绑到真实零件）。
+        /// 与原版同口径：HediffSet.GetBrain() 取第一个未缺失、且 BodyPartDef 带
+        /// ConsciousnessSource 标签的零件，因此同时覆盖原版 Brain、机械体 ArtificialBrain
+        /// 与带该标签的自定义种族脑部零件。
         /// 入：pawn —— 目标小人 / 机械体。
-        /// 出：脑部零件记录；无身体 / 无脑部返回 null（优先人类 Brain，其次机械 ArtificialBrain）。
+        /// 出：脑部零件记录；无身体 / 无可用脑部返回 null。
         /// 区别：本方法只找零件，不判芯片是否存在；芯片判定在 CurrentChipHediffDef / EffectiveChipDef。
         /// </summary>
         public static BodyPartRecord ResolveBrainPart(Pawn pawn)
         {
-            if (pawn == null || pawn.RaceProps == null || pawn.RaceProps.body == null)
+            if (pawn == null || pawn.health == null || pawn.health.hediffSet == null
+                || pawn.RaceProps == null || pawn.RaceProps.body == null)
             {
                 return null;
             }
-            ResolveBrainDefs();
-            if (normalBrain != null)
-            {
-                BodyPartRecord part = pawn.RaceProps.body.GetPartsWithDef(normalBrain).FirstOrFallback();
-                if (part != null)
-                {
-                    return part;
-                }
-            }
-            if (mechBrain != null)
-            {
-                BodyPartRecord part = pawn.RaceProps.body.GetPartsWithDef(mechBrain).FirstOrFallback();
-                if (part != null)
-                {
-                    return part;
-                }
-            }
-            return null;
+            return pawn.health.hediffSet.GetBrain();
         }
 
         /// <summary>
         /// 取该 Pawn 自身当前携带的芯片 def（不继承监工）。
+        /// 判定只认 hediff def，不绑定身体部位：芯片挂在原版 Brain、机械体 ArtificialBrain
+        /// 或自定义种族脑部零件上都能识别。
         /// 入：pawn —— 目标小人 / 机械体。
         /// 出：ChipB 优先于 ChipA；都没有 / 健康为空返回 null。
         /// 区别：EffectiveChipDef 会再向机械体的监工继承，并带缓存；本方法是纯读原始状态。
@@ -137,32 +106,17 @@ namespace SuperDimensionalStorage
             {
                 return null;
             }
-            HediffDef a = SDS_HediffDefOf.ChipA;
             HediffDef b = SDS_HediffDefOf.ChipB;
-            if (a == null && b == null)
+            if (b != null && pawn.health.hediffSet.GetFirstHediffOfDef(b) != null)
             {
-                return null;
+                return b;
             }
-            HediffDef foundA = null;
-            HediffDef foundB = null;
-            List<Hediff> hediffs = pawn.health.hediffSet.hediffs;
-            for (int i = 0; i < hediffs.Count; i++)
+            HediffDef a = SDS_HediffDefOf.ChipA;
+            if (a != null && pawn.health.hediffSet.GetFirstHediffOfDef(a) != null)
             {
-                Hediff hediff = hediffs[i];
-                if (hediff == null || hediff.def == null)
-                {
-                    continue;
-                }
-                if (a != null && hediff.def == a)
-                {
-                    foundA = a;
-                }
-                else if (b != null && hediff.def == b)
-                {
-                    foundB = b;
-                }
+                return a;
             }
-            return foundB ?? foundA;
+            return null;
         }
 
         /// <summary>

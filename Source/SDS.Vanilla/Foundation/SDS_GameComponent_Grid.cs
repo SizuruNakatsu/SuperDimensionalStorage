@@ -102,8 +102,24 @@ namespace SuperDimensionalStorage
             State?.CleanupLoadedMirrors();
             // W60：镜像重建后把 Job 里的旧镜像引用换到新镜像（最多 250 tick）。
             State?.BeginMirrorJobTargetRemap();
-            // 立即同步 + 立即重映射，避免目标失效窗口；同步未就绪时保留到 Tick 重试。
-            State?.TryRemapMirrorJobTargetsImmediately();
+            // Game.FinalizeInit 在 ProgramState = Playing 之前调用本方法；直接重映射会因
+            // ProgramState 未就绪而跳过，因此改到“加载完成回调”执行，确保在本局首个
+            // Pawn tick 之前完成（否则取货前的 Job 会先被原版 FailOnDespawnedOrNull 结束）。
+            SDS_VanillaState state = State;
+            if (state != null)
+            {
+                if (Current.ProgramState == ProgramState.Playing)
+                {
+                    state.TryRemapMirrorJobTargetsImmediately();
+                }
+                else
+                {
+                    LongEventHandler.ExecuteWhenFinished(delegate
+                    {
+                        state.TryRemapMirrorJobTargetsImmediately();
+                    });
+                }
+            }
             // W48：运输舱 / 传送门装载行的纯展示物行按品类键 + 欠量重建（最多 250 tick）。
             State?.BeginTransportLoadRestore();
             // W47：立即尝试一次行恢复，缩短驱动器按预留键解析容器桶的等待窗口。

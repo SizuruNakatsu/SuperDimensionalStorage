@@ -201,6 +201,14 @@ namespace SuperDimensionalStorage
         public static bool SetForbidden(SDS_StockKey key, bool forbidden)
             => SDS_CoreImpl.SetForbidden(key, forbidden);
 
+        /// <summary>清除全部未解析 def 的虚拟条目；仅在玩家于 UI 确认后调用。</summary>
+        /// <remarks>
+        /// 入：无。出：实际清除的条目数（0 = 没有可清除项）。
+        /// 副作用：删除 stock / vitals / 禁用集合中的对应键并推进 StockVersion；不可撤销，重装 Mod 也不能恢复。
+        /// 区别：默认口径仍是 R13「保留、供给归零、永不自动删除」；本方法只服务玩家显式的「清除」操作。
+        /// </remarks>
+        public static int ClearUnresolved() => SDS_CoreImpl.ClearUnresolved();
+
         /// <summary>把品质写回实物（负值 = 无品质概念）；展示物 / 代理 / 镜像共用这一条规则。不改账本。</summary>
         /// <remarks>入：thing = 目标实物，可空；qualityInt = 品质等级，&lt;0 表示不写品质（保留实物原值）。出：无。
         /// 区别：与 ApplyVitals 互补（品质 vs 血量 / 腐烂）；只作用于实物组件，不参与扣账。</remarks>
