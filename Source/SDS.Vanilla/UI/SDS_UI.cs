@@ -790,39 +790,28 @@ namespace SuperDimensionalStorage
     {
         private const int VersionTickThreshold = 60;
 
-        private static bool cachedValid;
+        private static bool preservedValid;
         private static SDS_ReadVersions cachedVersions;
         private static int cachedTick;
-        private static List<SDS_StockEntry> cachedSnapshot;
         private static readonly List<Thing> cachedPreserved = new List<Thing>();
 
         /// <summary>新档 / 读档清空缓存（只解除引用，不持有旧账本与真身）。</summary>
         internal static void Reset()
         {
-            cachedValid = false;
+            preservedValid = false;
             cachedVersions = default(SDS_ReadVersions);
             cachedTick = 0;
-            cachedSnapshot = null;
             cachedPreserved.Clear();
         }
 
         private static SDS_ReadVersions CaptureVersions()
         {
-            ISDS_LedgerRead ledger = SDS_Core.Ledger;
-            SDS_ReadVersions versions = default(SDS_ReadVersions);
-            versions.tick = GenTicks.TicksGame;
-            versions.mirror = SDS_Host.MirrorQuery != null ? SDS_Host.MirrorQuery.Version : 0;
-            versions.endpoint = SDS_Rules.EndpointVersion;
-            versions.stock = ledger != null ? ledger.StockVersion : 0;
-            versions.reservation = ledger != null ? ledger.ReservationVersion : 0;
-            versions.filter = ledger != null ? ledger.FilterVersion : 0;
-            return versions;
+            return SDS_Rules.CaptureReadVersions();
         }
 
         private static bool SameExposure(SDS_ReadVersions a, SDS_ReadVersions b)
         {
-            return a.mirror == b.mirror && a.endpoint == b.endpoint && a.stock == b.stock
-                && a.reservation == b.reservation && a.filter == b.filter;
+            return SDS_Rules.SameReadVersions(a, b);
         }
 
         /// <summary>清单产物里是否走原版 CountAsResource → ResourceCounter 早退分支（该分支已被注入，不能再加）。</summary>
@@ -851,9 +840,9 @@ namespace SuperDimensionalStorage
             {
                 return 0L;
             }
-            EnsureSnapshot(ledger);
+            EnsurePreserved(ledger);
             long total = 0L;
-            List<SDS_StockEntry> snapshot = cachedSnapshot;
+            IReadOnlyList<SDS_StockEntry> snapshot = ledger.SnapshotView;
             for (int i = 0; i < snapshot.Count; i++)
             {
                 SDS_StockEntry entry = snapshot[i];
@@ -862,8 +851,9 @@ namespace SuperDimensionalStorage
                 {
                     continue;
                 }
+                bool hasMirror = SDS_MirrorService.TryGetMirror(bill.Map, entry.key, out Thing mirror);
                 bool valid;
-                if (SDS_MirrorService.TryGetMirror(bill.Map, entry.key, out Thing mirror))
+                if (hasMirror)
                 {
                     valid = worker.CountValidThing(mirror, bill, def);
                 }
@@ -877,7 +867,8 @@ namespace SuperDimensionalStorage
                 {
                     continue;
                 }
-                long units = entry.count + SDS_Exposure.PhysicalMirrorUnitOffset(bill.Map, entry.key, true);
+                // 镜像已按 1 个单位计入原版；账本件数转原版单位时减 1。
+                long units = entry.count + (hasMirror ? -1L : 0L);
                 if (units > 0L)
                 {
                     total += units;
@@ -920,11 +911,11 @@ namespace SuperDimensionalStorage
             {
                 return 0;
             }
-            EnsureSnapshot(ledger);
+            EnsurePreserved(ledger);
             List<float> jackets = new List<float>();
             List<float> shirts = new List<float>();
             List<float> pants = new List<float>();
-            List<SDS_StockEntry> snapshot = cachedSnapshot;
+            IReadOnlyList<SDS_StockEntry> snapshot = ledger.SnapshotView;
             for (int i = 0; i < snapshot.Count; i++)
             {
                 SDS_StockEntry entry = snapshot[i];
@@ -948,8 +939,8 @@ namespace SuperDimensionalStorage
                 {
                     continue;
                 }
-                long n = entry.count + SDS_Exposure.PhysicalMirrorUnitOffset(map, entry.key,
-                    mirrorInStorage);
+                // 镜像已按 1 个单位计入原版；账本件数转原版单位时减 1。
+                long n = entry.count + (mirrorInStorage ? -1L : 0L);
                 if (n <= 0L)
                 {
                     continue;
@@ -1049,21 +1040,39 @@ namespace SuperDimensionalStorage
             return sets;
         }
 
-        /// <summary>按版本缓存账本快照（60 tick 兜底刷新，覆盖版本未推进的极小概率）。</summary>
-        private static void EnsureSnapshot(ISDS_LedgerRead ledger)
+        /// <summary>
+        /// 只读访问器：返回当前版本缓存快照与保真清单（不复制、不清空目标）。
+        /// 供同程序集的配料检查复用，避免每次调用重新 Snapshot + 分配保真列表。
+        /// </summary>
+        internal static bool TryGetCachedRead(out IReadOnlyList<SDS_StockEntry> snapshot, out List<Thing> preserved)
+        {
+            snapshot = null;
+            preserved = null;
+            ISDS_LedgerRead ledger = SDS_Core.Ledger;
+            if (ledger == null)
+            {
+                return false;
+            }
+            EnsurePreserved(ledger);
+            snapshot = ledger.SnapshotView;
+            preserved = cachedPreserved;
+            return snapshot != null;
+        }
+
+        /// <summary>按版本缓存保真真身列表（60 tick 兜底刷新，覆盖版本未推进的极小概率）。</summary>
+        private static void EnsurePreserved(ISDS_LedgerRead ledger)
         {
             SDS_ReadVersions versions = CaptureVersions();
             int now = GenTicks.TicksGame;
-            if (cachedValid && cachedSnapshot != null
+            if (preservedValid
                 && SameExposure(versions, cachedVersions)
                 && now - cachedTick < VersionTickThreshold)
             {
                 return;
             }
-            cachedValid = true;
+            preservedValid = true;
             cachedVersions = versions;
             cachedTick = now;
-            cachedSnapshot = ledger.Snapshot(0);
             cachedPreserved.Clear();
             ledger.AppendPreservedThings(cachedPreserved);
         }

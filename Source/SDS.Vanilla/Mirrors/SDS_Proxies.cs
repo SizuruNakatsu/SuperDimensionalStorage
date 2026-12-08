@@ -90,7 +90,8 @@ namespace SuperDimensionalStorage
             }
             if (thing != null)
             {
-                SDS_OutputUtility.ApplyKeyState(key, thing);
+                // 镜像只是账本投影：品质只写字段，不触发 def 的生成钩子（W19 / V14）。
+                SDS_OutputUtility.ApplyKeyState(key, thing, true);
             }
             return thing;
         }

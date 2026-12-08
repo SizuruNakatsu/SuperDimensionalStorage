@@ -59,8 +59,8 @@
 - 新增 `SDS_StockData`（Core，internal）：键构造 / 品类归属键 / 可存基础判据 / 堆平均状态 / 物化 / 状态写回。账本只依赖这份数据原语，不再依赖规则判定。
 - `SDS_RulesImpl` 新增判定层实现：`Available` / `TypeCapacity` / `EndpointVersion` / `TryGetStockKey` / `RequiresPreservedStorage` / `IsLegacyUnrebuildableDef` / `HasLiveContent` / `CategoryKeyOf` / `TryFind*` / `GetAvailableCountForDef` / `SetExternalPreserveProvider` / 结构登记与端点版本 / `MapHasOperationalCore` / `FindWithdrawableKey`。
 - W34 机制与判据分离：`SDS_Ledger.ConvertPreservedGearToVirtual(Func<Thing,bool>)` 只做账本机制；「哪件可迁移」由 Rules 的 `SDS_StockRules.CanMigratePreservedGearToVirtual` 注入，Core 不反向引用 Rules。
-- 静态清理：`SDS_Core.RegisterAll` 只登记 Core 自检；4 个清理项与 `SDS_RulesDiagnostics` 由 `SDS_Rules.RegisterAll` 登记。Core 诊断只保留虚拟可用量 / 真身失效 / 账本不变量。
-- `SDS_Core` 公开面收窄为：`Ledger` / `CreateLedger` / `Attach` / `UsedCapacity` / `SetForbidden` / `ApplyQuality` / `ApplyVitals` / `NotifyDepositFilterChanged` / `NotifyCapacitySettingsChanged` / `AuditReservations` / `RegisterAll`。
+- 静态清理：`SDS_Core.RegisterAll` 只登记 Core 自检；5 个清理项与 `SDS_RulesDiagnostics` 由 `SDS_Rules.RegisterAll` 登记。Core 诊断只保留虚拟可用量 / 真身失效 / 账本不变量。
+- `SDS_Core` 公开面收窄为：`Ledger` / `CreateLedger` / `Attach` / `UsedCapacity` / `SetForbidden` / `ApplyQuality` / `ApplyVitals` / `NotifyDepositFilterChanged` / `NotifyCapacitySettingsChanged` / `AuditReservations` / `DrainChangedStockKeys` / `TryGetStockEntry` / `RegisterAll`。
 - 测试（P4 记录）：`CoreTestKit` 增加 Rules 引用以维持既有用例运行；P5 已拆分为 Core / Rules 两个测试工程（见第八节）。
 
 ## 八、P5 收尾记录

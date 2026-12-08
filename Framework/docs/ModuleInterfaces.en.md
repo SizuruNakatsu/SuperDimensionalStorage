@@ -51,11 +51,11 @@ Adapter bridges (public, outside the five-axes contract): there is no `Internals
 |---|---|
 | Endpoint / availability | `HasAnyEndpoint(Map)` / `HasUsableBuildingEndpointWithin(Map, IntVec3, float)` / `IsDepositEndpoint(Thing)` / `IsGridUsable(Map)` / `IsManualDepositAvailable(Pawn)` / `IsPawnPortOperational(Pawn)` / `TryGetWithdrawCell(Pawn, out IntVec3, out SDS_ApiResultCode)` |
 | Ledger read-only | `IsGridAvailable()` / `AppendPreservedThings(List<Thing>)` / `IsLivePreservedThing(Thing)` / `IsStockForbidden(SDS_StockKey)` / `TryGetStockKey(Thing, out SDS_StockKey)` / `GetAvailableCount(SDS_StockKey)` / `GetAvailableCountForDef(ThingDef)` / `GetPreservedAvailableCount(ThingDef)` / `TryFindWithdrawableKey(ThingDef, out SDS_StockKey, out int)` / `ClampTakeToAvailable(int, long)` / `IsForceWeaponApparelVirtual()` / `IsBillIngredientAllowed(...)` |
-| Display / mirror | `IsMirror(Thing)` / `IsDisplayThing(Thing)` / `TryGetDisplayKey(Thing, out SDS_StockKey)` |
+| Display / mirror | `IsMirror(Thing)` / `TryGetKey(Thing, out SDS_StockKey)` / `IsDisplayThing(Thing)` / `TryGetDisplayKey(Thing, out SDS_StockKey)` |
 | Source / channel | `IsProducedPendingConsumption(Thing)` / `MarkProducedPendingConsumption(IList<Thing>)` / `IsDepositJob(Job)` / `RequiresPreservedStorage(ThingDef)` |
 | Job assignment | `TryTakeDepositCandidate(Pawn, Thing, bool, out SDS_ApiResultCode)` / `TryMakeDepositJob(Pawn, Thing, bool, Job, bool, out Job, out SDS_ApiResultCode)` / `TryMakeDepositJobFromInventory(Pawn, IList<Thing>, out Job, out SDS_ApiResultCode)` |
 | Bulk withdraw by def | `TryWithdrawVirtualByDef(...)` / `TryWithdrawPreservedByDef(...)` |
-| Supply planning | `TryPlanBillSupplySlot(...)` / `TryPlanAllowedDefSupply(...)` / `NotifyBillSupplyDeposited(...)` |
+| Supply planning | `TryPlanBillSupplySlot(...)` / `TryPlanAllowedDefSupply(...)` / `NotifyBillSupplyDeposited(...)` / `TryGetBillIngredientFinder(out MethodInfo)` |
 | Return | `TryReturnPreserved(Thing, Map, IntVec3)` / `TryReturnVirtual(Thing, Map, IntVec3, bool landOnFailure = true)` |
 | Loading | `InjectTransportLoadCandidates(ThingWithComps, List<TransferableOneWay>)` (W50) |
 

@@ -59,7 +59,7 @@ namespace SuperDimensionalStorage
                 {
                     return;
                 }
-                List<SDS_StockEntry> snapshot = ledger.Snapshot(0);
+                IReadOnlyList<SDS_StockEntry> snapshot = ledger.SnapshotView;
                 defBuffer.Clear();
                 for (int i = 0; i < snapshot.Count; i++)
                 {
@@ -96,16 +96,24 @@ namespace SuperDimensionalStorage
                         }
                     }
                 }
-                foreach (ThingDef def in defBuffer)
+                SDS_Exposure.BeginCounterPass();
+                try
                 {
-                    long add = SDS_Exposure.InjectedOnCounter(map, def, exposed);
-                    if (add == 0L)
+                    foreach (ThingDef def in defBuffer)
                     {
-                        continue;
+                        long add = SDS_Exposure.InjectedOnCounter(map, def, exposed);
+                        if (add == 0L)
+                        {
+                            continue;
+                        }
+                        int cur = counts.TryGetValue(def, out int existing) ? existing : 0;
+                        long next = (long)cur + add;
+                        counts[def] = next <= 0L ? 0 : (int)System.Math.Min(next, int.MaxValue);
                     }
-                    int cur = counts.TryGetValue(def, out int existing) ? existing : 0;
-                    long next = (long)cur + add;
-                    counts[def] = next <= 0L ? 0 : (int)System.Math.Min(next, int.MaxValue);
+                }
+                finally
+                {
+                    SDS_Exposure.EndCounterPass();
                 }
             }
             catch (Exception e)
@@ -119,8 +127,6 @@ namespace SuperDimensionalStorage
     [HarmonyPatch(typeof(ResourceCounter), nameof(ResourceCounter.ResourceCounterTick))]
     internal static class Patch_SDS_ResourceCounterFastRefresh
     {
-        private static FieldInfo mapField;
-
         public static void Prefix(ResourceCounter __instance)
         {
             try
@@ -129,7 +135,7 @@ namespace SuperDimensionalStorage
                 {
                     return;
                 }
-                Map map = MapOf(__instance);
+                Map map = SDS_Exposure.MapOfCounter(__instance);
                 if (map == null || !SDS_Exposure.TryBeginCounterRefresh(map))
                 {
                     return;
@@ -140,15 +146,6 @@ namespace SuperDimensionalStorage
             {
                 SDS_Diag.ErrorOnce("资源汇总快速刷新失败（已忽略，原版 204 tick 周期不受影响）", e);
             }
-        }
-
-        private static Map MapOf(ResourceCounter counter)
-        {
-            if (mapField == null)
-            {
-                mapField = AccessTools.Field(typeof(ResourceCounter), "map");
-            }
-            return mapField != null ? mapField.GetValue(counter) as Map : null;
         }
     }
 

@@ -35,6 +35,6 @@
 | E6 | The compat layer only allows `SDS_API` / `SDS_Compat*` / `SDS_Diag` and public API types | The scanner depends only on Contracts' `ISDSCompatAdapter` and Diag |
 | E7 | Each third-party entry has exactly one takeover write path | The scanner calls `Apply()` exactly once and never retries on exception |
 | W63 | Runtime WorkGiver enumeration + destination folding; yields only when a destination cannot be resolved | Step 6 `ApplyRuntimeHooks()` |
-| W33 / W34 | Forced virtualization of weapons and apparel; converts existing stock only once, after player confirmation | Settings page confirmation dialog + `ConvertPreservedGearToVirtual()` |
+| W33 / W34 | Forced virtualization of weapons and apparel; converts existing stock only after player confirmation; in the main menu / without an active core nothing is converted silently, and once a core exists the "Migrate stock now" entry can rerun the conversion; turning it off does not roll back | Settings page confirmation dialog + `ConvertPreservedGearToVirtual()`; late-migration entry `ConfirmLateGearMigration` |
 
 (Source: the corresponding rows in `RuleIndex.en.md`; gameplay semantics are not copied back here.)

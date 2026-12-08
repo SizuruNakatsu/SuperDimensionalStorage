@@ -30,7 +30,7 @@
 | `ConvertPreservedGearToVirtual()` | W34 stock migration after player confirmation | Bootstrap |
 | `ReturnThing(...)` (two overloads) / `ReturnVirtualCount(...)` (two overloads) / `ReturnThings(...)` | Returns and failure fallbacks (W27 / W49); the `vitals` overloads serve external destroy failure rollback | Api / Vanilla |
 | `IsProducedMarked` / `MarkProduced` / `UnmarkProduced` | In-transit materialization marking (W49) | Api / Vanilla |
-| `RegisterAll()` | Registers the 4 static cleanup items and the Rules self-check provider (E1) | Bootstrap |
+| `RegisterAll()` | Registers the 5 static cleanup items and the Rules self-check provider (E1) | Bootstrap |
 
 ### A.3 P4 Facade Members (Decision Layer)
 
@@ -42,6 +42,8 @@
 | `TryFindWithdrawableKey` / `TryFindTradableKey` / `GetAvailableCountForDef` | Key selection by def / totals (R15) | Api / Vanilla |
 | `SetExternalPreserveProvider` | Third-party preserved-fact injection | Bootstrap |
 | `RegisterStructure` / `UnregisterStructure` / `ReconcileStructures` / `NotifyEndpointChanged` | Structure facts / endpoint version | Vanilla / Bootstrap |
+| `MapHasOperationalCore` / `CaptureReadVersions` / `SameReadVersions` | single-map available core / the sole capture and comparison of read-version snapshots | Api / Vanilla |
+| `TryGetBillIngredientFinder` / `TryGetNoMixBillIngredientFinder` | shared vanilla ingredient-algorithm reflection probe (the sole resolution point) | Vanilla / Api adapter bridge |
 | `SDS_Availability.*` | Availability / failure classification / clamping (W22 / W56 / R15 / R17) | Api / Vanilla |
 | `SDS_ImplantUtility.*` | Chip port facts | Api / Vanilla |
 
@@ -54,7 +56,7 @@ Actually consumed by P2–P4:
 | Contracts `SDS_EndpointContract.cs` | `SDS_EndpointOp`, `SDS_EndpointQuery`, `SDS_EndpointDecision`, `SDS_StructureFact`, `SDS_StructureKind` | Endpoint resolution / structure facts |
 | Contracts `SDS_Host.cs` | `ISDS_Port`, `ISDS_PortProvider`, `ISDS_DeliverySink`, `SDS_HediffDefOf` | Candidate enumeration / deposit ports / return fallbacks / chip def |
 | Contracts `SDS_Stock.cs` | `SDS_StockKey`, `SDS_StockChannel`, `SDS_StockVitals`, `SDS_StockEntry` | Withdrawal keys / return channels / transaction state write-back / self-check snapshots |
-| Contracts `SDS_Withdraw.cs` | `SDS_WithdrawPlan`, `SDS_WithdrawQuery`, `SDS_WithdrawMode`, `SDS_WithdrawEndState`, `SDS_SupplyFailure` | Withdraw transactions / plans / supply failure classification |
+| Contracts `SDS_Withdraw.cs` | `SDS_WithdrawPlan`, `SDS_WithdrawQuery`, `SDS_WithdrawMode`, `SDS_WithdrawEndState`, `SDS_SupplyFailure`, `SDS_ReadVersions` | Withdraw transactions / plans / supply failure classification / read-side version snapshot |
 | Contracts `SDS_Search.cs` | `SDS_ReturnFallback` | Return fallback |
 | Contracts `SDS_Mod.cs` | `SDS_Config` (capacity / key granularity / forced-virtualization switch) | Structure capacity / channel determination |
 | RimWorld / Verse | `Bill`, `RecipeDef`, `IngredientCount`, `ThingFilter`, `ThingDef`, `ThingCount`, `Thing`, `Pawn`, `Map`, `IntVec3` | Bill supply slot determination / transactions / returns |

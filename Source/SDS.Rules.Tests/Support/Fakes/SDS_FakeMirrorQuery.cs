@@ -6,7 +6,14 @@ namespace SuperDimensionalStorage
     internal sealed class SDS_FakeMirrorQuery : ISDS_MirrorQuery
     {
         public readonly List<Thing> Visible = new List<Thing>();
+        public readonly Dictionary<Thing, SDS_StockKey> Keys = new Dictionary<Thing, SDS_StockKey>();
         public int Version { get; set; }
+
+        public bool TryGetKey(Thing thing, out SDS_StockKey key)
+        {
+            key = null;
+            return thing != null && Keys.TryGetValue(thing, out key) && key != null;
+        }
 
         public IReadOnlyList<Thing> VisibleThingsOfDef(Map map, ThingDef def)
         {

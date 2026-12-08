@@ -303,6 +303,9 @@ namespace SuperDimensionalStorage
                     }
                 }
             }
+            // 回退只服务于「展示物身份丢失」的恢复：AnyThing 必须是本 Mod 展示物。
+            // 地上实物（缩装家具 / 尸体 / 基因包等保真类 def）不是超维行，交回原版（W28），
+            // 不得把它的品类键当成超维身份去解析保真桶（否则账本无匹配桶时会误判歧义并归零整行）。
             if (allowFallback && virtualKey == null && preservedBucket == null && t.AnyThing != null)
             {
                 Thing any = t.AnyThing;
@@ -335,37 +338,7 @@ namespace SuperDimensionalStorage
                 }
                 else
                 {
-                    SDS_StockKey anyKey = SDS_OutputUtility.KeyOfThing(any);
-                    if (anyKey != null)
-                    {
-                        if (anyKey.preserved)
-                        {
-                            if (!TryResolveCanonicalBucket(ledger, any, ref allPreserved, out List<Thing> resolved))
-                            {
-                                ambiguous = true;
-                                return false;
-                            }
-                            preservedBucket = resolved;
-                            preservedKey = anyKey;
-                        }
-                        else
-                        {
-                            virtualKey = anyKey;
-                        }
-                    }
-                }
-            }
-            if (allowFallback && virtualKey == null && preservedBucket == null && t.ThingDef != null)
-            {
-                if (SDS_Rules.TryFindWithdrawableKey(t.ThingDef, out SDS_StockKey found, out _) && found != null)
-                {
-                    if (found.preserved)
-                    {
-                        // 没有可核对的展示物 / 桶身份：绝不按键聚合，fail-closed。
-                        ambiguous = true;
-                        return false;
-                    }
-                    virtualKey = found;
+                    return false;
                 }
             }
             return virtualKey != null || preservedBucket != null;
@@ -437,7 +410,7 @@ namespace SuperDimensionalStorage
             {
                 return;
             }
-            List<SDS_StockEntry> snapshot = ledger.Snapshot(0);
+            IReadOnlyList<SDS_StockEntry> snapshot = ledger.SnapshotView;
             for (int i = 0; i < snapshot.Count; i++)
             {
                 SDS_StockEntry entry = snapshot[i];

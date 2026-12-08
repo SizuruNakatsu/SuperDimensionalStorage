@@ -32,6 +32,65 @@ namespace SuperDimensionalStorage
     /// </summary>
     internal static class SDS_PreservedBillDispatch
     {
+        // P16：保真补料只在原版搜索失败时走，但一次可能处理大量尸体；
+        // 候选 / 可用量 / 计划 / 去重集合按进程复用，避免每次重新分配。
+        private static readonly List<Thing> candidateScratch = new List<Thing>();
+        private static readonly Dictionary<SDS_StockKey, long> availabilityScratch =
+            new Dictionary<SDS_StockKey, long>();
+        private static readonly List<ThingCount> planScratch = new List<ThingCount>();
+        private static readonly HashSet<Thing> usedScratch = new HashSet<Thing>();
+        private static readonly List<IngredientCount> tempMissingScratch = new List<IngredientCount>();
+
+        /// <summary>E1：新档 / 退出时释放复用集合持有的真身引用。</summary>
+        internal static void ResetScratch()
+        {
+            candidateScratch.Clear();
+            availabilityScratch.Clear();
+            planScratch.Clear();
+            usedScratch.Clear();
+            tempMissingScratch.Clear();
+        }
+
+        /// <summary>
+        /// 保真候选过滤的唯一实现：存活 + 原版配料谓词 + 医药门 + 非禁用 + 单次扫描内可用量去重。
+        /// 入：ledger = 当前账本；bill / billGiver = 原版上下文；candidates = 待过滤列表（原地删）。
+        /// 出：无；只保留可参与本次选料的真身。
+        /// 区别：TrySupplyPreservedIngredients 与 TryMaterializePreservedGaps 只调用本方法，不得各写一份。
+        /// </summary>
+        private static void FilterPreservedCandidates(ISDS_LedgerRead ledger, Bill bill, Thing billGiver,
+            List<Thing> candidates)
+        {
+            availabilityScratch.Clear();
+            Dictionary<SDS_StockKey, long> availabilityByKey = availabilityScratch;
+            for (int i = candidates.Count - 1; i >= 0; i--)
+            {
+                Thing thing = candidates[i];
+                if (thing == null || !bill.IsFixedOrAllowedIngredient(thing)
+                    || !SDS_MedicalGate.Allows(billGiver, thing.def))
+                {
+                    candidates.RemoveAt(i);
+                    continue;
+                }
+                // 已被别的 Job 整组预留完的真身不参与本次选料，避免两个清单抢同一批；
+                // 被玩家禁用的品类同样不参与（禁用 = 原版 Forbidden，不参与生产）。
+                if (!SDS_Rules.TryGetStockKey(thing, out SDS_StockKey preservedKey)
+                    || preservedKey == null || ledger.IsForbidden(preservedKey))
+                {
+                    candidates.RemoveAt(i);
+                    continue;
+                }
+                if (!availabilityByKey.TryGetValue(preservedKey, out long available))
+                {
+                    available = SDS_Availability.GetAvailableCount(preservedKey);
+                    availabilityByKey[preservedKey] = available;
+                }
+                if (available <= 0L)
+                {
+                    candidates.RemoveAt(i);
+                }
+            }
+        }
+
         /// <summary>
         /// 原版说"找不到原料"之后调用：在保真通道里找一份**完整**配料。
         /// 成功则写好 chosen（原版随后会用同一份 chosen 造 DoBill Job）。
@@ -61,37 +120,11 @@ namespace SuperDimensionalStorage
                 return false;
             }
 
-            List<Thing> candidates = new List<Thing>();
+            candidateScratch.Clear();
+            List<Thing> candidates = candidateScratch;
             ledger.AppendPreservedThings(candidates);
-            // 同一次扫描内按 key 缓存可用量：同一品类可能对应多件真身，避免重复查询。
-            Dictionary<SDS_StockKey, long> availabilityByKey = new Dictionary<SDS_StockKey, long>();
-            for (int i = candidates.Count - 1; i >= 0; i--)
-            {
-                Thing thing = candidates[i];
-                if (thing == null || thing.Destroyed || !bill.IsFixedOrAllowedIngredient(thing)
-                    || !SDS_MedicalGate.Allows(billGiver, thing.def))
-                {
-                    candidates.RemoveAt(i);
-                    continue;
-                }
-                // 已被别的 Job 整组预留完的真身不参与本次选料，避免两个清单抢同一批；
-                // 被玩家禁用的品类同样不参与（禁用 = 原版 Forbidden，不参与生产）。
-                if (!SDS_Rules.TryGetStockKey(thing, out SDS_StockKey preservedKey)
-                    || preservedKey == null || ledger.IsForbidden(preservedKey))
-                {
-                    candidates.RemoveAt(i);
-                    continue;
-                }
-                if (!availabilityByKey.TryGetValue(preservedKey, out long available))
-                {
-                    available = SDS_Availability.GetAvailableCount(preservedKey);
-                    availabilityByKey[preservedKey] = available;
-                }
-                if (available <= 0L)
-                {
-                    candidates.RemoveAt(i);
-                }
-            }
+            // 候选过滤与 W51 物化腿共用唯一实现。
+            FilterPreservedCandidates(ledger, bill, billGiver, candidates);
             if (candidates.Count == 0)
             {
                 return false;
@@ -99,9 +132,12 @@ namespace SuperDimensionalStorage
 
             chosen.Clear();
             // S17：失败时不得改写真实 missing 列表——原版要靠它给出 NoMedicineMatchingCategory。
-            List<IngredientCount> tempMissing = missingIngredients != null
-                ? new List<IngredientCount>()
-                : null;
+            List<IngredientCount> tempMissing = null;
+            if (missingIngredients != null)
+            {
+                tempMissingScratch.Clear();
+                tempMissing = tempMissingScratch;
+            }
             bool found;
             try
             {
@@ -182,43 +218,24 @@ namespace SuperDimensionalStorage
                 return false;
             }
 
-            // 候选过滤与 TrySupplyPreservedIngredients 完全同源（唯一口径）。
-            List<Thing> candidates = new List<Thing>();
+            // 候选过滤与 TrySupplyPreservedIngredients 共用唯一实现。
+            candidateScratch.Clear();
+            List<Thing> candidates = candidateScratch;
             ledger.AppendPreservedThings(candidates);
-            Dictionary<SDS_StockKey, long> availabilityByKey = new Dictionary<SDS_StockKey, long>();
-            for (int i = candidates.Count - 1; i >= 0; i--)
-            {
-                Thing thing = candidates[i];
-                if (thing == null || thing.Destroyed || !bill.IsFixedOrAllowedIngredient(thing)
-                    || !SDS_MedicalGate.Allows(billGiver, thing.def))
-                {
-                    candidates.RemoveAt(i);
-                    continue;
-                }
-                if (!SDS_Rules.TryGetStockKey(thing, out SDS_StockKey key) || key == null
-                    || ledger.IsForbidden(key))
-                {
-                    candidates.RemoveAt(i);
-                    continue;
-                }
-                if (!availabilityByKey.TryGetValue(key, out long available))
-                {
-                    available = SDS_Availability.GetAvailableCount(key);
-                    availabilityByKey[key] = available;
-                }
-                if (available <= 0L)
-                {
-                    candidates.RemoveAt(i);
-                }
-            }
+            FilterPreservedCandidates(ledger, bill, billGiver, candidates);
             if (candidates.Count == 0)
             {
                 return false;
             }
 
-            // 逐缺料槽挑一件真身；件数只问原版 CountRequiredOfFor（不复制数量规则）。
-            List<ThingCount> plan = new List<ThingCount>();
-            HashSet<Thing> used = new HashSet<Thing>();
+            // 逐缺料槽挑真身；件数只问原版 CountRequiredOfFor（不复制数量规则）。
+            // 注意：missingIngredients 只点名「哪个槽还缺」，不告诉剩余件数；
+            // 单个槽需要 N 件（例如一次要 N 具尸体）时必须一次补齐 N 件，
+            // 否则每次原版搜索只能多看到一件，清单会永远差料（旧实现只取一件的根因）。
+            planScratch.Clear();
+            List<ThingCount> plan = planScratch;
+            usedScratch.Clear();
+            HashSet<Thing> used = usedScratch;
             for (int s = 0; s < missingIngredients.Count; s++)
             {
                 IngredientCount slot = missingIngredients[s];
@@ -226,23 +243,44 @@ namespace SuperDimensionalStorage
                 {
                     continue;
                 }
+                ThingDef slotDef = null;
+                int required = 0;
+                int taken = 0;
                 for (int i = 0; i < candidates.Count; i++)
                 {
                     Thing thing = candidates[i];
-                    if (thing == null || thing.Destroyed || used.Contains(thing)
-                        || !slot.filter.Allows(thing))
+                    if (thing == null || thing.Destroyed || thing.def == null
+                        || used.Contains(thing) || !slot.filter.Allows(thing))
                     {
                         continue;
                     }
-                    int need = Math.Max(1, slot.CountRequiredOfFor(thing.def, bill.recipe, bill));
-                    need = Math.Min(need, thing.stackCount);
+                    if (slotDef == null)
+                    {
+                        slotDef = thing.def;
+                        required = Math.Max(1, slot.CountRequiredOfFor(thing.def, bill.recipe, bill));
+                    }
+                    else if (!bill.recipe.allowMixingIngredients && thing.def != slotDef)
+                    {
+                        // 原版 NoMix 口径：一个槽只由单一 def 满足；换 def 无法补齐该槽。
+                        continue;
+                    }
+                    int remaining = required - taken;
+                    if (remaining <= 0)
+                    {
+                        break;
+                    }
+                    int need = Math.Min(remaining, thing.stackCount);
                     if (need <= 0)
                     {
                         continue;
                     }
                     plan.Add(new ThingCount(thing, need));
                     used.Add(thing);
-                    break;
+                    taken += need;
+                    if (taken >= required)
+                    {
+                        break;
+                    }
                 }
             }
             if (plan.Count == 0)
@@ -298,6 +336,45 @@ namespace SuperDimensionalStorage
             {
                 Thing thing = placedThings[i];
                 if (thing != null && !thing.Destroyed)
+                {
+                    SDS_Rules.ReturnThing(thing, SDS_StockChannel.Preserved, map, null,
+                        SDS_ReturnFallback.None);
+                }
+            }
+        }
+
+        /// <summary>
+        /// W51：物化后原版搜索成功时，把「原版没有选中的额外真身」收回账本。
+        /// 为补齐单槽多件会按 required 整批物化；若地图上已有部分同类实物，
+        /// 原版只会选走它需要的那几件，多出来的必须回账，否则会留在地图上变成额外库存。
+        /// </summary>
+        public static void ReturnUnusedMaterializedGaps(List<Thing> placedThings,
+            List<ThingCount> chosen, Map map)
+        {
+            if (placedThings == null || placedThings.Count == 0 || map == null)
+            {
+                return;
+            }
+            for (int i = 0; i < placedThings.Count; i++)
+            {
+                Thing thing = placedThings[i];
+                if (thing == null || thing.Destroyed)
+                {
+                    continue;
+                }
+                bool used = false;
+                if (chosen != null)
+                {
+                    for (int j = 0; j < chosen.Count; j++)
+                    {
+                        if (ReferenceEquals(chosen[j].Thing, thing))
+                        {
+                            used = true;
+                            break;
+                        }
+                    }
+                }
+                if (!used)
                 {
                     SDS_Rules.ReturnThing(thing, SDS_StockChannel.Preserved, map, null,
                         SDS_ReturnFallback.None);
@@ -423,13 +500,20 @@ namespace SuperDimensionalStorage
                     && SDS_PreservedBillDispatch.TryMaterializePreservedGaps(bill, pawn, billGiver,
                         missingIngredients, out List<Thing> placedGaps))
                 {
+                    Map gapMap = billGiver != null ? billGiver.MapHeld : pawn.Map;
                     __result = (bool)findBillIngredients.Invoke(null,
                         new object[] { bill, pawn, billGiver, chosen, missingIngredients });
-                    if (!__result)
+                    if (__result)
+                    {
+                        // 单槽多件会按 required 整批物化；地图上已有同类实物时，
+                        // 原版只会选走需要的部分，多余的必须回账。
+                        SDS_PreservedBillDispatch.ReturnUnusedMaterializedGaps(
+                            placedGaps, chosen, gapMap);
+                    }
+                    else
                     {
                         // 物化后原版仍判缺料（极端过滤器 / 可达组合）：把本批真身收回账本。
-                        SDS_PreservedBillDispatch.RollbackMaterializedGaps(placedGaps,
-                            billGiver != null ? billGiver.MapHeld : pawn.Map);
+                        SDS_PreservedBillDispatch.RollbackMaterializedGaps(placedGaps, gapMap);
                     }
                 }
             }

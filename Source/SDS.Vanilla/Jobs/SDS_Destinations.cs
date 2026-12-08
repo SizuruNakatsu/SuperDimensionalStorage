@@ -1142,6 +1142,7 @@ namespace SuperDimensionalStorage
         private int stuckTicks;
         private bool partialPickup;
         private bool pickupBlocked;
+        private bool pickedAny;
         private int partialRemaining;
 
         private List<LocalTargetInfo> Queue
@@ -1186,6 +1187,13 @@ namespace SuperDimensionalStorage
             }
         }
 
+        // RULE:W64
+        /// <summary>
+        /// 只预留、不清洗队列：targetQueueA / countQueue / targetA 在派活时定型；
+        /// 预留阶段只登记能登记的目标，失效 / 被抢的目标由 StartNextPickup 跳过并记失败冷却。
+        /// 返回 false 会触发原版「非排队 Job 启动前未预留」警告并整单作废，
+        /// 因此这里只在 Job 结构无效（无队列）时返回 false；端点失效交给首个 Toil 按不可完成结束。
+        /// </summary>
         public override bool TryMakePreToilReservations(bool errorOnFailed)
         {
             if (pawn == null || job == null || pawn.inventory == null
@@ -1207,9 +1215,10 @@ namespace SuperDimensionalStorage
             {
                 job.countQueue = new List<int>();
             }
-
-            List<LocalTargetInfo> kept = new List<LocalTargetInfo>();
-            List<int> keptCounts = new List<int>();
+            if (queue.Count == 0)
+            {
+                return false;
+            }
             for (int i = 0; i < queue.Count; i++)
             {
                 Thing item = queue[i].Thing;
@@ -1220,8 +1229,6 @@ namespace SuperDimensionalStorage
                 if (ReferenceEquals(item.holdingOwner, pawn.inventory.innerContainer)
                     || (pawn.carryTracker != null && ReferenceEquals(pawn.carryTracker.CarriedThing, item)))
                 {
-                    kept.Add(queue[i]);
-                    keptCounts.Add(Math.Max(1, item.stackCount));
                     continue;
                 }
                 if (!item.Spawned)
@@ -1229,48 +1236,15 @@ namespace SuperDimensionalStorage
                     continue;
                 }
                 int count = Math.Max(1, item.stackCount);
-                if (!pawn.Reserve(new LocalTargetInfo(item), job, 1, count, null, errorOnFailed))
+                // errorOnFailed 固定 false：单个目标预留失败不再阻断整单，也不刷原版红字。
+                if (pawn.Reserve(new LocalTargetInfo(item), job, 1, count, null, false))
                 {
-                    continue;
+                    SDS_DepositDispatchLedger.MarkPending(item);
                 }
-                kept.Add(queue[i]);
-                keptCounts.Add(count);
-                SDS_DepositDispatchLedger.MarkPending(item);
-            }
-            queue.Clear();
-            queue.AddRange(kept);
-            job.countQueue = keptCounts;
-            if (queue.Count == 0)
-            {
-                ClearPending(queue);
-                return false;
             }
             job.SetTarget(ItemInd, queue[0]);
-            job.count = keptCounts[0];
-
-            Thing endpoint = EndpointThing;
-            if (endpoint != null && endpoint != pawn && (endpoint.Destroyed || !endpoint.Spawned))
-            {
-                ClearPending(queue);
-                return false;
-            }
+            job.count = Math.Max(1, queue[0].Thing != null ? queue[0].Thing.stackCount : job.count);
             return true;
-        }
-
-        private void ClearPending(List<LocalTargetInfo> queue)
-        {
-            if (queue == null)
-            {
-                return;
-            }
-            for (int i = 0; i < queue.Count; i++)
-            {
-                Thing item = queue[i].Thing;
-                if (item != null)
-                {
-                    SDS_DepositDispatchLedger.Clear(item);
-                }
-            }
         }
 
         protected override IEnumerable<Toil> MakeNewToils()
@@ -1343,7 +1317,10 @@ namespace SuperDimensionalStorage
                 TickPickup();
                 if (nextIndex >= QueueCount && pawn != null && pawn.jobs != null)
                 {
-                    pawn.jobs.curDriver.JumpToToil(next);
+                    // 全队目标失效且手上没有队列货物时直接交付（空队会立即成功结束），不白跑到端点。
+                    Thing carried = pawn.carryTracker != null ? pawn.carryTracker.CarriedThing : null;
+                    bool hasCargo = pickedAny || (carried != null && QueueContains(carried));
+                    pawn.jobs.curDriver.JumpToToil(hasCargo ? next : deposit);
                 }
             };
             pickup.AddFailCondition(delegate
@@ -1401,6 +1378,8 @@ namespace SuperDimensionalStorage
                 }
                 if (!pawn.CanReserve(item, 1, Math.Max(1, item.stackCount), null, false))
                 {
+                    // 预留阶段只登记能登记的目标；这里跳过被抢 / 失效的目标并退避，避免同 tick 反复派活。
+                    SDS_DepositDispatchLedger.MarkFailure(pawn, item);
                     nextIndex++;
                     continue;
                 }
@@ -1524,6 +1503,7 @@ namespace SuperDimensionalStorage
                 }
                 return;
             }
+            pickedAny = true;
             if (job.targetQueueA != null && index >= 0 && index < job.targetQueueA.Count)
             {
                 job.targetQueueA[index] = new LocalTargetInfo(piece);

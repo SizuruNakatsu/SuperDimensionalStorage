@@ -1,4 +1,4 @@
-Updated: Oct 17, 9:44 PM
+﻿Updated: Oct 17, 9:44 PM
 Author: 中津静流
 Beta v0.0
 Basic functionality now works end to end
@@ -332,3 +332,10 @@ Release v3.3
 1. Mirrors can now be externally destroyed and removed by third-party MODs, adapting to mods such as Black Tech; note that one mirror stack equals the entire stock count of its single category.
 2. Optimized chip implant positioning to support third-party unknown races; chips can now be removed through surgery.
 3. After a third-party MOD is removed, unknown defs left in stock can now be manually cleared by the player to eliminate stock warnings — at the cost that the stock cannot be recovered even if the MOD is installed again.
+
+Updated: Dec 7, 9:13 PM
+Author: 中津静流
+Release v3.3.1
+1. Unified the mapping between mirror projections and the stock UI; refined the mirror destruction flow and its boundary conditions, preventing game crashes triggered by interaction with Dubs Bad Hygiene.
+2. Fixed a bug where display items treated complex entities outside the Hyperdimensional stock as stock, which made expedition formation fail to take ground complex entities away.
+3. Added a performance optimization maintenance table and performed a systematic performance optimization pass.

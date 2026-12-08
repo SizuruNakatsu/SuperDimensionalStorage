@@ -182,21 +182,6 @@ namespace SuperDimensionalStorage
             return cache.structures;
         }
 
-        /// <summary>本图是否存在可用核心（L 的真值源；ChipB 端口另行判定）。</summary>
-        internal bool HasOperationalCore(Map map)
-        {
-            List<Thing> structures = StructuresOn(map);
-            for (int i = 0; i < structures.Count; i++)
-            {
-                Building_SDS_Core core = structures[i] as Building_SDS_Core;
-                if (core != null && core.Spawned && core.Map == map && core.Operational)
-                {
-                    return true;
-                }
-            }
-            return false;
-        }
-
         private static void Rebuild(Map map, EndpointCache cache)
         {
             cache.structures.Clear();
@@ -204,18 +189,27 @@ namespace SuperDimensionalStorage
             {
                 return;
             }
-            List<Thing> all = map.listerThings.AllThings;
-            if (all == null)
+            // ISDS_StorageEndpoint 是本程序集内部接口，实现者只有本 Mod 的核心 / 锚点；
+            // 按 Def 精确枚举即可，避免每次端点版本变化都扫描全图实体。
+            AppendStructuresOfDef(map, SDS_Config.CoreDefName, cache.structures);
+            AppendStructuresOfDef(map, SDS_Config.PortDefName, cache.structures);
+        }
+
+        private static void AppendStructuresOfDef(Map map, string defName, List<Thing> into)
+        {
+            ThingDef def = DefDatabase<ThingDef>.GetNamedSilentFail(defName);
+            if (def == null)
             {
                 return;
             }
-            for (int i = 0; i < all.Count; i++)
+            List<Thing> things = map.listerThings.ThingsOfDef(def);
+            for (int i = 0; i < things.Count; i++)
             {
-                Thing thing = all[i];
+                Thing thing = things[i];
                 if (thing != null && !thing.Destroyed && thing.Spawned && thing.Map == map
                     && thing is ISDS_StorageEndpoint)
                 {
-                    cache.structures.Add(thing);
+                    into.Add(thing);
                 }
             }
         }

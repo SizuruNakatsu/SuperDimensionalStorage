@@ -35,6 +35,6 @@
 | E6 | 兼容层只允许 `SDS_API` / `SDS_Compat*` / `SDS_Diag` 与公共 API 类型 | 扫描器只依赖 Contracts 的 `ISDSCompatAdapter` 与 Diag |
 | E7 | 每个第三方入口只有一条写接管路径 | 扫描器只调 `Apply()` 一次，异常不重试 |
 | W63 | 运行期 WorkGiver 枚举 + 落点折叠；无法解析落点才退让 | 第 6 步 `ApplyRuntimeHooks()` |
-| W33 / W34 | 武器衣物强制虚拟化；只在玩家确认后转换一次存量 | 设置页确认框 + `ConvertPreservedGearToVirtual()` |
+| W33 / W34 | 武器衣物强制虚拟化；只在玩家确认后转换存量；主菜单 / 无核心开启不静默转换，有核心后可点「立即迁移存量」重跑；关闭不回溯 | 设置页确认框 + `ConvertPreservedGearToVirtual()`；延迟迁移入口 `ConfirmLateGearMigration` |
 
 （来源：`RuleIndex.zh-CN.md` 对应行；玩法语义不回迁。）

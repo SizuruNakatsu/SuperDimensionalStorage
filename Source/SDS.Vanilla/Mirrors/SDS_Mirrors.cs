@@ -15,6 +15,21 @@ namespace SuperDimensionalStorage
     {
         private static readonly HashSet<Thing> mirrors = new HashSet<Thing>();
 
+        /// <summary>
+        /// 每图镜像引用索引（P10）：CollectOn 只遍历本图集合，避免每次按全 Mod 镜像集过滤。
+        /// 由 Mark / IndexOn / Unmark / Clear 同步维护；索引缺失时 CollectOn 回退全量扫描。
+        /// </summary>
+        private static readonly Dictionary<Map, HashSet<Thing>> mirrorsOnMap =
+            new Dictionary<Map, HashSet<Thing>>();
+        private static readonly Dictionary<Thing, Map> mirrorMapOf =
+            new Dictionary<Thing, Map>();
+
+        /// <summary>
+        /// 正在执行「外部销毁 / 镜像收口」事务的镜像。事务内再次 Destroy 同一镜像必须拦截，
+        /// 由外层 Destroy 完成；否则会再次扣账并再次触发 Job 收口（W19）。
+        /// </summary>
+        private static readonly HashSet<Thing> closing = new HashSet<Thing>();
+
         /// <summary>地图卸载 / 读档期间允许引擎 DeSpawn 镜像；游玩期仍被拦截。</summary>
         internal static bool AllowDeSpawn;
 
@@ -33,7 +48,35 @@ namespace SuperDimensionalStorage
             if (thing != null)
             {
                 mirrors.Add(thing);
+                closing.Remove(thing);
+                if (thing.Spawned && thing.Map != null)
+                {
+                    IndexOn(thing.Map, thing);
+                }
             }
+        }
+
+        /// <summary>
+        /// 镜像 spawn 成功后登记到本图索引；spawn 前的 Mark 此时还没有 Map。
+        /// 入：map / thing；出：无。
+        /// </summary>
+        internal static void IndexOn(Map map, Thing thing)
+        {
+            if (map == null || thing == null || !mirrors.Contains(thing))
+            {
+                return;
+            }
+            if (mirrorMapOf.TryGetValue(thing, out Map old) && old != map)
+            {
+                RemoveFromMapIndex(thing, old);
+            }
+            mirrorMapOf[thing] = map;
+            if (!mirrorsOnMap.TryGetValue(map, out HashSet<Thing> set) || set == null)
+            {
+                set = new HashSet<Thing>();
+                mirrorsOnMap[map] = set;
+            }
+            set.Add(thing);
         }
 
         internal static void Unmark(Thing thing)
@@ -41,6 +84,50 @@ namespace SuperDimensionalStorage
             if (thing != null)
             {
                 mirrors.Remove(thing);
+                closing.Remove(thing);
+                if (mirrorMapOf.TryGetValue(thing, out Map map))
+                {
+                    RemoveFromMapIndex(thing, map);
+                }
+            }
+        }
+
+        private static void RemoveFromMapIndex(Thing thing, Map map)
+        {
+            mirrorMapOf.Remove(thing);
+            if (map == null)
+            {
+                return;
+            }
+            if (mirrorsOnMap.TryGetValue(map, out HashSet<Thing> set) && set != null)
+            {
+                set.Remove(thing);
+                if (set.Count == 0)
+                {
+                    mirrorsOnMap.Remove(map);
+                }
+            }
+        }
+
+        /// <summary>进入外部销毁事务：事务期间同一镜像的再次 Destroy 由外层负责。</summary>
+        internal static void BeginClose(Thing thing)
+        {
+            if (thing != null)
+            {
+                closing.Add(thing);
+            }
+        }
+
+        internal static bool IsClosing(Thing thing)
+        {
+            return thing != null && closing.Contains(thing);
+        }
+
+        internal static void EndClose(Thing thing)
+        {
+            if (thing != null)
+            {
+                closing.Remove(thing);
             }
         }
 
@@ -50,11 +137,27 @@ namespace SuperDimensionalStorage
             {
                 return;
             }
-            foreach (Thing thing in mirrors)
+            if (mirrorsOnMap.TryGetValue(map, out HashSet<Thing> set) && set != null)
             {
-                if (SDS_MirrorService.IsLiveOn(thing, map))
+                foreach (Thing thing in set)
                 {
-                    outList.Add(thing);
+                    if (SDS_MirrorService.IsLiveOn(thing, map))
+                    {
+                        outList.Add(thing);
+                    }
+                }
+                return;
+            }
+            // 索引整体为空但仍有镜像（异常时序 / 旧状态）时回退全量扫描；
+            // 索引已建立时，本图无条目即代表本图无镜像，不再为每张空图扫全局集合。
+            if (mirrorsOnMap.Count == 0 && mirrors.Count > 0)
+            {
+                foreach (Thing thing in mirrors)
+                {
+                    if (SDS_MirrorService.IsLiveOn(thing, map))
+                    {
+                        outList.Add(thing);
+                    }
                 }
             }
         }
@@ -78,6 +181,9 @@ namespace SuperDimensionalStorage
         internal static void Clear()
         {
             mirrors.Clear();
+            closing.Clear();
+            mirrorsOnMap.Clear();
+            mirrorMapOf.Clear();
         }
     }
 
@@ -91,10 +197,19 @@ namespace SuperDimensionalStorage
         private static readonly Dictionary<Map, Dictionary<SDS_StockKey, Thing>> mirrors =
             new Dictionary<Map, Dictionary<SDS_StockKey, Thing>>();
 
+        /// <summary>
+        /// 镜像 → 账本键的唯一反向索引（W65）。镜像的通道由创建时的账本键决定，
+        /// 不随当前 RequiresPreservedStorage 设置漂移。
+        /// </summary>
+        private static readonly Dictionary<Thing, SDS_StockKey> mirrorKeys =
+            new Dictionary<Thing, SDS_StockKey>();
+
         private static readonly List<Map> tmpMaps = new List<Map>();
         private static readonly List<SDS_StockKey> tmpKeys = new List<SDS_StockKey>();
         private static readonly HashSet<SDS_StockKey> tmpKeySet = new HashSet<SDS_StockKey>();
         private static readonly List<Thing> tmpHaulMirrors = new List<Thing>();
+        private static readonly List<SDS_StockKey> changedKeysScratch = new List<SDS_StockKey>();
+        private static readonly List<SDS_StockKey> staleKeysScratch = new List<SDS_StockKey>();
 
         private static bool dirty = true;
         private static bool initialized;
@@ -119,14 +234,18 @@ namespace SuperDimensionalStorage
         public static void Reset()
         {
             mirrors.Clear();
+            mirrorKeys.Clear();
             tmpMaps.Clear();
             tmpKeys.Clear();
             tmpKeySet.Clear();
             tmpHaulMirrors.Clear();
+            changedKeysScratch.Clear();
+            staleKeysScratch.Clear();
             dirty = true;
             initialized = false;
             lastOutflowMode = false;
             SDS_MirrorRegistry.Clear();
+            SDS_MirrorConsume.ResetTransaction();
             SDS_MirrorRegistry.AllowDeSpawn = false;
             SDS_AccessPointResolver.Invalidate();
             Building_SDS_Vault.ResetStatics();
@@ -160,6 +279,34 @@ namespace SuperDimensionalStorage
         public bool IsMirror(Thing thing)
         {
             return thing != null && SDS_MirrorRegistry.IsMirror(thing);
+        }
+
+        /// <summary>镜像的账本键：只认创建时登记的反向索引（W65）。</summary>
+        internal static bool TryGetKey(Thing thing, out SDS_StockKey key)
+        {
+            key = null;
+            return thing != null && mirrorKeys.TryGetValue(thing, out key) && key != null;
+        }
+
+        bool ISDS_MirrorQuery.TryGetKey(Thing thing, out SDS_StockKey key)
+        {
+            return TryGetKey(thing, out key);
+        }
+
+        private static void RememberMirrorKey(Thing thing, SDS_StockKey key)
+        {
+            if (thing != null && key != null)
+            {
+                mirrorKeys[thing] = key;
+            }
+        }
+
+        private static void ForgetMirrorKey(Thing thing)
+        {
+            if (thing != null)
+            {
+                mirrorKeys.Remove(thing);
+            }
         }
 
         int ISDS_MirrorQuery.Version
@@ -217,6 +364,7 @@ namespace SuperDimensionalStorage
                         continue;
                     }
                     SDS_MirrorRegistry.Unmark(thing);
+                    ForgetMirrorKey(thing);
                     thing.Destroy(DestroyMode.Vanish);
                 }
             }
@@ -234,9 +382,17 @@ namespace SuperDimensionalStorage
             if (map == null || !mirrors.TryGetValue(map, out Dictionary<SDS_StockKey, Thing> dict)
                 || dict == null)
             {
+                ForgetMirrorKey(mirror);
                 return;
             }
-            SDS_StockKey found = null;
+            if (mirrorKeys.TryGetValue(mirror, out SDS_StockKey found) && found != null)
+            {
+                dict.Remove(found);
+                mirrorKeys.Remove(mirror);
+                MarkChanged();
+                return;
+            }
+            // 表缺失只可能是旧运行期对象；保留一次扫描兜底，扫描后同样清理反向索引。
             foreach (KeyValuePair<SDS_StockKey, Thing> pair in dict)
             {
                 if (ReferenceEquals(pair.Value, mirror))
@@ -248,6 +404,7 @@ namespace SuperDimensionalStorage
             if (found != null)
             {
                 dict.Remove(found);
+                mirrorKeys.Remove(mirror);
                 MarkChanged();
             }
         }
@@ -309,8 +466,7 @@ namespace SuperDimensionalStorage
             foreach (KeyValuePair<SDS_StockKey, Thing> pair in dict)
             {
                 Thing thing = pair.Value;
-                if (pair.Key != null && thing != null && !thing.Destroyed && thing.Spawned
-                    && thing.Map == map)
+                if (pair.Key != null && IsLiveOn(thing, map))
                 {
                     outList.Add(pair.Key);
                 }
@@ -333,8 +489,7 @@ namespace SuperDimensionalStorage
             foreach (KeyValuePair<SDS_StockKey, Thing> pair in dict)
             {
                 Thing thing = pair.Value;
-                if (thing != null && !thing.Destroyed && thing.Spawned && thing.Map == map
-                    && pair.Key != null && pair.Key.thingDef == def)
+                if (pair.Key != null && pair.Key.thingDef == def && IsLiveOn(thing, map))
                 {
                     outList.Add(thing);
                 }
@@ -376,22 +531,8 @@ namespace SuperDimensionalStorage
             {
                 return 0L;
             }
-            HaulDestinationManager manager = map.haulDestinationManager;
-            if (manager == null)
-            {
-                return 0L;
-            }
             IntVec3 cell = mirror.PositionHeld;
-            List<SlotGroup> groups = manager.AllGroupsListForReading;
-            int containing = 0;
-            for (int i = 0; i < groups.Count; i++)
-            {
-                SlotGroup group = groups[i];
-                if (group != null && group.CellsList.Contains(cell))
-                {
-                    containing++;
-                }
-            }
+            int containing = SDS_Exposure.CoveringSlotGroupCount(map, cell);
             return containing <= 0 ? 0L : (long)containing * mirror.stackCount;
         }
 
@@ -417,7 +558,7 @@ namespace SuperDimensionalStorage
             float sum = 0f;
             foreach (Thing thing in dict.Values)
             {
-                if (thing == null || thing.Destroyed || !thing.Spawned || thing.Map != map)
+                if (!IsLiveOn(thing, map))
                 {
                     continue;
                 }
@@ -463,22 +604,20 @@ namespace SuperDimensionalStorage
             bool outflow = SDS_Config.AllowPriorityOutflow;
             bool outflowChanged = outflow != lastOutflowMode;
             lastOutflowMode = outflow;
-            bool need = dirty || !initialized || outflowChanged;
             int stockVersion = ledger.StockVersion;
             int endpointVersion = SDS_Rules.EndpointVersion;
-            if (stockVersion != lastStockVersion || endpointVersion != lastEndpointVersion)
-            {
-                lastStockVersion = stockVersion;
-                lastEndpointVersion = endpointVersion;
-                need = true;
-            }
+            bool fullSync = dirty || !initialized || outflowChanged
+                || endpointVersion != lastEndpointVersion;
+            bool stockChanged = stockVersion != lastStockVersion;
+            lastStockVersion = stockVersion;
+            lastEndpointVersion = endpointVersion;
             if (retryAtTick >= 0 && now >= retryAtTick)
             {
                 retryAtTick = -1;
-                need = true;
+                fullSync = true;
             }
-            // outflowChanged 必然置 need，因此这里只需看 need 与 outflow。
-            if (!need && !outflow)
+            // outflow 开启时即使没有变化也要周期刷新 haulable 候选；其余无变化则 O(1) 返回。
+            if (!fullSync && !stockChanged && !outflow)
             {
                 return;
             }
@@ -486,9 +625,23 @@ namespace SuperDimensionalStorage
             initialized = true;
             try
             {
-                if (need)
+                if (fullSync)
                 {
+                    // 全量同步前清空增量队列，避免下一次把旧键再处理一遍。
+                    SDS_Core.DrainChangedStockKeys(changedKeysScratch);
                     SyncAll();
+                }
+                else if (stockChanged)
+                {
+                    bool overflow = SDS_Core.DrainChangedStockKeys(changedKeysScratch);
+                    if (overflow)
+                    {
+                        SyncAll();
+                    }
+                    else if (changedKeysScratch.Count > 0)
+                    {
+                        SyncChanged(changedKeysScratch);
+                    }
                 }
                 if (outflow || outflowChanged)
                 {
@@ -569,7 +722,7 @@ namespace SuperDimensionalStorage
                 return;
             }
 
-            List<SDS_StockEntry> snapshot = ledger.Snapshot(0);
+            IReadOnlyList<SDS_StockEntry> snapshot = ledger.SnapshotView;
             Dictionary<SDS_StockKey, SDS_StockEntry> entryLookup =
                 new Dictionary<SDS_StockKey, SDS_StockEntry>();
             for (int i = 0; i < snapshot.Count; i++)
@@ -587,43 +740,8 @@ namespace SuperDimensionalStorage
                 {
                     continue;
                 }
-                if (!SDS_Exposure.MapExposesGrid(map))
+                if (!TryPrepareMirrorCell(map, out IntVec3 cell))
                 {
-                    RemoveMap(map);
-                    Building_SDS_Vault.HandleNoAnchor(map);
-                    continue;
-                }
-                Building_SDS_Vault.ClearNoAnchorTimer(map);
-
-                Thing anchorThing;
-                if (!SDS_Exposure.TryGetExposureAnchor(map, out anchorThing) || anchorThing == null)
-                {
-                    RemoveMap(map);
-                    Building_SDS_Vault.HandleNoAnchor(map);
-                    continue;
-                }
-
-                // W37：锚点优先沿用金库记录的端点，避免多核心 / 多人端点间来回跳。
-                Building_SDS_Vault currentVault = Building_SDS_Vault.GetOn(map);
-                if (currentVault != null
-                    && Building_SDS_Vault.IsAnchorUsable(currentVault.AnchorThing, map))
-                {
-                    Thing stored = currentVault.AnchorThing;
-                    if (!(stored is Pawn && !(anchorThing is Pawn)))
-                    {
-                        anchorThing = stored;
-                    }
-                }
-
-                IntVec3 preferred = PreferredMirrorCell(map, anchorThing);
-                Building_SDS_Vault vault = Building_SDS_Vault.EnsureOn(map, preferred, anchorThing,
-                    out IntVec3 cell);
-                if (vault == null || !cell.IsValid)
-                {
-                    SDS_Diag.Fail("镜像/金库落点不可用", SDS_Diag.Ctx(map, null, null, null,
-                        "cell=" + (cell.IsValid ? cell.ToString() : "无效")));
-                    RemoveMap(map);
-                    ScheduleRetry();
                     continue;
                 }
 
@@ -670,6 +788,172 @@ namespace SuperDimensionalStorage
                     SDS_StockKey key = tmpKeys[j];
                     SDS_StockEntry entry;
                     entryLookup.TryGetValue(key, out entry);
+                    EnsureMirrorFor(map, dict, key, entry, cell);
+                }
+            }
+        }
+
+        /// <summary>
+        /// 准备某张图的镜像落点（金库格）：暴露判定、锚点选择、金库确保。
+        /// 失败时按既有口径清理本图镜像 / 记录无锚点 / 安排重试；成功时 cell 为可用落点。
+        /// SyncAll 与 SyncChanged 共用，避免两套落点流程。
+        /// </summary>
+        private static bool TryPrepareMirrorCell(Map map, out IntVec3 cell)
+        {
+            cell = IntVec3.Invalid;
+            if (!SDS_Exposure.MapExposesGrid(map))
+            {
+                RemoveMap(map);
+                Building_SDS_Vault.HandleNoAnchor(map);
+                return false;
+            }
+            Building_SDS_Vault.ClearNoAnchorTimer(map);
+
+            Thing anchorThing;
+            if (!SDS_Exposure.TryGetExposureAnchor(map, out anchorThing) || anchorThing == null)
+            {
+                RemoveMap(map);
+                Building_SDS_Vault.HandleNoAnchor(map);
+                return false;
+            }
+
+            // W37：锚点优先沿用金库记录的端点，避免多核心 / 多人端点间来回跳。
+            Building_SDS_Vault currentVault = Building_SDS_Vault.GetOn(map);
+            if (currentVault != null
+                && Building_SDS_Vault.IsAnchorUsable(currentVault.AnchorThing, map))
+            {
+                Thing stored = currentVault.AnchorThing;
+                if (!(stored is Pawn && !(anchorThing is Pawn)))
+                {
+                    anchorThing = stored;
+                }
+            }
+
+            IntVec3 preferred = PreferredMirrorCell(map, anchorThing, out Thing usedAnchor);
+            Building_SDS_Vault vault = Building_SDS_Vault.EnsureOn(map, preferred, usedAnchor,
+                out cell);
+            if (vault == null || !cell.IsValid)
+            {
+                SDS_Diag.Fail("镜像/金库落点不可用", SDS_Diag.Ctx(map, null, null, null,
+                    "cell=" + (cell.IsValid ? cell.ToString() : "无效")));
+                RemoveMap(map);
+                ScheduleRetry();
+                return false;
+            }
+            return true;
+        }
+
+        /// <summary>
+        /// P12：只处理自上次同步以来变化的虚拟品类键。
+        /// 入：keys = 增量键（虚拟，已含禁用 / 归零）。出：无。
+        /// 语义：新增 / 数量变化 → EnsureMirrorFor；归零 / 禁用 → 批量移除。
+        /// 区别：与 SyncAll 的区别是不扫描全账本；全量重建仍走 SyncAll（读档 / 端点变化 / 溢出）。
+        /// </summary>
+        public static void SyncChanged(List<SDS_StockKey> keys)
+        {
+            ISDS_LedgerRead ledger = SDS_Core.Ledger;
+            List<Map> maps = Find.Maps;
+            if (ledger == null || maps == null || keys == null || keys.Count == 0)
+            {
+                return;
+            }
+            if (!SDS_Rules.Available)
+            {
+                RemoveAll();
+                return;
+            }
+
+            // 纯移除 / 禁用时不需要准备金库落点，只需从现有镜像表摘除。
+            bool hasValidKey = false;
+            for (int i = 0; i < keys.Count; i++)
+            {
+                SDS_StockKey key = keys[i];
+                if (key == null || key.preserved || key.thingDef == null)
+                {
+                    continue;
+                }
+                if (ledger.GetCount(key) > 0L && !ledger.IsForbidden(key))
+                {
+                    hasValidKey = true;
+                    break;
+                }
+            }
+
+            for (int i = 0; i < maps.Count; i++)
+            {
+                Map map = maps[i];
+                if (map == null || map.Disposed || map.listerThings == null)
+                {
+                    continue;
+                }
+                if (!SDS_Exposure.MapExposesGrid(map))
+                {
+                    RemoveMap(map);
+                    Building_SDS_Vault.HandleNoAnchor(map);
+                    continue;
+                }
+                Dictionary<SDS_StockKey, Thing> dict;
+                IntVec3 cell = IntVec3.Invalid;
+                if (hasValidKey)
+                {
+                    if (!TryPrepareMirrorCell(map, out cell))
+                    {
+                        continue;
+                    }
+                    // 金库搬迁会清空本图镜像并置 dirty；增量无法补回未变化键，立即改走全量。
+                    if (dirty)
+                    {
+                        SyncAll();
+                        dirty = false;
+                        return;
+                    }
+                    dict = GetOrCreateMap(map);
+                }
+                else
+                {
+                    if (!mirrors.TryGetValue(map, out dict) || dict == null)
+                    {
+                        continue;
+                    }
+                }
+
+                staleKeysScratch.Clear();
+                for (int j = 0; j < keys.Count; j++)
+                {
+                    SDS_StockKey key = keys[j];
+                    if (key == null || key.preserved || dict == null)
+                    {
+                        continue;
+                    }
+                    if (ledger.GetCount(key) <= 0L || ledger.IsForbidden(key))
+                    {
+                        if (dict.ContainsKey(key))
+                        {
+                            staleKeysScratch.Add(key);
+                        }
+                    }
+                }
+                if (staleKeysScratch.Count > 0)
+                {
+                    RemoveMirrorsBatch(map, dict, staleKeysScratch, "mirror-stale");
+                }
+                if (!hasValidKey)
+                {
+                    continue;
+                }
+
+                for (int j = 0; j < keys.Count; j++)
+                {
+                    SDS_StockKey key = keys[j];
+                    if (key == null || key.preserved || key.thingDef == null
+                        || ledger.IsForbidden(key))
+                    {
+                        continue;
+                    }
+                    if (!SDS_Core.TryGetStockEntry(key, out SDS_StockEntry entry) || entry == null)
+                    {
+                        continue;
+                    }
                     EnsureMirrorFor(map, dict, key, entry, cell);
                 }
             }
@@ -817,14 +1101,18 @@ namespace SuperDimensionalStorage
             }
             thing.stackCount = Math.Min(count, stackLimit);
             SDS_MirrorRegistry.Mark(thing);
+            RememberMirrorKey(thing, key);
             try
             {
                 GenSpawn.Spawn(thing, cell, map);
                 if (thing.Destroyed || !thing.Spawned)
                 {
                     SDS_MirrorRegistry.Unmark(thing);
+                    ForgetMirrorKey(thing);
                     return null;
                 }
+                // P10：spawn 前 Mark 时还没有 Map，成功后再登记到本图索引。
+                SDS_MirrorRegistry.IndexOn(map, thing);
                 if (thing.stackCount != count)
                 {
                     thing.stackCount = count;
@@ -836,6 +1124,7 @@ namespace SuperDimensionalStorage
             catch (Exception e)
             {
                 SDS_MirrorRegistry.Unmark(thing);
+                ForgetMirrorKey(thing);
                 if (!thing.Destroyed)
                 {
                     thing.Destroy(DestroyMode.Vanish);
@@ -853,6 +1142,7 @@ namespace SuperDimensionalStorage
                 return;
             }
             SDS_MirrorRegistry.Mark(thing);
+            RememberMirrorKey(thing, key);
             SDS_Core.ApplyVitals(thing, entry.avgHitPoints, entry.avgRotProgress);
             if (thing.stackCount != count)
             {
@@ -877,6 +1167,7 @@ namespace SuperDimensionalStorage
             }
             // 先摘标记，再销毁：Destroy guard 只拦"仍被标记"的镜像。
             SDS_MirrorRegistry.Unmark(thing);
+            ForgetMirrorKey(thing);
             if (thing.Destroyed)
             {
                 return;
@@ -966,6 +1257,7 @@ namespace SuperDimensionalStorage
                 try
                 {
                     SDS_MirrorRegistry.Unmark(thing);
+                    ForgetMirrorKey(thing);
                     thing.Destroy(DestroyMode.Vanish);
                     count++;
                 }
@@ -989,15 +1281,46 @@ namespace SuperDimensionalStorage
             MarkChanged();
         }
 
-        private static IntVec3 PreferredMirrorCell(Map map, Thing anchorThing)
+        /// <summary>
+        /// 金库落点优先级：当前锚点（运行期沿用 / 读档后由暴露锚点给出）
+        /// → 核心交互点 → 锚点交互点 → 殖民者所在地 → 其它 Pawn → 地图中心。
+        /// 只返回「该格当前可放金库」的候选；都不可用时交给 FindVaultCell 兜底。
+        /// </summary>
+        private static IntVec3 PreferredMirrorCell(Map map, Thing anchorThing, out Thing usedAnchor)
         {
-            IntVec3 baseCell = anchorThing != null ? anchorThing.Position : map.Center;
-            Building building = anchorThing as Building;
-            if (building != null && building.def != null && building.def.hasInteractionCell)
+            usedAnchor = anchorThing;
+            if (map == null)
             {
-                baseCell = building.InteractionCell;
+                return IntVec3.Invalid;
             }
-            return baseCell.IsValid && baseCell.InBounds(map) ? baseCell : map.Center;
+            IntVec3 cell = AccessCellFor(map, anchorThing);
+            if (cell.IsValid && Building_SDS_Vault.IsFreeCell(map, cell))
+            {
+                return cell;
+            }
+            List<Thing> anchors = new List<Thing>();
+            SDS_Exposure.AppendExposureAnchors(map, anchors);
+            for (int i = 0; i < anchors.Count; i++)
+            {
+                Thing candidate = anchors[i];
+                IntVec3 candidateCell = AccessCellFor(map, candidate);
+                if (candidateCell.IsValid && Building_SDS_Vault.IsFreeCell(map, candidateCell))
+                {
+                    usedAnchor = candidate;
+                    return candidateCell;
+                }
+            }
+            return cell.IsValid ? cell : map.Center;
+        }
+
+        private static IntVec3 AccessCellFor(Map map, Thing thing)
+        {
+            if (map == null || thing == null)
+            {
+                return IntVec3.Invalid;
+            }
+            IntVec3 cell = SDS_EndpointHandle.AccessCellOf(thing);
+            return cell.IsValid && cell.InBounds(map) ? cell : IntVec3.Invalid;
         }
     }
 
@@ -1270,6 +1593,18 @@ namespace SuperDimensionalStorage
     /// </summary>
     internal static class SDS_MirrorConsume
     {
+        /// <summary>
+        /// 当前线程正在执行的镜像收口事务层数。事务期间再次 Destroy 其它镜像时只能结算账本，
+        /// 不得再结束 Job——结束 Job 会同步触发第三方 <c>Toil.Cleanup</c>，后者可能再次 Destroy 镜像。
+        /// </summary>
+        [ThreadStatic] private static int closingDepth;
+
+        /// <summary>换档 / 换 Game 时清空事务层数，避免旧游戏中断的事务残留到新游戏。</summary>
+        internal static void ResetTransaction()
+        {
+            closingDepth = 0;
+        }
+
         // RULE:W19
         internal static bool TryBegin(Thing thing, out SDS_ExternalDestroyState state)
         {
@@ -1292,20 +1627,86 @@ namespace SuperDimensionalStorage
                 SDS_MirrorRegistry.Unmark(thing);
                 return true;
             }
+            // 重入闸一：同一镜像在事务内被再次 Destroy。外层 Destroy 会完成销毁，
+            // 这里必须拦截，否则会二次扣账并再次触发 Job 收口（Cleanup → Destroy 递归）。
+            if (SDS_MirrorRegistry.IsClosing(thing))
+            {
+                Log.WarningOnce("[超维存储] 外部销毁重入已拦截（外层事务继续）：" + thing.ToStringSafe(),
+                    thing.thingIDNumber ^ 0x5D1904);
+                return false;
+            }
+            // 重入闸二：事务内销毁其它镜像。只结算账本，不结束 Job，切断递归链。
+            if (closingDepth > 0)
+            {
+                return TrySettleNested(thing, out state);
+            }
             // 定键失败 / 保真键 / 账本不可写：统一 fail-closed，只保留一处告警。
             SDS_StockKey key = null;
             int consumed = 0;
             SDS_StockVitals vitals = null;
-            if (!SDS_Rules.TryGetStockKey(thing, out key) || key == null || key.preserved
-                || !SDS_Rules.TryConsumeMirror(thing, out consumed, out vitals))
+            SDS_MirrorRegistry.BeginClose(thing);
+            bool settled = false;
+            try
+            {
+                settled = SDS_Rules.TryGetStockKey(thing, out key) && key != null && !key.preserved
+                    && SDS_Rules.TryConsumeMirror(thing, out consumed, out vitals);
+            }
+            finally
+            {
+                if (!settled)
+                {
+                    SDS_MirrorRegistry.EndClose(thing);
+                }
+            }
+            if (!settled)
             {
                 Log.WarningOnce("[超维存储] 外部销毁镜像被拒绝（W19 fail-closed）：" + thing.ToStringSafe(),
                     thing.thingIDNumber ^ 0x5D1901);
                 return false;
             }
-            // W19 顺序：扣账 → 收口引用 Job → Unmark → 请求同步 → 放行销毁。
+            // W19 顺序：进入收口事务 → 扣账 → 收口引用 Job → Unmark → 请求同步 → 放行销毁。
+            // 收口期间 closingDepth > 0：任何嵌套 Destroy 都不得再开第二套「扣账 + 收口」。
             Map map = thing.Map;
-            SDS_MirrorJobTargets.CloseReferencing(map, thing, "external-destroy");
+            state.key = key;
+            state.consumed = consumed;
+            state.vitals = vitals;
+            state.active = true;
+            closingDepth++;
+            try
+            {
+                SDS_MirrorJobTargets.CloseReferencing(map, thing, "external-destroy");
+            }
+            catch (Exception e)
+            {
+                SDS_Diag.Fail("外部销毁镜像收口 Job 异常（已继续销毁）",
+                    SDS_Diag.Ctx(map, null, thing, null), e);
+            }
+            finally
+            {
+                closingDepth--;
+            }
+            SDS_MirrorRegistry.Unmark(thing);
+            SDS_MirrorService.MarkChanged();
+            SDS_MirrorService.NotifyStockChanged();
+            Log.WarningOnce("[超维存储] 外部销毁镜像已扣账：" + consumed + " × "
+                + thing.def.defName + "（W19）", key.GetHashCode() ^ map.uniqueID);
+            return true;
+        }
+
+        /// <summary>
+        /// 事务内销毁其它镜像：只结算账本并摘标记，不结束 Job。
+        /// Job 由原版失败条件或下一次 W60 收口处理，避免在 Cleanup 回调栈内再次进入收口。
+        /// </summary>
+        private static bool TrySettleNested(Thing thing, out SDS_ExternalDestroyState state)
+        {
+            state = default;
+            if (!SDS_Rules.TryGetStockKey(thing, out SDS_StockKey key) || key == null || key.preserved
+                || !SDS_Rules.TryConsumeMirror(thing, out int consumed, out SDS_StockVitals vitals))
+            {
+                Log.WarningOnce("[超维存储] 外部销毁镜像被拒绝（W19 fail-closed）：" + thing.ToStringSafe(),
+                    thing.thingIDNumber ^ 0x5D1901);
+                return false;
+            }
             SDS_MirrorRegistry.Unmark(thing);
             SDS_MirrorService.MarkChanged();
             SDS_MirrorService.NotifyStockChanged();
@@ -1313,8 +1714,8 @@ namespace SuperDimensionalStorage
             state.consumed = consumed;
             state.vitals = vitals;
             state.active = true;
-            Log.WarningOnce("[超维存储] 外部销毁镜像已扣账：" + consumed + " × "
-                + thing.def.defName + "（W19）", key.GetHashCode() ^ map.uniqueID);
+            Log.WarningOnce("[超维存储] 外部销毁镜像（收口事务内）已扣账：" + consumed + " × "
+                + thing.def.defName + "（W19）", thing.thingIDNumber ^ 0x5D1905);
             return true;
         }
 

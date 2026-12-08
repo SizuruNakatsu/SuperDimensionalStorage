@@ -54,16 +54,17 @@
 ## 八、补料（已迁至 SDS.Rules）
 补料选 def、`required` / `fromOwn` / `shortfall`、预留与自有池扣减，以及医药门 `extraAllows` 的注入口径，已在 P2 随 `SDS_BillSupplyPlanner` 迁至 `SDS.Rules/Rules.zh-CN.md`。Core 不再定义补料规则，只保留账本能力。
 
-## 九、静态清理（Core 0 项 + Rules 4 项）
+## 九、静态清理（Core 0 项 + Rules 5 项）
 
-`SDS_Core.RegisterAll()` 只登记 Core 自检提供者，不登记静态清理项。判定层 / 流程层的 4 项清理由 `SDS_Rules.RegisterAll()` 登记：
+`SDS_Core.RegisterAll()` 只登记 Core 自检提供者，不登记静态清理项。判定层 / 流程层的 5 项清理由 `SDS_Rules.RegisterAll()` 登记：
 
 | 序号 | 清理项 | 清理内容 |
 |---|---|---|
 | 1 | `SDS_EndpointContractCache.Reset` | 端点契约版本时钟 |
 | 2 | `SDS_ProducedThingMarker.Reset` | 刚物化来源标记 |
 | 3 | `SDS_ImplantUtilityImpl.ResetChipCache` | 芯片等级缓存 |
-| 4 | `SDS_StructureRegistry.Clear` | 当前存档的结构事实（核心 / 锚点 / 容量装置） |
+| 4 | `SDS_EndpointResolver.ResetScratch` | 端点决议候选 / 允许 / used 临时列表（P15） |
+| 5 | `SDS_StructureRegistry.Clear` | 当前存档的结构事实（核心 / 锚点 / 容量装置） |
 
 回收账本随 C1 迁到 Vanilla，其 `Reset` 由 `SDS_Vanilla.RegisterAll` 登记。
 
@@ -102,7 +103,7 @@ Scribe_Collections.Look(ref preservedScratch, "preservedThings", LookMode.Deep);
 |---|---|---|---|
 | W26 | `SDS.Vanilla/Rules.zh-CN.md` §十 | `SDS_Ledger.ExposeData` | 字段补齐 + `TryResolve` + 未解析保留 |
 | W34 | 本文 §十一 | `SDS_Ledger.ConvertPreservedGearToVirtual(Func<Thing,bool>)`（迁移机制）+ `SDS_StockRules.CanMigratePreservedGearToVirtual`（Rules 判据） | 迁移专用入账，绕过容量 / 筛选 / 可用性门 |
-| E1 | 《DiagnosticsCoverage.zh-CN.md》§二·M | `SDS_Core.RegisterAll` 0 项清理 + `SDS_Rules.RegisterAll` 4 项清理 | 见Rules.zh-CN.md 九 |
+| E1 | 《DiagnosticsCoverage.zh-CN.md》§二·M | `SDS_Core.RegisterAll` 0 项清理 + `SDS_Rules.RegisterAll` 5 项清理 | 见Rules.zh-CN.md 九 |
 | E2 | 《DiagnosticsCoverage.zh-CN.md》§二·M | 调用 `SDS_Diag.Assert*`（实现位于 Diag） | `AvailableWithinTotal` / `TransactionStage` / `TransactionTerminal` |
 
 ## 十二、补充口径（仍有效、无独立规则 ID）

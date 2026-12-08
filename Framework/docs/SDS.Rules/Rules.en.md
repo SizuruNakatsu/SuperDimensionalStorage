@@ -71,9 +71,16 @@ Executed only in `SDS_WithdrawTransaction.ExecuteMirror`, in fixed order:
 ③ Physical failure with no physical thing produced → `ledger.TryDepositVirtual(key, units, vitals)` to credit back; success → `ConsumeReservation(id, key, units)`.
 The reconcile branch of failure cleanup: when the physical layer reports failure but a physical thing has been produced, or the produced count does not match the debited count, first align the ledger discrepancy to the actual count (`AlignMirrorDebit`), then register the physical thing into `materialized` and hand it to `Rollback` for whole-item return — ledger and reality must return to the pre-call state, leaving no "one on the ledger, one in the world" split.
 
-Additional constraints: both `key` and `physical` are passed in by the transaction plan; inferring them from the mirror is forbidden, and Rules must not read `SDS_Host.MirrorPhysical` on the spot; the physical layer never touches the ledger and must not call back into the executor or `SDS_TakeService`.
+Additional constraints: both `key` and `physical` are passed in by the transaction plan; the mirror's `key` must come from `SDS_Rules.TryGetStockKey` (the mirror table, W65), and inferring it from the mirror's def / stuff / quality / current settings is forbidden; Rules must not read `SDS_Host.MirrorPhysical` on the spot; the physical layer never touches the ledger and must not call back into the executor or `SDS_TakeService`.
 
 Verification: code review of `ExecuteMirror`; `SDS.Rules.Tests/Core/ReviewRegressionTests.Mirror_PhysicalCountMismatch_RollsBackLedger` covers the ledger return when physical counts mismatch, while full mirror A/B is still covered by Vanilla. Source: ModuleInterfaces.en.md §3.4; ModuleResponsibilities.en.md §5.
+
+### 1.10 W65 The Sole Source of the Mirror Key
+
+- Normative sentence: a mirror's category key is provided only by the "mirror → key" reverse index registered at creation time; `SDS_Rules.TryGetStockKey` must consult that index first for mirrors and must not infer the channel from instance fields based on the current `RequiresPreservedStorage`; `TryTakeMirror` / W19 external destruction / W58 quantity refill / W60 Job target saving and re-mapping all share this single entry point; the non-mirror path is unchanged.
+- Implementation: `SDS_MirrorService.mirrorKeys` (`RememberMirrorKey` / `ForgetMirrorKey`, cleared on `Reset`); `ISDS_MirrorQuery.TryGetKey` exposes it read-only; `SDS_RulesImpl.TryGetStockKey` consults the index first and falls back afterwards.
+- Rationale: a mirror is a projection of a ledger key; the channel (virtual / preserved) is decided by the ledger key, not by the current setting. If W33 is turned off and the same mirror is inferred from instance fields, it would resolve to a preserved key, causing W19 to fail closed, W58 to take only 1 item, and W60 to cancel the Job after saving — while the pickup path still succeeds with the virtual key.
+- Verification: `CheckRuleIds.ps1` anchors exist; the mirror branch of `TryGetStockKey` may only call `ISDS_MirrorQuery.TryGetKey`.
 
 ## 2. Decision Layer Rules (P4)
 

@@ -1,4 +1,4 @@
-# SDS.Rules · 接口
+﻿# SDS.Rules · 接口
 
 > 定位：本模块的消费面与签名索引。签名与成员语义的唯一权威是 `SDS.Rules_API.cs`；本文不抄写签名。
 > **当前状态（P5，迁移完成）**：`SDS_Rules` 承载端点决议、账单补料、判定层与流程层；`SDS_Availability` / `SDS_ImplantUtility` 也位于本程序集。
@@ -30,7 +30,7 @@
 | `ConvertPreservedGearToVirtual()` | W34 玩家确认后的存量迁移 | Bootstrap |
 | `ReturnThing(...)`（两重载）/ `ReturnVirtualCount(...)`（两重载）/ `ReturnThings(...)` | 回充与失败退路（W27 / W49）；带 `vitals` 的重载用于外部销毁失败回滚 | Api / Vanilla |
 | `IsProducedMarked` / `MarkProduced` / `UnmarkProduced` | 在途物化标记（W49） | Api / Vanilla |
-| `RegisterAll()` | 登记 4 个静态清理项与 Rules 自检提供者（E1） | Bootstrap |
+| `RegisterAll()` | 登记 5 个静态清理项与 Rules 自检提供者（E1） | Bootstrap |
 
 ### A.3 P4 门面成员（判定层）
 
@@ -42,6 +42,8 @@
 | `TryFindWithdrawableKey` / `TryFindTradableKey` / `GetAvailableCountForDef` | 按 def 选键 / 总量（R15） | Api / Vanilla |
 | `SetExternalPreserveProvider` | 第三方保真事实注入 | Bootstrap |
 | `RegisterStructure` / `UnregisterStructure` / `ReconcileStructures` / `NotifyEndpointChanged` | 结构事实 / 端点版本 | Vanilla / Bootstrap |
+| `MapHasOperationalCore` / `CaptureReadVersions` / `SameReadVersions` | 单图可用核心 / 读侧版本快照唯一捕获与比较 | Api / Vanilla |
+| `TryGetBillIngredientFinder` / `TryGetNoMixBillIngredientFinder` | 原版配料算法共享反射探针（唯一解析点） | Vanilla / Api 适配器桥 |
 | `SDS_Availability.*` | 可用量 / 失败分类 / 夹取（W22 / W56 / R15 / R17） | Api / Vanilla |
 | `SDS_ImplantUtility.*` | 芯片端口事实 | Api / Vanilla |
 
@@ -54,7 +56,7 @@ P2–P4 实际消费：
 | Contracts `SDS_EndpointContract.cs` | `SDS_EndpointOp`、`SDS_EndpointQuery`、`SDS_EndpointDecision`、`SDS_StructureFact`、`SDS_StructureKind` | 端点决议 / 结构事实 |
 | Contracts `SDS_Host.cs` | `ISDS_Port`、`ISDS_PortProvider`、`ISDS_DeliverySink`、`SDS_HediffDefOf` | 候选枚举 / 存入端口 / 回充退路 / 芯片 def |
 | Contracts `SDS_Stock.cs` | `SDS_StockKey`、`SDS_StockChannel`、`SDS_StockVitals`、`SDS_StockEntry` | 取货键 / 回充通道 / 事务状态写回 / 自检快照 |
-| Contracts `SDS_Withdraw.cs` | `SDS_WithdrawPlan`、`SDS_WithdrawQuery`、`SDS_WithdrawMode`、`SDS_WithdrawEndState`、`SDS_SupplyFailure` | 取货事务 / 计划 / 供给失败分类 |
+| Contracts `SDS_Withdraw.cs` | `SDS_WithdrawPlan`、`SDS_WithdrawQuery`、`SDS_WithdrawMode`、`SDS_WithdrawEndState`、`SDS_SupplyFailure`、`SDS_ReadVersions` | 取货事务 / 计划 / 供给失败分类 / 读侧版本快照 |
 | Contracts `SDS_Search.cs` | `SDS_ReturnFallback` | 回充退路 |
 | Contracts `SDS_Mod.cs` | `SDS_Config`（容量 / 键粒度 / 强制虚拟化开关） | 结构容量 / 通道判定 |
 | RimWorld / Verse | `Bill`、`RecipeDef`、`IngredientCount`、`ThingFilter`、`ThingDef`、`ThingCount`、`Thing`、`Pawn`、`Map`、`IntVec3` | 补料槽位判定 / 事务 / 回充 |

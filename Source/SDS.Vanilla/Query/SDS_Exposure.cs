@@ -1,6 +1,8 @@
+using HarmonyLib;
 using RimWorld;
 using System;
 using System.Collections.Generic;
+using System.Reflection;
 using Verse;
 
 namespace SuperDimensionalStorage
@@ -13,35 +15,137 @@ namespace SuperDimensionalStorage
     {
         private const int CounterMinIntervalTicks = 30;
 
-        private struct ExposureVersions
+        private static readonly Dictionary<Map, SDS_ReadVersions> counterVersions =
+            new Dictionary<Map, SDS_ReadVersions>();
+
+        /// <summary>
+        /// P11：本图「是否暴露网格」的同 tick 记忆化。
+        /// 失效条件 = 换 tick 或端点版本变化；同一 tick 内电力翻转最坏滞后 1 tick。
+        /// </summary>
+        private struct MapVisibility
         {
             public int tick;
-            public int mirror;
-            public int endpoint;
-            public int stock;
-            public int reservation;
-            public int filter;
-
-            public bool SameExposureAs(ExposureVersions other)
-            {
-                return mirror == other.mirror && endpoint == other.endpoint && stock == other.stock
-                    && reservation == other.reservation && filter == other.filter;
-            }
+            public int endpointVersion;
+            public bool value;
         }
 
-        private static readonly Dictionary<Map, int> counterRefreshTick = new Dictionary<Map, int>();
-        private static readonly Dictionary<Map, ExposureVersions> counterVersions =
-            new Dictionary<Map, ExposureVersions>();
+        private static readonly Dictionary<Map, MapVisibility> mapVisibilityCache =
+            new Dictionary<Map, MapVisibility>();
+        private static ISDS_PortProvider visibilityPorts;
+
+        /// <summary>ResourceCounter → Map 的反射结果缓存（P3）；容量上限防跨档滞留。</summary>
+        private static readonly Dictionary<ResourceCounter, Map> counterMaps =
+            new Dictionary<ResourceCounter, Map>();
+        private static FieldInfo counterMapField;
 
         private static readonly List<SDS_StockKey> injectedKeys = new List<SDS_StockKey>();
         private static readonly List<SDS_StockKey> injectedMirrorKeys = new List<SDS_StockKey>();
+        private static readonly List<SDS_StockKey> defKeyScratch = new List<SDS_StockKey>();
+        private static readonly List<Thing> preservedScratch = new List<Thing>();
+        private static readonly List<Thing> anchorScratch = new List<Thing>();
+        private static readonly List<ISDS_Port> anchorPortScratch = new List<ISDS_Port>();
+
+        // 资源条单次刷新内的保真按 def 聚合（P4）与槽组覆盖格缓存（P8）。
+        private static readonly Dictionary<ThingDef, long> preservedCountByDef =
+            new Dictionary<ThingDef, long>();
+        private static bool counterPassActive;
+        private static bool preservedAggBuilt;
+
+        private struct GroupCoverKey : IEquatable<GroupCoverKey>
+        {
+            public Map map;
+            public IntVec3 cell;
+
+            public bool Equals(GroupCoverKey other)
+            {
+                return map == other.map && cell == other.cell;
+            }
+
+            public override bool Equals(object obj)
+            {
+                return obj is GroupCoverKey other && Equals(other);
+            }
+
+            public override int GetHashCode()
+            {
+                unchecked
+                {
+                    return ((map != null ? map.uniqueID : 0) * 397) ^ cell.GetHashCode();
+                }
+            }
+        }
+
+        private static readonly Dictionary<GroupCoverKey, int> groupCoverCache =
+            new Dictionary<GroupCoverKey, int>();
+        private static bool groupCoverActive;
 
         internal static void Reset()
         {
-            counterRefreshTick.Clear();
             counterVersions.Clear();
+            mapVisibilityCache.Clear();
+            visibilityPorts = null;
+            counterMaps.Clear();
+            counterMapField = null;
             injectedKeys.Clear();
             injectedMirrorKeys.Clear();
+            defKeyScratch.Clear();
+            preservedScratch.Clear();
+            anchorScratch.Clear();
+            anchorPortScratch.Clear();
+            preservedCountByDef.Clear();
+            counterPassActive = false;
+            preservedAggBuilt = false;
+            groupCoverCache.Clear();
+            groupCoverActive = false;
+        }
+
+        /// <summary>
+        /// 资源条单次注入的开始：开启 P4/P8 的单次刷新内缓存。
+        /// 调用方必须在 finally 中调用 <see cref="EndCounterPass"/>。
+        /// </summary>
+        internal static void BeginCounterPass()
+        {
+            counterPassActive = true;
+            preservedAggBuilt = false;
+            preservedCountByDef.Clear();
+            groupCoverActive = true;
+            groupCoverCache.Clear();
+        }
+
+        internal static void EndCounterPass()
+        {
+            counterPassActive = false;
+            preservedAggBuilt = false;
+            preservedCountByDef.Clear();
+            groupCoverActive = false;
+            groupCoverCache.Clear();
+        }
+
+        /// <summary>ResourceCounter → Map 的惰性反射解析（P3）；未命中才反射。</summary>
+        internal static Map MapOfCounter(ResourceCounter counter)
+        {
+            if (counter == null)
+            {
+                return null;
+            }
+            if (counterMaps.TryGetValue(counter, out Map map) && map != null && !map.Disposed)
+            {
+                return map;
+            }
+            if (counterMapField == null)
+            {
+                counterMapField = AccessTools.Field(typeof(ResourceCounter), "map");
+            }
+            map = counterMapField != null ? counterMapField.GetValue(counter) as Map : null;
+            if (map != null)
+            {
+                if (counterMaps.Count >= 64)
+                {
+                    counterMaps.Clear();
+                }
+                counterMaps[counter] = map;
+            }
+            return map;
         }
 
         // ---------- 暴露口径 ----------
@@ -49,18 +153,74 @@ namespace SuperDimensionalStorage
         /// <summary>该图是否把超维库存暴露给原版枚举：G + 本图存在可用端点（建筑或 B 端口）。</summary>
         internal static bool MapExposesGrid(Map map)
         {
+            if (map == null || map.Disposed)
+            {
+                return false;
+            }
             ISDS_PortProvider ports = SDS_Host.Ports;
-            return ports != null && map != null && !map.Disposed && ports.IsLocalUsable(map);
+            if (ports == null)
+            {
+                return false;
+            }
+            // 宿主被替换（测试 / 重装）：整表失效，避免把旧宿主的结论带进新宿主。
+            if (!ReferenceEquals(visibilityPorts, ports))
+            {
+                mapVisibilityCache.Clear();
+                visibilityPorts = ports;
+            }
+            int now = GenTicks.TicksGame;
+            int endpointVersion = SDS_Rules.EndpointVersion;
+            if (mapVisibilityCache.TryGetValue(map, out MapVisibility cached)
+                && cached.tick == now && cached.endpointVersion == endpointVersion)
+            {
+                return cached.value;
+            }
+            bool value = ports.IsLocalUsable(map);
+            if (mapVisibilityCache.Count >= 64)
+            {
+                mapVisibilityCache.Clear();
+            }
+            mapVisibilityCache[map] = new MapVisibility
+            {
+                tick = now,
+                endpointVersion = endpointVersion,
+                value = value
+            };
+            return value;
         }
 
-        /// <summary>本图的暴露锚点：优先建筑端点，没有则取带可用芯片的小人 / 机械体。</summary>
+        /// <summary>
+        /// 本图暴露 / 金库锚点，按固定优先级：核心 → 锚点（Port）→ 其它建筑端点
+        /// → 带芯片殖民者 → 带芯片机械体 / 其它 Pawn。同类按 thingIDNumber 最小者，
+        /// 避免注册顺序变化导致金库锚点漂移。
+        /// </summary>
         internal static bool TryGetExposureAnchor(Map map, out Thing anchor)
         {
             anchor = null;
+            AppendExposureAnchors(map, anchorScratch);
+            if (anchorScratch.Count == 0)
+            {
+                return false;
+            }
+            anchor = anchorScratch[0];
+            return anchor != null;
+        }
+
+        /// <summary>
+        /// 按金库落点优先级输出本图可用锚点：核心 → 锚点（Port）→ 其它建筑端点
+        /// → 殖民者 → 其它 Pawn。调用方按列表顺序挑选第一个可用访问格。
+        /// </summary>
+        internal static void AppendExposureAnchors(Map map, List<Thing> into)
+        {
+            if (into == null)
+            {
+                return;
+            }
+            into.Clear();
             ISDS_PortProvider ports = SDS_Host.Ports;
             if (ports == null || map == null || !SDS_Rules.Available)
             {
-                return false;
+                return;
             }
             SDS_EndpointQuery query = default;
             query.op = SDS_EndpointOp.Withdraw;
@@ -68,44 +228,79 @@ namespace SuperDimensionalStorage
             query.requireReach = false;
             query.allowSelf = false;
             query.requireStock = false;
-            List<ISDS_Port> candidates = new List<ISDS_Port>();
-            ports.AppendCandidates(query, candidates);
-            Thing bestBuilding = null;
-            Pawn firstPawn = null;
-            for (int i = 0; i < candidates.Count; i++)
+            anchorPortScratch.Clear();
+            ports.AppendCandidates(query, anchorPortScratch);
+            Thing bestCore = null;
+            Thing bestPort = null;
+            Thing bestOtherBuilding = null;
+            Pawn bestColonist = null;
+            Pawn bestOtherPawn = null;
+            for (int i = 0; i < anchorPortScratch.Count; i++)
             {
-                ISDS_Port port = candidates[i];
+                ISDS_Port port = anchorPortScratch[i];
                 if (port == null || !port.Operational || port.Thing == null)
                 {
                     continue;
                 }
                 if (port.Pawn == null)
                 {
-                    // 与旧 CanonicalEndpointOn 同口径：多个建筑端点时取 thingIDNumber 最小者，
-                    // 避免注册顺序变化导致金库锚点在核心 / 锚点之间漂移。
-                    if (bestBuilding == null
-                        || port.Thing.thingIDNumber < bestBuilding.thingIDNumber)
+                    Thing thing = port.Thing;
+                    if (thing is Building_SDS_Core)
                     {
-                        bestBuilding = port.Thing;
+                        if (bestCore == null || thing.thingIDNumber < bestCore.thingIDNumber)
+                        {
+                            bestCore = thing;
+                        }
+                    }
+                    else if (thing is Building_SDS_Port)
+                    {
+                        if (bestPort == null || thing.thingIDNumber < bestPort.thingIDNumber)
+                        {
+                            bestPort = thing;
+                        }
+                    }
+                    else if (bestOtherBuilding == null
+                        || thing.thingIDNumber < bestOtherBuilding.thingIDNumber)
+                    {
+                        bestOtherBuilding = thing;
                     }
                     continue;
                 }
-                if (firstPawn == null)
+                Pawn pawn = port.Pawn;
+                bool playerColonist = pawn.Faction != null && pawn.Faction == Faction.OfPlayer
+                    && pawn.RaceProps != null && pawn.RaceProps.Humanlike;
+                if (playerColonist)
                 {
-                    firstPawn = port.Pawn;
+                    if (bestColonist == null || pawn.thingIDNumber < bestColonist.thingIDNumber)
+                    {
+                        bestColonist = pawn;
+                    }
+                }
+                else if (bestOtherPawn == null || pawn.thingIDNumber < bestOtherPawn.thingIDNumber)
+                {
+                    bestOtherPawn = pawn;
                 }
             }
-            if (bestBuilding != null)
+            if (bestCore != null)
             {
-                anchor = bestBuilding;
-                return true;
+                into.Add(bestCore);
             }
-            if (firstPawn != null)
+            if (bestPort != null)
             {
-                anchor = firstPawn;
-                return true;
+                into.Add(bestPort);
             }
-            return false;
+            if (bestOtherBuilding != null)
+            {
+                into.Add(bestOtherBuilding);
+            }
+            if (bestColonist != null)
+            {
+                into.Add(bestColonist);
+            }
+            if (bestOtherPawn != null)
+            {
+                into.Add(bestOtherPawn);
+            }
         }
 
         /// <summary>规范暴露图：优先玩家主基地，否则第一张暴露图（同一份库存只在这里补一次）。</summary>
@@ -212,14 +407,6 @@ namespace SuperDimensionalStorage
             return false;
         }
 
-        /// <summary>
-        /// 原版按“每个 Thing 计 1”读取时，物理镜像已贡献 1 个单位；账本计数转成原版单位应减 1。
-        /// </summary>
-        internal static long PhysicalMirrorUnitOffset(Map map, SDS_StockKey key, bool mirrorCounts)
-        {
-            return mirrorCounts && SDS_MirrorService.TryGetMirror(map, key, out _) ? -1L : 0L;
-        }
-
         // ---------- 总量口径 ----------
 
         /// <summary>该 def 在超维空间里的物理总量（不扣预留）：虚拟按 def 汇总，保真按外壳 def 计件。</summary>
@@ -231,11 +418,11 @@ namespace SuperDimensionalStorage
                 return 0L;
             }
             long total = 0L;
-            List<SDS_StockKey> keys = new List<SDS_StockKey>();
-            ledger.CopyKeysForDef(def, keys);
-            for (int i = 0; i < keys.Count; i++)
+            defKeyScratch.Clear();
+            ledger.CopyKeysForDef(def, defKeyScratch);
+            for (int i = 0; i < defKeyScratch.Count; i++)
             {
-                total += ledger.GetCount(keys[i]);
+                total += ledger.GetCount(defKeyScratch[i]);
             }
             return total + PreservedCountOfDef(def);
         }
@@ -261,18 +448,94 @@ namespace SuperDimensionalStorage
             {
                 return 0L;
             }
-            List<Thing> preserved = new List<Thing>();
-            ledger.AppendPreservedThings(preserved);
-            long total = 0L;
-            for (int i = 0; i < preserved.Count; i++)
+            if (counterPassActive)
             {
-                Thing thing = preserved[i];
-                if (thing != null && !thing.Destroyed && thing.def == def)
+                EnsurePreservedAgg(ledger);
+                return preservedCountByDef.TryGetValue(def, out long cached) ? cached : 0L;
+            }
+            long total = 0L;
+            preservedScratch.Clear();
+            ledger.AppendPreservedThings(preservedScratch);
+            for (int i = 0; i < preservedScratch.Count; i++)
+            {
+                Thing thing = preservedScratch[i];
+                if (thing != null && thing.def == def)
                 {
                     total += thing.stackCount;
                 }
             }
             return total;
+        }
+
+        /// <summary>资源条单次刷新内构建一次 def → 保真件数（P4）。</summary>
+        private static void EnsurePreservedAgg(ISDS_LedgerRead ledger)
+        {
+            if (preservedAggBuilt)
+            {
+                return;
+            }
+            preservedAggBuilt = true;
+            preservedCountByDef.Clear();
+            if (ledger == null)
+            {
+                return;
+            }
+            preservedScratch.Clear();
+            ledger.AppendPreservedThings(preservedScratch);
+            for (int i = 0; i < preservedScratch.Count; i++)
+            {
+                Thing thing = preservedScratch[i];
+                if (thing == null || thing.def == null)
+                {
+                    continue;
+                }
+                preservedCountByDef.TryGetValue(thing.def, out long count);
+                preservedCountByDef[thing.def] = count + thing.stackCount;
+            }
+        }
+
+        /// <summary>
+        /// 该格被多少个原版 SlotGroup 覆盖（P8）：资源条单次刷新内按格缓存。
+        /// 语义保留「同格可属于多个 SlotGroup」的重复计数口径。
+        /// </summary>
+        internal static int CoveringSlotGroupCount(Map map, IntVec3 cell)
+        {
+            if (map == null)
+            {
+                return 0;
+            }
+            if (!groupCoverActive)
+            {
+                return CountCoveringSlotGroups(map, cell);
+            }
+            GroupCoverKey key = new GroupCoverKey { map = map, cell = cell };
+            if (groupCoverCache.TryGetValue(key, out int cached))
+            {
+                return cached;
+            }
+            int count = CountCoveringSlotGroups(map, cell);
+            groupCoverCache[key] = count;
+            return count;
+        }
+
+        private static int CountCoveringSlotGroups(Map map, IntVec3 cell)
+        {
+            HaulDestinationManager manager = map.haulDestinationManager;
+            if (manager == null)
+            {
+                return 0;
+            }
+            List<SlotGroup> groups = manager.AllGroupsListForReading;
+            int containing = 0;
+            for (int i = 0; i < groups.Count; i++)
+            {
+                SlotGroup group = groups[i];
+                if (group != null && group.CellsList.Contains(cell))
+                {
+                    containing++;
+                }
+            }
+            return containing;
         }
 
         // ---------- 财富 ----------
@@ -309,7 +572,7 @@ namespace SuperDimensionalStorage
                 return 0f;
             }
             float sum = 0f;
-            List<SDS_StockEntry> snapshot = ledger.Snapshot(0);
+            IReadOnlyList<SDS_StockEntry> snapshot = ledger.SnapshotView;
             for (int i = 0; i < snapshot.Count; i++)
             {
                 SDS_StockEntry entry = snapshot[i];
@@ -345,11 +608,11 @@ namespace SuperDimensionalStorage
                 return 0f;
             }
             float total = 0f;
-            List<Thing> preserved = new List<Thing>();
-            ledger.AppendPreservedThings(preserved);
-            for (int i = 0; i < preserved.Count; i++)
+            preservedScratch.Clear();
+            ledger.AppendPreservedThings(preservedScratch);
+            for (int i = 0; i < preservedScratch.Count; i++)
             {
-                Thing thing = preserved[i];
+                Thing thing = preservedScratch[i];
                 if (thing != null && !thing.Destroyed && thing.def != null && thing.def.EverHaulable)
                 {
                     total += thing.MarketValue * thing.stackCount;
@@ -360,21 +623,9 @@ namespace SuperDimensionalStorage
 
         // ---------- 资源条刷新 ----------
 
-        private static ExposureVersions Capture()
+        private static SDS_ReadVersions Capture()
         {
-            ISDS_LedgerRead ledger = SDS_Core.Ledger;
-            ISDS_MirrorQuery mirror = SDS_Host.MirrorQuery;
-            ExposureVersions versions = default;
-            versions.tick = GenTicks.TicksGame;
-            versions.mirror = mirror != null ? mirror.Version : 0;
-            versions.endpoint = SDS_Rules.EndpointVersion;
-            if (ledger != null)
-            {
-                versions.stock = ledger.StockVersion;
-                versions.reservation = ledger.ReservationVersion;
-                versions.filter = ledger.FilterVersion;
-            }
-            return versions;
+            return SDS_Rules.CaptureReadVersions();
         }
 
         internal static bool TryBeginCounterRefresh(Map map)
@@ -389,14 +640,14 @@ namespace SuperDimensionalStorage
             {
                 return false;
             }
-            ExposureVersions version = Capture();
-            if (counterVersions.TryGetValue(map, out ExposureVersions seen)
-                && version.SameExposureAs(seen))
+            SDS_ReadVersions version = Capture();
+            bool known = counterVersions.TryGetValue(map, out SDS_ReadVersions seen);
+            if (known && SDS_Rules.SameReadVersions(version, seen))
             {
                 return false;
             }
-            if (counterRefreshTick.TryGetValue(map, out int last)
-                && now - last < CounterMinIntervalTicks)
+            // seen.tick 与 now 取同一游戏 tick，无需第二张刷新时间表。
+            if (known && now - seen.tick < CounterMinIntervalTicks)
             {
                 return false;
             }
@@ -407,10 +658,8 @@ namespace SuperDimensionalStorage
             if (counterVersions.Count > 32)
             {
                 counterVersions.Clear();
-                counterRefreshTick.Clear();
             }
             counterVersions[map] = version;
-            counterRefreshTick[map] = now;
             return true;
         }
 
@@ -421,16 +670,14 @@ namespace SuperDimensionalStorage
                 return;
             }
             int now = Find.TickManager != null ? Find.TickManager.TicksGame : 0;
-            if (counterRefreshTick.TryGetValue(map, out int last) && last == now)
+            if (counterVersions.TryGetValue(map, out SDS_ReadVersions seen) && seen.tick == now)
             {
                 return;
             }
-            if (counterRefreshTick.Count > 32)
+            if (counterVersions.Count > 32)
             {
-                counterRefreshTick.Clear();
                 counterVersions.Clear();
             }
-            counterRefreshTick[map] = now;
             counterVersions[map] = Capture();
             map.resourceCounter.UpdateResourceCounts();
         }

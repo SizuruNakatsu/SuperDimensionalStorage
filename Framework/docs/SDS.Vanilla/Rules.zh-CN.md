@@ -16,10 +16,11 @@
 | V7 | 镜像物理操作禁止 `mirror.SplitOff`、`mirror.TryAbsorbStack`、直接写账本、未 `Unmark` 的 `DeSpawn`；部分取用 `SDS_OutputUtility.MakeDisplayThing` | 《ModuleInterfaces.zh-CN.md》4.3；W20 | 代码审查 `SDS_MirrorPhysicalOps` 两个方法体：不得出现 `SplitOff` / `TryAbsorbStack` / 写账本 |
 | V8 | 存档节点名与 LookMode 锁定：`inputBuffer`（Deep）、`sdsReclaim`（Deep，C8 起归本模块）、`sdsMirrors`（Reference）、`depositFilter`（Deep）、`coreStoragePriority`（Value）、`introNoticeShown`（Value）、`sidebarUI`（Deep）、`transportLoadRequests`（Deep）、`sdsMirrorJobTargets`（Deep，W60） | 《ModuleInterfaces.zh-CN.md》4.1、4.4；《ModuleRules.zh-CN.md》三 | `Grep "Scribe_.*Look"` 对照节点名；存档保存 → 读回 → 再保存逐字比对（待补自动化） |
 | V9 | `SDS_GameComponent_Grid` 不实现 `IThingHolder`；`ExposeData` 只序列化内容，不重建账本、不重挂 `SDS_Core` | 《ModuleInterfaces.zh-CN.md》4.1 | `VanillaContractTests.Grid_Shell_CreatesLedgerAndState_WithoutThingHolder` |
-| V10 | 运行期静态缓存只经 `SDS_Vanilla.RegisterAll` 登记，共 16 项；展示物缓存只清引用、不销毁实物 | E1；《DiagnosticsCoverage.zh-CN.md》M | `Grep "SDS_StaticState.Register" SDS_Vanilla.cs` 计数 = 16；`VanillaContractTests.Vanilla_RegisterAll_IsIdempotent`；启动日志「登记 N / 清理 M」 |
+| V10 | 运行期静态缓存只经 `SDS_Vanilla.RegisterAll` 登记，共 19 项；展示物缓存只清引用、不销毁实物 | E1；《DiagnosticsCoverage.zh-CN.md》M | `Grep "SDS_StaticState.Register" SDS_Vanilla.cs` 计数 = 19；`VanillaContractTests.Vanilla_RegisterAll_IsIdempotent`；启动日志「登记 N / 清理 M」 |
 | V11 | 9 个宿主实现类均为 `internal sealed`，带无参构造；构造时不读 `Instance` / `State` / `Find` / `Def`；每次方法调用现读 | 《ModuleInterfaces.zh-CN.md》4.2 | `VanillaContractTests.HostImplementations_ConstructWithoutGameState`、`VanillaServices_Defaults_WithoutSave`、`EndpointProvider_EmptyWithoutSave` |
 | V12 | 失败处理：补丁单点失败 `Warn` 后继续；运行期异常 `ErrorOnce` 后返回安全值；`SDS_Diag.Fail` 只用于数据一致性失败 | 《ModuleInterfaces.zh-CN.md》2.1；《DiagnosticsCoverage.zh-CN.md》四 | 代码审查所有 `catch` 分支；`MirrorContractTests` 空世界用例必须不抛异常 |
 | V13 | public 面只允许《ModuleResponsibilities.zh-CN.md》二白名单；其余类型 / 成员保持 internal | 《ModuleRules.zh-CN.md》五 | `CheckAssemblyBoundaries.ps1` 类型级白名单 |
+| V14 | 展示物 / 镜像这类投影的构造必须静默复制：品质只写 `CompQuality` 存储字段，不得调用 `CompQuality.SetQuality` / 任何会触发 def 生成钩子（`PostQualitySet`、`PostPostGenerated*`）的 API；展示所需身份文本（如 Book 标题 / 描述）从真身复制；真实物化（部分取出、保真取用）仍走 Core 的真实品质语义 | W19；`SDS_OutputUtility` | `Grep "ApplyQualitySilent"`：展示物 / 代理构造只允许该入口；`Grep "SDS_Core.ApplyQuality"` 只允许出现在真实物化分支 |
 
 ## 二、补丁规则与 Prefix 白名单
 
@@ -41,7 +42,7 @@
 | 玩家持有量 / 热键 | `PlayerHasDef`（Prefix）、`Hotkeys`（Prefix） | `SDS_Selection.cs`、`SDS_Hotkeys.cs` | 只读重算 / UI 输入；不改账本 |
 | 财富过滤 | `WealthItemsFilterProjection`（Prefix） | `Patch_Mirrors.cs` | 只按原版 Pawn 口径过滤投影 |
 | 离场放行 | `MapDeinitAllowMirrorDespawn` 的 Prefix + Finalizer | `Patch_Mirrors.cs` | 卸载期间临时放行 `AllowDeSpawn` 并在结束后恢复，不做扣账 |
-| 销毁守卫 | `MirrorDestroyConsume` / `MirrorDestroyConsumeWithComps` 的 Prefix + Finalizer | `Patch_Mirrors.cs` | W19 外部销毁：按镜像当前 `stackCount` 扣整堆后放行；失败回滚（含平均 HP / 腐烂）；内部清理先 `Unmark` |
+| 销毁守卫 | `MirrorDestroyConsume` / `MirrorDestroyConsumeWithComps` 的 Prefix + Finalizer | `Patch_Mirrors.cs` | W19 外部销毁：进入单一收口事务后按镜像当前 `stackCount` 扣整堆、收口 Job、`Unmark`、放行；事务内同一镜像再次 `Destroy` 直接拦截，其它镜像只结算账本不结束 Job；失败回滚（含平均 HP / 腐烂）；内部清理先 `Unmark` |
 
 **存量例外（2026-11-17）**：全模块 60 个 Prefix 方法（含动态注册表处理器；112 个特性类中 48 个未标 `HarmonyPriority`），按现状保留、不得作为新增类先例。『写接管 / 校验』行中当前未标 Low 的 8 个：`TradeDealValidate`、`BeaconLaunchTake`、`SettlementGiveBought`、`CaravanGiveBought`、`CaravanValidate`、`CaravanBlockInstant`、`TransporterDepositIdentity`、`PortalDepositIdentity`。其余未标类含 `SDS_PreservedUsage` 9 个、`Patch_Trade` 9 个、`Patch_CaravanTransport` 6 个、`Patch_TransportLoad` 5 个、`SDS_MirrorConsumeSeams` 4 个、`SDS_Buildings` 4 个等；完整清单以源码对账。
 
@@ -64,6 +65,7 @@
 | 直接 `Ledger.TryDebitVirtual` / 写账本 | 扣账、回滚只允许 Core 事务 | `Grep "Ledger\.(Try|Get)"` 只允许只读 |
 | 未 `SDS_MirrorRegistry.Unmark` 的 `DeSpawn` | `Patch_SDS_MirrorNoDeSpawn` 会拦截，且镜像表残留 | 审查 `TryTakeWholePhysical` / `EvacuateForStructureChange` |
 | `ThingMaker.MakeThing` 直接造展示物 | 会丢失键 / vitals / 品质材质 | 统一走 `SDS_OutputUtility.MakeDisplayThing` / `MakePreservedDisplayThingFrom` |
+| 展示物 / 镜像构造调用 `CompQuality.SetQuality` | 会触发 def 的 `PostQualitySet`：Book 生成作者小人，一次清单打开批量生成 60+ 个 Pawn | 投影一律走 `SDS_OutputUtility.ApplyQualitySilent`；只有真实物化允许 `SDS_Core.ApplyQuality`（V14） |
 | 镜像参与 `ResourceCounter` 重复计数 | 同一批镜像被端点投影与 spawned 列表各算一次 | `Patch_SDS_MapChildHoldersExposure` 摘端点 / 金库；`MirrorContractTests.Exposure_NoWorld_ReturnsZero` |
 
 ## 五、存档规则
@@ -80,7 +82,7 @@
 
 禁止：在 `ExposeData` 里 `new SDS_Ledger()`、`SDS_Core.Attach`、清空账本或重排节点顺序。
 
-## 六、静态清理 16 项（`SDS_Vanilla.RegisterAll`）
+## 六、静态清理 19 项（`SDS_Vanilla.RegisterAll`）
 
 | # | 清理入口 | 清什么 |
 |---|---|---|
@@ -100,8 +102,11 @@
 | 14 | `SDS_ReadOnlyUI.Reset` | 只读清单计数缓存 |
 | 15 | `SDS_CellOnlyDestinationFold.Reset` | W63 cell-only 落点登记（Job 实例 → 端口 / 自身） |
 | 16 | `SDS_CellOnlyWorkGiverPatches.ResetDiagnostics` | W63 改写 / 探针 / 退让诊断计数（不跨档累加） |
+| 17 | `SDS_EndpointProvider.ResetHandleCaches` | 建筑 / Pawn 端点句柄缓存（F1 P5） |
+| 18 | `SDS_BillIngredientQuery.ResetScratch` | 配料缺料查询的复用集合（P16） |
+| 19 | `SDS_PreservedBillDispatch.ResetScratch` | 保真补料的候选 / 计划 / 去重临时集合（P16） |
 
-另外 `SDS_SelfCheck.Register(new SDS_VanillaDiagnostics())` 只登记诊断 provider，不计入 16 项。检查：`Grep "SDS_StaticState.Register"` 计数、`VanillaContractTests.Vanilla_RegisterAll_IsIdempotent`、启动日志。
+另外 `SDS_SelfCheck.Register(new SDS_VanillaDiagnostics())` 只登记诊断 provider，不计入 19 项。检查：`Grep "SDS_StaticState.Register"` 计数、`VanillaContractTests.Vanilla_RegisterAll_IsIdempotent`、启动日志。
 
 ## 七、宿主与失败口径
 
@@ -149,7 +154,7 @@
 | W2 | 投影 owner 取用 / 物化走统一取货 | `SDS_ProjectionOwnerBridge.cs`、`SDS_Mirrors.cs` |
 | W5 | 镜像作为 Job / 携带 / 拆分目标时先取真身：取真身发生在消费接缝（W58 / W59）或取货原语，不在 `StartJob` 派活期物化 | `SDS_Mirrors.cs`、`SDS_JobTargets.cs` |
 | W18 | 未 `Unmark` 的镜像拒绝 `DeSpawn`；地图卸载临时放行 | `SDS_MirrorGuardRegistry.cs`、`SDS_Mirrors.cs` |
-| W19 | 外部销毁镜像 = 外部消费：按该镜像当前 `stackCount` 从账本扣减（不足按现有量、0 也放行、不回改预留），随后收口引用它的 Job、`Unmark`、移出镜像表并请求同步，再放行销毁；读档、地图卸载、非 `Playing`、未 spawn、`stackCount ≤ 0`、`def` 不可销毁仍放行且不扣账；内部清理必须先 `Unmark`；`Destroy` 未生效或抛异常时回滚扣账（含平均 HP / 腐烂）并重新登记镜像 | `SDS_MirrorConsume`、`Patch_SDS_MirrorDestroyConsume*` |
+| W19 | 外部销毁镜像 = 外部消费：按该镜像当前 `stackCount` 从账本扣减（不足按现有量、0 也放行、不回改预留），随后收口引用它的 Job、`Unmark`、移出镜像表并请求同步，再放行销毁；整个流程是单一收口事务：事务内同一镜像再次 `Destroy` 直接拦截，其它镜像只结算账本不结束 Job；读档、地图卸载、非 `Playing`、未 spawn、`stackCount ≤ 0`、`def` 不可销毁仍放行且不扣账；内部清理必须先 `Unmark`；`Destroy` 未生效或抛异常时回滚扣账（含平均 HP / 腐烂）并重新登记镜像 | `SDS_MirrorConsume`、`Patch_SDS_MirrorDestroyConsume*` |
 | W20 | 镜像不参与合并语义；吸收先取货 | `SDS_MirrorAbsorb`、`Patch_SDS_MirrorNotMergeable` |
 | W23 / W24 | 交易成交按行校验；保真只从同一分组桶摘真身 | `SDS_Trade.cs`、`SDS_PreservedBuckets` |
 | W25 | 编成差额与装载差额是两个不同口径：编成（出发校验）= `CountToTransfer − 行内未被任何 holder 持有的实物量`（不含展示物）；装载（派活）= `CountToTransfer − 该容器原版在途 Job 已认领量`（`HaulToTransporter` / `HaulToPortal` 的 `initialCount`，不含本 Mod 待派活）。两者不得互换：装载不以地图实物量扣减，因为原版只在找不到可装实物时才让超维空间接管；编成阶段没有该容器的原版在途 Job，故第二项为 0 | `SDS_CaravanTransport.cs`（编成）；`SDS_TransportVirtual.cs`（装载） |
@@ -161,7 +166,7 @@
 | W34 | 武器 / 衣物强制虚拟化只一次性迁移，不静默转换 | `SDS_Rules.ConvertPreservedGearToVirtual`（Bootstrap 直接调用）；Vanilla 的 `SDS_GameComponent_Grid` 壳不再承担模块面入口 |
 | W35 | `IsStudiable` 一律保真且先于默认虚拟判定 | 本模块只经 `SDS_Rules.TryGetStockKey` / 展示物键消费 |
 | W36 | 镜像不登记可研究缓存 | `Patch_SDS_MirrorNotStudiable` |
-| W37 | 金库锚定本图可用端点；无锚点宽限 250 tick | `Building_SDS_Vault` |
+| W37 | 金库锚定本图可用端点；落点优先级 = 核心交互点 → 锚点（Port）交互点 → 带芯片殖民者所在地 → 其它带芯片 Pawn；无锚点宽限 250 tick | `Building_SDS_Vault`、`SDS_Exposure`、`SDS_Mirrors` |
 | W38 | 装载行只从该行展示物所属的原版分组桶内取真身；未登记桶的 autoload 行按「展示物 + `TransferAsOne(PodsOrCaravanPacking)`」解析出它自己的那一个桶，不得按键聚合多桶；`HasJob` 与 `JobOn` 共用同一「可计划单位 > 0 且键可用量 > 0 且能决议取物点」判定，不可服务跳过该行，不得据此放行整台运输舱 | `SDS_TransportVirtual.cs`（`TrySelectLoadRow` / `ResolveRowBucket`）、`Patch_TransportLoad.cs`（`HasJobOnTransporter` / `JobOnTransporter`） |
 | W39 | 读档恢复装载行欠量 = `CountToTransfer − 未装实物`；展示物绑定同键且未被其它行占用的分组桶，不得按键取第一个桶，也不得多行共享同一展示物 | `SDS_CaravanTransport.cs` |
 | W40 | 装舱记账按「真身 → 原版装载行」身份定位行：优先展示物登记桶包含该真身，其次封存品类键等于真身键；命中后真身放回该行 `things`，扣数 / 移除行 / 完成消息仍由原版执行；运输舱 / 传送门 / 穿梭机共用同一身份规则，不得依赖 `TransferAsOne` 同 def 回退定位 | `SDS_TransportVirtual.cs`（`NormalizeDepositedThing`）、`Patch_TransportLoad.cs`（`SubtractFromToLoadList` 前缀） |
@@ -174,7 +179,7 @@
 | W48 | 装载行读档恢复对运输舱与传送门同一口径：展示物引用不跨存档，按身份 + 欠量重建；读档会丢弃纯超维行的容器必须按品类定位或按欠量重建行，不得按行号硬套 | `SDS_TransportVirtual.cs`（`TryGetRestorableRowKey` / `TryGetRestoreDisplay`）、`SDS_VanillaState.cs`（`CollectTransportLoadRows` / `TryRestoreTransportLoadRows`） |
 | W49 | 在途物化标记只在交付期间有效，回充 / 落地 / 失败退路必须撤销 | `SDS_Implants.cs`（经 Core 统一撤销）、`SDS_Use.cs` |
 | W50 | 第三方自建清单只经唯一注入实现 | `SDS_CompatHosts.cs`、`SDS_TransportVirtual` |
-| W52 | 设置「允许优先级流出」开启且「最高优先级」关闭时，镜像进入原版搬运候选；只有存在严格更高优先级且允许进入的储存目的地时才流出，账本只消耗 total − reserved，目标格 / 容器与镜像 Job 预留遵循原版；设置关闭或「最高优先级」开启时不流出 | `Patch_Mirrors.cs`、`SDS_Mirrors.cs` |
+| W52 | 设置「允许优先级流出」开启且「最高优先级」关闭时，镜像进入原版搬运候选；只有存在严格更高优先级且允许进入的储存目的地、**且镜像所在格是本图某个可用端点的访问格**时才流出，账本只消耗 total − reserved，目标格 / 容器与镜像 Job 预留遵循原版；设置关闭、最高优先级开启或金库落点不在访问格时不流出 | `Patch_Mirrors.cs`、`SDS_Mirrors.cs` |
 | W53 | 镜像代表账本本身，不是可再入库的实物：`SDS_EndpointUtility.IsDepositable` 是「可存入实物」的唯一判据，端点接收（`IHaulDestination.Accepts`）、存入竞争与手动存入一律拒绝镜像；镜像的存储事实由每图仓库代理唯一提供（`CurrentHaulDestinationOf` 返回代理，`CurrentStoragePriorityOf` 取存档级优先级，`IsInAnyStorage` / `IsInValidStorage` 为真），W52 的「严格更高优先级才流出」据此成立 | `SDS_EndpointUtility.cs`、`SDS_Destinations.cs`、`SDS_MirrorBehavior.cs` |
 | W54 | 镜像真身位置（隐藏金库）永远不是取货点：镜像寻路、携带与存入执行器在任何情况下都不得按真身坐标走位；无可用端点时按目标不可达结束 Job（fail-closed）；不在端口范围内的取货一律拒绝；镜像不得经 `ThingOwner` 进入小人所属 owner（背包 / 装备 / 衣物），第三方搬运（含 PUAH）的候选与派活一律排除镜像，卸货清单中的镜像引用按品类键映射回背包真身 | `SDS_JobTargets.cs`、`SDS_Mirrors.cs`、`SDS_Destinations.cs`、`SDS_Transmission.cs`、`SDS_ModCompat_PUAH.cs` |
 | W55 | 设置「最高优先级」开启时，超维空间在所有可存实物的搬运判定中视为最高优先级储存：`ListerHaulables.ShouldBeHaulable` 对「已 spawn、非镜像、未禁止、无在途产出标记、可存入且本图有可用端点」的实物返回 true；`SDS_DepositService` 的存入竞争同时忽略「已在最优储存」拒绝；`SDS_DestinationResolver.TryDecideCore` 的存入决议不再与原版目的地比较优先级，直接采用超维端点。功能性目的地与 owner 型容器内容物不在覆盖内；镜像仍按 W52/W53/W54 处理，设置关闭时零行为变化 | `Patch_Mirrors.cs`、`SDS_Destinations.cs` |
@@ -185,6 +190,7 @@
 | W61 | 镜像预留不排他：`CanReserve` 对镜像一律放行（忽略 `maxPawns` / 其它预留），原版 `Reserve` 随之登记；`CanReserveStack` 返回镜像堆量；**G 关闭时两处一律拒绝 / 返回 0**（防 Job 死循环）；互斥由账本事务保证；非镜像路径零变化 | `SDS_MirrorReservations.cs` |
 | W62 | 任何「存入超维空间」的决议，若执行者是可用端口且可接收该实物，目的地必须折叠为执行者自身端口；物品到手后立刻经唯一存入入口入账；显式指定端口与取货 / 内部回充不适用 | `SDS_SelfDepositFold.cs`、`SDS_Destinations.cs` |
 | W63 | cell-only Job 的最佳目的地是超维建筑端点且执行者自身端口不可用时，落点必须改写为该端点 `AccessCellOf`（基础站位口径，不可站时兜底建筑格，不保证可走），由唯一落格入口入账；落点不可达、无法解析或入账失败时按原版「无空余储存空间」退让或落地；最佳目的地基线 = `StoragePriority.Unstored`（与 cell-only WorkGiver 同口径） | `SDS_CellOnlyDestinationFold.cs`、`Patch_VanillaSeams.cs` |
+| W64 | 自建 `SDS_DepositToGrid` 的预留阶段只预留、不清洗：`targetQueueA` / `countQueue` / `targetA` 在派活时定型，`TryMakePreToilReservations` 不得删改队列；失效 / 被抢的目标由 `StartNextPickup` 跳过并记失败冷却；单目标预留失败不得让非排队 Job 启动失败（不得触发原版 `TryMakePreToilReservations returned false` 警告）；端点失效由首个 Toil 按不可完成结束 | `SDS_Destinations.cs`（`JobDriver_SDS_DepositToGrid`） |
 | E1 / E2 | 静态缓存注册制；开发期断言只记 Error | `SDS_Vanilla.RegisterAll`、`SDS_Diag` |
 
 ## 十一、镜像可见性结论（权威）
@@ -257,7 +263,7 @@
 - 生成顺序：先按 `Math.Min(count, stackLimit)` 设镜像堆量再 spawn；spawn 成功后若堆量不等于账本量，立即把镜像 `stackCount` 写回完整数量并置脏（账本不由该路径写入）；读档时 `CollectMirrors` 把超过 `stackLimit` 的镜像夹回上限。数量增量触发同步，结构变化触发全量重建；脏标记为空时 O(1) 返回。
 - 同步周期 30 tick；G 关闭撤全部镜像；本图 L 关闭撤该图镜像并转 W37 宽限；地图离开 `Find.Maps` 时清表。
 - 读档镜像清理必须在 `SDS_GameComponent_Grid.FinalizeInit`（地图 spawn 之后）执行；不得在 `SDS_VanillaState.ExposeData/PostLoadInit` 提前 `Destroy`，否则会触发 `Spawning destroyed thing` 与零栈报错。
-- G / L 判据：G = 世界上存在玩家阵营、已 spawn、未损坏的核心建筑；耗电 > 0 时还要求通电，耗电 = 0 视为可用。L = G 且本图有可用核心或可用芯片 Pawn。
+- G / L 判据：G = 世界上存在玩家阵营、已 spawn、未损坏的核心建筑；耗电 > 0 时还要求通电，耗电 = 0 视为可用。L = G 且本图有可用核心或可用芯片 Pawn。本图「可用核心」与芯片 A 共用同一份结构事实（`SDS_Rules.MapHasOperationalCore`）；核心电力 / 损坏变化由 10 tick 轮询推进，存在 ≤10 tick 滞后。
 - 可及性与迷雾完全跟随原版，本 Mod 只补「总量差」，不自行推导可达范围。
 - `ThingsInGroup(HaulableEver)` 包含镜像，而 `ListerHaulables` 排除镜像——两个独立 registry，不得混用。
 - 口袋图（玩家所在及玩家所在地图）同样参与镜像 / 曝光。
@@ -270,12 +276,16 @@
 
 - 结构离场撤离：零账本写入、不产出实物、可重复执行；局部缓冲防重入；窗口内计数回落账本；与单格自愈互不替代。
 - W19 的放行分支（不算「外部销毁」）：def 不可销毁、未 spawn、`stackCount <= 0`（后两者先 `Unmark` 再放行）、`AllowDeSpawn`（地图卸载）、非 `Playing`（读档）；其余游玩期外部 `Destroy` 按镜像当前 `stackCount` 扣整堆后放行，失败回滚（含平均 HP / 腐烂）并重新登记。扣减量 = 调用方看到的整堆；“只扣几千”必须由调用方 `SplitOff(n)` / 带数量 API 表达，销毁接口不猜数量。
+- W19 重入约束：一次外部销毁 = 一个单一收口事务（`SDS_MirrorRegistry.BeginClose` + `SDS_MirrorConsume.closingDepth`）。事务内再次 `Destroy` **同一镜像**一律拦截，由外层 `Destroy` 完成（否则会二次扣账并再次触发 Job 收口）；事务内 `Destroy` **其它镜像**只结算账本并 `Unmark`，不得再结束 Job——原版 `CleanupCurrentJob` 在回调期间尚未置空 `curJob`，二次 `EndCurrentJob` 会真的再跑一遍 `Toil.Cleanup`，形成 Cleanup → Destroy → 收口 → Cleanup 的递归。
+- 镜像的账本键只由镜像表提供（W65）；W19 / W58 / W60 与取货路径不得按 `RequiresPreservedStorage` 或 def / stuff / quality 另行反推通道。
+- W37 落点优先级：核心交互点 → 锚点（Port）交互点 → 带芯片殖民者所在地 → 其它带芯片 Pawn；只取当前可放金库的候选，全部不可用才退到其它访问格 / 径向 / 全图兜底。进地图与读档后首次同步按该顺序对齐一次；运行期已有可用锚点时沿用，不因 Pawn 行走抖动。
 - 单格上限自愈：`EdificeGrid.DeRegister` 不校验归属 → 上限可能掉回 1；重建走 `GenSpawn` 搬迁，`DeSpawn` 会触发保护红字；落子前必须查 `GetMaxItemsAllowedInCell`。
 
 ### 12.4 存入 / 派活原子性
 
 - 存入提交原子写 `targetB` / `targetQueueB` / 文案，多件全有或全无；执行期不得重选目的地。
 - 多件只投建筑端点；自身端口例外；非自身小人 / 机械体端口只接单件。
+- 自建存入 Job 的预留阶段只预留、不清洗（W64）：队列在派活时定型；失效 / 被抢目标由 Driver 跳过并记失败退避；不得用 `TryMakePreToilReservations` 返回 false 来清空队列，否则原版会整单作废并打「启动前未预留」警告。
 - 账本登记的是 Job 精确 `Thing` 引用；失效即删，禁止按 (def, stuff, quality, count) 找回；不碰账本外的背包内容。
 - 清理只碰「仍在背包里的账本物品」；挂起不吐货；终止且未成功才落地。
 - 默认交付形态 = Hand：镜像目标不在 `StartJob` 物化，`targetA/B/C` 与 `targetQueueA/B` 原样保留，由 W58 / W59 / 取货原语在消费点换真身；只有显式登记为 `SpawnedTarget` 的逃生门 Job 才改写 `targetA/B/C` 与 `job.count` 并打标记（当前仅瓶喂）；失败不得改投。
@@ -404,7 +414,7 @@
 | `Preserve/` | 保真专属 | 不得引用 `Mirrors/` 声明的顶层类型 |
 | `Endpoints/` `Foundation/` `Jobs/` `Query/` `TradeTransport/` `UI/` `Install/` | 共享（唯一合法桥） | 可引用两侧；通道专属成员只允许落在专属目录或本层，禁止把对侧专属类型搬进共享层绕过检查 |
 
-- 通道专属成员的归属以「目录 + 类型」为准：`Preserve/SDS_PreservedBill.cs` 只承载保真兜底与保真取货 JobDriver；虚拟镜像配料兜底唯一实现在 `Jobs/SDS_VirtualBillFallback.cs`（含两条通道共用的原版配料算法反射探针与 `RootCell`，保真侧只调用、不复写）。
+- 通道专属成员的归属以「目录 + 类型」为准：`Preserve/SDS_PreservedBill.cs` 只承载保真兜底与保真取货 JobDriver；虚拟镜像配料兜底唯一实现在 `Jobs/SDS_VirtualBillFallback.cs`；两条通道共用的原版配料算法反射探针统一下沉 `SDS.Rules`（`SDS_Rules.TryGetBillIngredientFinder` / `TryGetNoMixBillIngredientFinder`，唯一解析点），`RootCell` 仍在共享层 `SDS_VirtualBillFallback`，保真侧只调用、不复写。
 - `Patch_SDS_PreservedBillIngredients` 是**双通道挂点**（先虚拟镜像、再保真真身、W51 多槽物化）：允许住在 `Preserve/`，但虚拟腿必须调用共享层 `SDS_VirtualBillFallback`，不得把镜像事实抄进保真文件。
 - `SDS_PreservedOffer` 只承载保真选件与保真挂点；双通道供给的 offer 表、落点、腐烂冻结、超时按来源回库与虚拟腿唯一实现在共享层 `Foundation/SDS_OfferBridge.cs`（保真腿只调 `TryGetAccess` / `TrackPlaced` / `RollbackOrWarn` / `InCooldown`，不得自建第二份 offer 表；拆成两份即第二个生命周期，违反准则三）。来源：2026-11-16 方案 B。
 - 通道判定唯一在 `SDS.Rules`（`RequiresPreservedStorage` 实例重载 / `key.preserved` 键位）；本节只约束接触面文件归属，不新增第二份通道判据。

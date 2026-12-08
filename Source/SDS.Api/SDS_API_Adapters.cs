@@ -170,7 +170,7 @@ namespace SuperDimensionalStorage
                 for (int i = 0; i < all.Count; i++)
                 {
                     Thing thing = all[i];
-                    if (thing == null || thing.Destroyed || thing.def != def)
+                    if (thing == null || thing.def != def)
                     {
                         continue;
                     }

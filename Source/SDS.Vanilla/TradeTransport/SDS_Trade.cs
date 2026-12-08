@@ -35,7 +35,7 @@ namespace SuperDimensionalStorage
             {
                 yield break;
             }
-            List<SDS_StockEntry> snapshot = ledger.Snapshot(0);
+            IReadOnlyList<SDS_StockEntry> snapshot = ledger.SnapshotView;
             for (int i = 0; i < snapshot.Count; i++)
             {
                 SDS_StockEntry entry = snapshot[i];
@@ -110,23 +110,19 @@ namespace SuperDimensionalStorage
 
         internal static List<Thing> BuildPreservedDisplays(ISDS_LedgerRead ledger, ITrader trader)
         {
-            List<SDS_PreservedBucket> buckets = BuildPreservedBuckets(ledger, trader);
-            List<Thing> result = new List<Thing>();
-            for (int i = 0; i < buckets.Count; i++)
-            {
-                SDS_PreservedBucket bucket = buckets[i];
-                if (bucket != null && bucket.display != null)
-                {
-                    result.Add(bucket.display);
-                }
-            }
-            return result;
+            return BuildPreservedDisplaysCore(ledger, trader, false);
         }
 
         internal static List<Thing> BuildTradePreservedDisplays(ISDS_LedgerRead ledger, ITrader trader)
         {
+            return BuildPreservedDisplaysCore(ledger, trader, true);
+        }
+
+        private static List<Thing> BuildPreservedDisplaysCore(ISDS_LedgerRead ledger, ITrader trader,
+            bool registerBuckets)
+        {
             List<SDS_PreservedBucket> buckets = BuildPreservedBuckets(ledger, trader);
-            List<Thing> result = new List<Thing>();
+            List<Thing> result = new List<Thing>(buckets.Count);
             for (int i = 0; i < buckets.Count; i++)
             {
                 SDS_PreservedBucket bucket = buckets[i];
@@ -134,7 +130,10 @@ namespace SuperDimensionalStorage
                 {
                     continue;
                 }
-                RegisterPreservedBucket(bucket.display, bucket.things);
+                if (registerBuckets)
+                {
+                    RegisterPreservedBucket(bucket.display, bucket.things);
+                }
                 result.Add(bucket.display);
             }
             return result;

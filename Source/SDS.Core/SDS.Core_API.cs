@@ -75,8 +75,21 @@ namespace SuperDimensionalStorage
         /// <remarks>
         /// 入：max = 条数上限，≤0 表示不限。出：新列表（可修改）。纯读。
         /// 区别：与 PreservedSnapshot 的区别是只含虚拟品类；本方法纯读，不重建派生索引，也不修改账本。
+        ///       只读热路径请用 <see cref="SnapshotView"/> 复用同版本结果，不要反复调本方法。
         /// </remarks>
         List<SDS_StockEntry> Snapshot(int max);
+
+        /// <summary>
+        /// 取虚拟品类共享只读快照（按 StockVersion 缓存）；同一版本多次调用返回同一实例。
+        /// </summary>
+        /// <remarks>
+        /// 入：无。出：只读列表，条目按身份排序，含堆平均状态；版本推进后返回新实例，旧实例内容保持不变。
+        /// 纯读，不重建派生索引，不推进版本。
+        /// 区别：Snapshot 每次新建条目并排序、返回可修改副本；本属性供资源条 / 镜像同步 / UI / 配料等
+        ///       只读热路径复用。契约：**调用方禁止增删元素、排序或修改条目字段**——条目对象与 key
+        ///       都是账本内部实例，写入会污染同版本的其他读者并破坏字典哈希。
+        /// </remarks>
+        IReadOnlyList<SDS_StockEntry> SnapshotView { get; }
 
         /// <summary>取保真真身快照；返回副本。</summary>
         /// <remarks>
@@ -190,6 +203,24 @@ namespace SuperDimensionalStorage
         /// <remarks>入：value = CreateLedger 的产物，可 null。出：无；Core 静态持有该实例。
         /// 区别：本方法不登记静态清理、不触发巡检；读档后由宿主自行调用 AuditReservations 等。</remarks>
         public static void Attach(ISDS_LedgerHost value) => SDS_CoreImpl.Attach(value as SDS_Ledger);
+
+        /// <summary>
+        /// 取出自上次同步以来的虚拟库存变更键；返回 true 表示必须全量同步（读档 / 变更过多）。
+        /// </summary>
+        /// <remarks>
+        /// 入：into = 目标列表（清空后写入）；null 视为必须全量同步。出：是否必须全量同步。
+        /// 区别：只服务镜像增量同步；保真增删不进入本集合；不做任何写入。
+        /// </remarks>
+        public static bool DrainChangedStockKeys(List<SDS_StockKey> into)
+            => SDS_CoreImpl.DrainChangedStockKeys(into);
+
+        /// <summary>按单键读取当前虚拟条目（数量 + 堆平均状态），不触发整表快照。</summary>
+        /// <remarks>
+        /// 入：key = 虚拟品类键；out entry = 条目。出：true = 有该键且数量 &gt; 0。
+        /// 区别：与 Snapshot 的区别是只读一个键，供增量镜像同步使用。
+        /// </remarks>
+        public static bool TryGetStockEntry(SDS_StockKey key, out SDS_StockEntry entry)
+            => SDS_CoreImpl.TryGetStockEntry(key, out entry);
 
         /// <summary>已用品类数（含保真品类）；纯读。</summary>
         /// <remarks>入：无。出：账本已占品类数；无账本时为 0。区别：与 TypeCapacity 的「上限」配对，这里按品类键计。</remarks>

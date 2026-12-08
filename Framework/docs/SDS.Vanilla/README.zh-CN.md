@@ -46,7 +46,7 @@
 | 文档 | 用途 |
 |---|---|
 | [Interfaces.zh-CN.md](Interfaces.zh-CN.md) | public 签名、消费的 Contracts / Host / Core 面、调用关系、原版流程接入总览（§4.0）与原版支持（§4.1–4.15）、第三方支持 |
-| [Rules.zh-CN.md](Rules.zh-CN.md) | V1–V13 可检查规则、补丁与存档约束、S 系搜索规则、静态清理 16 项、规则 ID 正文（§十）、镜像可见性结论（§十一） |
+| [Rules.zh-CN.md](Rules.zh-CN.md) | V1–V13 可检查规则、补丁与存档约束、S 系搜索规则、静态清理 19 项、规则 ID 正文（§十）、镜像可见性结论（§十一） |
 | [DesignDecisions.zh-CN.md](DesignDecisions.zh-CN.md) | 为什么这么做：历史决策与坑、旧实现到新实现的差异、设计取舍 |
 | [CompatibilityRetirement.zh-CN.md](CompatibilityRetirement.zh-CN.md) | 旧档兼容项台账：支持窗口（2.4 起）、每项只对哪些档有意义、判定与退役前置 |
 | [SplitPlan.zh-CN.md](SplitPlan.zh-CN.md) | 目录重组（9 职责簇）与可选大文件拆小的方案与依据；评估 Vanilla 体积时读 |

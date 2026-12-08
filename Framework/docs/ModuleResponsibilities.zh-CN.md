@@ -26,7 +26,7 @@
 |---|---|---|
 | `SDS.Contracts` | 所有模块 | 全部数据类型、接口、DefOf、设置、`SDS_Host` |
 | `SDS.Diag` | 所有模块 | `SDS_Diag`、`SDS_StaticState`、`ISDSResettable`、`SDS_SelfCheck`、`SDS_CompatReportHub` 与报告 DTO |
-| `SDS.Core` | Vanilla / Api / Bootstrap / SDS.Rules（仅 internal 友元） | `SDS_Core`（账本生命周期 / `UsedCapacity` / `SetForbidden` / `ApplyQuality` / `ApplyVitals` / 版本通知 / `AuditReservations` / `RegisterAll`）；`ISDS_LedgerRead` / `ISDS_LedgerHost`；internal 账本写口只经 `InternalsVisibleTo("SDS.Rules")` |
+| `SDS.Core` | Vanilla / Api / Bootstrap / SDS.Rules（仅 internal 友元） | `SDS_Core`（账本生命周期 / `UsedCapacity` / `SetForbidden` / `ApplyQuality` / `ApplyVitals` / 版本通知 / `AuditReservations` / `DrainChangedStockKeys` / `TryGetStockEntry` / `RegisterAll`）；`ISDS_LedgerRead` / `ISDS_LedgerHost`；internal 账本写口只经 `InternalsVisibleTo("SDS.Rules")` |
 | `SDS.Rules` | Vanilla / Api / Bootstrap | `SDS_Rules`（P2 端点 / 补料；P3 流程层；P4 判定层与结构 / 端点版本）；`SDS_Availability`；`SDS_ImplantUtility`；其余规则类 `internal` |
 | `SDS.Vanilla` | Bootstrap（仅宿主装配）/ Defs XML / 存档 | 模块间面：`SDS_Vanilla`（`CreateHostSlots` / `InstallPatches` / `RegisterAll` / 设置页与热键 / `HasGrid`）；引擎面（XML 按名实例化 / Scribe 按类型存档，禁止其它模块引用）：`SDS_GameComponent_Grid`、`SDS_EndpointBuffer`、`Building_SDS_*`、`SDS_Proxy_*`、`JobDriver_SDS_*`、`SDS_Comp*` |
 | `SDS.Api` | ThirdModCompat / 第三方 | `SDS_API`；Contracts 的公共类型 |

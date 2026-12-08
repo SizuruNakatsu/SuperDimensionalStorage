@@ -65,12 +65,14 @@ namespace SuperDimensionalStorage
 
         private static readonly Dictionary<ThingDef, long> derivedCounts = new Dictionary<ThingDef, long>();
         private static readonly HashSet<ThingDef> derivedMakeable = new HashSet<ThingDef>();
+        private static readonly List<Thing> preservedScratch = new List<Thing>();
         private static int derivedCacheFrame = -1;
 
         internal static void Reset()
         {
             derivedCounts.Clear();
             derivedMakeable.Clear();
+            preservedScratch.Clear();
             derivedCacheFrame = -1;
             accessibleThingsField = null;
             accessibleThingsFieldChecked = false;
@@ -91,7 +93,7 @@ namespace SuperDimensionalStorage
             {
                 return;
             }
-            List<SDS_StockEntry> snapshot = ledger.Snapshot(0);
+            IReadOnlyList<SDS_StockEntry> snapshot = ledger.SnapshotView;
             for (int i = 0; i < snapshot.Count; i++)
             {
                 SDS_StockEntry entry = snapshot[i];
@@ -105,7 +107,8 @@ namespace SuperDimensionalStorage
                     AppendDerivedProducts(probe, entry.count);
                 }
             }
-            List<Thing> preserved = new List<Thing>();
+            List<Thing> preserved = preservedScratch;
+            preserved.Clear();
             ledger.AppendPreservedThings(preserved);
             for (int i = 0; i < preserved.Count; i++)
             {

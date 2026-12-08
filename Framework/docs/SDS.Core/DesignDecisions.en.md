@@ -146,7 +146,7 @@ The old implementation is henceforth a historical archive only; maintaining this
 The art `taleRef` is unrecoverable after virtualization, and shield charge gets refilled for free; both costs are trade-offs accepted deliberately, not omissions.
 
 ### 5.2 The boundary of W34
-Conversion skips only ownership groups that still have reservations; and the conversion must run while the trading window is closed, to avoid reading and writing the same true bodies as an in-progress trade.
+Conversion skips only ownership groups that still have reservations; and the conversion must run while the trading window is closed, to avoid reading and writing the same true bodies as an in-progress trade. In the main menu / when the switch is turned on in a save without an active core, no conversion happens and no automatic conversion runs at load; after entering a save with an active core, the settings page's "Migrate stock now" provides the same player-confirmation entry and can rerun the ownership groups skipped last time. Turning the switch off does not roll back; already-virtual entries must be withdrawn and re-deposited.
 
 ### 5.3 Preserved deposit ordering and acceptance
 Ownership transfer goes only through `SDS_Ownership.TryTransferTo` (spawned: `TryAdd` first, then `DeSpawn`; held: `TryTransferToContainer`), with zero side effects on failure, no Split, and no falling back to ground placement. The acceptance criterion is "item counts unchanged across a save-load round trip".

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Reflection;
 using RimWorld;
 using Verse;
 
@@ -105,28 +106,20 @@ namespace SuperDimensionalStorage
         /// <summary>「读」：捕获当前只读版本快照，供调用方判定缓存是否失效。</summary>
         public static SDS_ReadVersions CaptureReadVersions()
         {
-            SDS_ReadVersions versions = default;
             try
             {
-                versions.tick = CurrentTick();
-                ISDS_MirrorQuery mirrors = SDS_Host.MirrorQuery;
-                versions.mirror = mirrors != null ? mirrors.Version : 0;
-                versions.endpoint = SDS_Rules.EndpointVersion;
-                ISDS_LedgerRead ledger = SDS_Core.Ledger;
-                if (ledger != null)
-                {
-                    versions.stock = ledger.StockVersion;
-                    versions.reservation = ledger.ReservationVersion;
-                    versions.filter = ledger.FilterVersion;
-                }
+                return SDS_Rules.CaptureReadVersions();
             }
             catch (Exception e)
             {
                 SDS_Diag.ErrorOnce("公共API/读版本异常", e);
                 return default;
             }
-            return versions;
         }
+
+        /// <summary>适配器桥：原版配料算法探针（非五轴契约）；只转发 Rules 的唯一解析点。</summary>
+        public static bool TryGetBillIngredientFinder(out MethodInfo method)
+            => SDS_Rules.TryGetBillIngredientFinder(out method);
 
         // ---------- 找 ----------
 
@@ -586,19 +579,6 @@ namespace SuperDimensionalStorage
             SDS_Diag.ErrorOnce("公共API/" + where, e);
             code = SDS_ApiResultCode.InternalError;
             return false;
-        }
-
-        /// <summary>Find.TickManager 是 Api 唯一允许接触 Find.* 的地方。</summary>
-        private static int CurrentTick()
-        {
-            try
-            {
-                return Find.TickManager != null ? Find.TickManager.TicksGame : 0;
-            }
-            catch (Exception)
-            {
-                return 0;
-            }
         }
     }
 }

@@ -219,8 +219,10 @@ namespace SuperDimensionalStorage
             SDS_WithdrawTransaction transaction = null;
             try
             {
-                SDS_StockKey key = mirror != null ? SDS_StockData.FromThing(mirror) : null;
-                if (key == null)
+                // W65：镜像键统一走 SDS_Rules 的镜像表入口，不再单独 FromThing 反推。
+                SDS_StockKey key = null;
+                if (mirror == null || !SDS_RulesImpl.TryGetStockKey(mirror, out key)
+                    || key == null || key.preserved)
                 {
                     return false;
                 }

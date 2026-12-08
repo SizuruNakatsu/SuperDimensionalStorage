@@ -75,8 +75,11 @@ namespace SuperDimensionalStorage
         {
             // W52：开启优先级流出时不再强制排除；由原版 IsInValidBestStorage
             // 只在存在严格更高优先级且允许进入的目的地时保留 true。
+            // 物理不变量：镜像所在格必须是本图某个可用端点的访问格，否则取货一定被 W54 拒绝；
+            // 这种落点漂移（金库被挤到非访问格）下直接不进入候选，不产生白跑一趟的搬运 Job。
             if (__result && SDS_MirrorRegistry.IsMirror(t)
-                && !SDS_Config.AllowPriorityOutflow)
+                && (!SDS_Config.AllowPriorityOutflow
+                    || !SDS_AccessPointResolver.IsAccessCell(t.MapHeld, t.PositionHeld)))
             {
                 __result = false;
                 return;

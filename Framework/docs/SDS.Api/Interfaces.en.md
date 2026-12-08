@@ -34,7 +34,7 @@ Base types come only from RimWorld / Verse: `Thing`, `ThingDef`, `ThingCount`, `
 
 | Slot | Used at | Purpose |
 |---|---|---|
-| `MirrorQuery` | `VisibleThingsOfDef`, `CaptureReadVersions`, `IsMirror` | visible physical things / mirror versions / mirror identity |
+| `MirrorQuery` | `VisibleThingsOfDef`, `CaptureReadVersions`, `IsMirror`, `TryGetKey` | visible physical things / mirror versions / mirror identity and ledger key (W65) |
 | `Ports` | `TryDepositAt`, `HasUsableBuildingEndpointWithin`, `IsDepositEndpoint`, `IsGridUsable` | port handles, candidates, usability on this map |
 | `DepositJobs` | `TryTakeDepositCandidate`, `TryMakeDepositJob`, `TryMakeDepositJobFromInventory`, `IsManualDepositAvailable` | the job-based deposit facade |
 | `Display` | `IsDisplayThing`, `TryGetDisplayKey` | display thing identity |
@@ -55,6 +55,7 @@ Not read directly by the Api: `DepositFilter`, `Delivery`, `ReclaimWorld`; `Medi
 | `SDS_Core` | `ReturnThing`, `IsProducedMarked`, `MarkProduced` | returns / source markers |
 | `ISDS_LedgerRead` | `IsForbidden`, `GetCount`, `GetPreservedCount`, `CopyKeys`, `AppendPreservedThings`, `IsPreserved` | ledger read-only |
 | `ISDS_LedgerRead` | `StockVersion`, `ReservationVersion`, `FilterVersion` | reading version snapshots |
+| `SDS_Rules` | `CaptureReadVersions`, `TryGetBillIngredientFinder` | read-version snapshot single source / shared vanilla ingredient-algorithm probe (adapter bridge) |
 | `SDS_Availability` | `GetAvailableCount`, `GetFailure`, `ClampTakeToAvailable` | unified available counts / failure criteria and take clamping (W56) |
 | `SDS_ImplantUtility` | `IsPortOperational` | pawn implant port availability |
 | `SDS_Diag` | `ErrorOnce` | exceptions are logged once; the Api does not call `Fail` |

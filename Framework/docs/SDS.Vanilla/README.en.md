@@ -46,7 +46,7 @@ For signatures, fields, and consumed surfaces see [Interfaces.en.md](Interfaces.
 | Document | Purpose |
 |---|---|
 | [Interfaces.en.md](Interfaces.en.md) | Public signatures, the consumed Contracts / Host / Core surfaces, call relationships, the vanilla flow integration overview (§4.0) and vanilla support (§4.1–4.15), third-party support |
-| [Rules.en.md](Rules.en.md) | The checkable rules V1–V13, patch and save constraints, the S-series search rules, the 16 static cleanup items, rule ID text (§10), mirror visibility conclusions (§11) |
+| [Rules.en.md](Rules.en.md) | The checkable rules V1–V13, patch and save constraints, the S-series search rules, the 19 static cleanup items, rule ID text (§10), mirror visibility conclusions (§11) |
 | [DesignDecisions.en.md](DesignDecisions.en.md) | Why things are done this way: historical decisions and pitfalls, differences from the old to the new implementation, design trade-offs |
 | [CompatibilityRetirement.en.md](CompatibilityRetirement.en.md) | The legacy save compatibility register: the support window (from 2.4), which saves each item is meaningful for, verdicts and retirement prerequisites |
 | [SplitPlan.en.md](SplitPlan.en.md) | The plan and basis for the directory reorganization (9 responsibility clusters) and the optional split of large files; read when evaluating Vanilla's size |

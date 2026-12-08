@@ -47,6 +47,7 @@ namespace SuperDimensionalStorage
             SDS_StaticState.Register(new ResetAction(SDS_OutputUtility.ResetDisplayCaches));
             SDS_StaticState.Register(new ResetAction(SDS_MirrorHaulDestination.Reset));
             SDS_StaticState.Register(new ResetAction(SDS_Exposure.Reset));
+            SDS_StaticState.Register(new ResetAction(SDS_EndpointProvider.ResetHandleCaches));
             SDS_StaticState.Register(new ResetAction(SDS_DepositDispatchLedger.Reset));
             SDS_StaticState.Register(new ResetAction(SDS_Selection.Reset));
             SDS_StaticState.Register(new ResetAction(SDS_CaravanVirtual.Reset));
@@ -55,9 +56,11 @@ namespace SuperDimensionalStorage
             SDS_StaticState.Register(new ResetAction(SDS_PreservedUsage.Reset));
             SDS_StaticState.Register(new ResetAction(SDS_TradeVirtual.Reset));
             SDS_StaticState.Register(new ResetAction(SDS_ReadOnlyUI.Reset));
+            SDS_StaticState.Register(new ResetAction(SDS_BillIngredientQuery.ResetScratch));
+            SDS_StaticState.Register(new ResetAction(SDS_PreservedBillDispatch.ResetScratch));
             SDS_StaticState.Register(new ResetAction(SDS_CellOnlyDestinationFold.Reset));
             SDS_StaticState.Register(new ResetAction(SDS_CellOnlyWorkGiverPatches.ResetDiagnostics));
-            // 静态清理登记：当前共 16 项（V4 的 12 项 + V5 的 SDS_ReadOnlyUI + W63 落点登记 + W63 诊断计数）。
+            // 静态清理登记：当前共 19 项（V4 的 12 项 + V5 的 SDS_ReadOnlyUI + W63 落点登记 + W63 诊断计数 + 端点句柄缓存 + 配料查询 scratch + 保真补料 scratch）。
             // §10.2 第 5 步：Vanilla 自检数据提供者（出口在 SDS.Diag）。
             SDS_SelfCheck.Register(new SDS_VanillaDiagnostics());
         }

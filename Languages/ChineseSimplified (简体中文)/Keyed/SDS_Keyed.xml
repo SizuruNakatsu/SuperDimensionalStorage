@@ -117,13 +117,17 @@
     <SDS.Settings.AllowPriorityOutflow.Title>确认允许优先级流出</SDS.Settings.AllowPriorityOutflow.Title>
     <SDS.Settings.AllowPriorityOutflow.Confirm>开启后，超维库存会重新进入原版搬运候选：只有当存在严格更高优先级且允许该物品的储存容器时，殖民者才会把库存搬运流出。&#10;&#10;· 只消耗可用量（总量 − 预留），交易 / 编成 / 账单预留的物品不会被流出。&#10;· 目的地格 / 容器与镜像 Job 的预留仍按原版规则。&#10;· 与「最高优先级」互斥：开启后会关闭「最高优先级」。&#10;· 最多 30 tick 后生效；关闭后最多 30 tick 移除候选。&#10;· 只对玩家派系生效。&#10;&#10;是否开启？</SDS.Settings.AllowPriorityOutflow.Confirm>
     <SDS.Settings.ForceGearVirtual>武器/装备强制虚拟化</SDS.Settings.ForceGearVirtual>
-    <SDS.Settings.ForceGearVirtualDesc>默认关闭；开启后普通武器/衣物不再因艺术/颜色/风格/充能进入保真模式。</SDS.Settings.ForceGearVirtualDesc>
+    <SDS.Settings.ForceGearVirtualDesc>默认关闭；开启后普通武器/衣物不再因艺术/颜色/风格/充能进入保真模式。关闭不回溯：已虚拟条目需取出后重新存入才会按当前规则重新分流；只影响新存入。</SDS.Settings.ForceGearVirtualDesc>
     <SDS.Settings.ForceGearVirtual.Title>确认强制虚拟化</SDS.Settings.ForceGearVirtual.Title>
     <SDS.Settings.ForceGearVirtual.Confirm>这会立即把库存中可虚拟化的武器/衣物转换为虚拟条目，并永久丢失颜色、风格、艺术（含已生成的标题/作者）与护盾充能；护盾带取出时会重新充满。此操作不可撤销，关闭开关也不会恢复。只转换普通物品；任务物、圣物、人格武器、独特武器、生成名、生物锁、尸衣、燃料、CE 弹匣仍保持保真。请先关闭交易、编成、装载窗口。是否继续？</SDS.Settings.ForceGearVirtual.Confirm>
-    <SDS.Settings.ForceGearVirtual.ConfirmNoGame>当前不在游戏内：不会转换任何库存，读档后也不会自动转换；需要在存档内重新开启或把物品取出后重新存入。是否开启？</SDS.Settings.ForceGearVirtual.ConfirmNoGame>
+    <SDS.Settings.ForceGearVirtual.ConfirmNoGame>当前不在游戏内：不会转换任何库存，读档后也不会自动转换；进入有超维核心的存档后可点「立即迁移存量」，或把物品取出后重新存入。是否开启？</SDS.Settings.ForceGearVirtual.ConfirmNoGame>
+    <SDS.Settings.ForceGearVirtual.ConfirmNoGrid>当前存档没有可用的超维核心：不会转换任何库存；核心建成后可点「立即迁移存量」，或把物品取出后重新存入。是否开启？</SDS.Settings.ForceGearVirtual.ConfirmNoGrid>
+    <SDS.Settings.ForceGearVirtual.EnabledNoGrid>已开启；当前存档没有超维核心，暂不迁移。核心建成后可点「立即迁移存量」。</SDS.Settings.ForceGearVirtual.EnabledNoGrid>
+    <SDS.Settings.ForceGearVirtual.MigrateNow>立即迁移存量</SDS.Settings.ForceGearVirtual.MigrateNow>
+    <SDS.Settings.ForceGearVirtual.MigrateNowDesc>只转换当前可虚拟化的保真武器/衣物；迁移不可撤销，关闭开关不会恢复颜色、风格、艺术或充能。</SDS.Settings.ForceGearVirtual.MigrateNowDesc>
     <SDS.Settings.ForceGearVirtual.Done>已强制虚拟化 {0} 件武器/衣物。</SDS.Settings.ForceGearVirtual.Done>
     <SDS.Settings.ForceGearVirtual.None>没有可转换的保真武器/衣物。</SDS.Settings.ForceGearVirtual.None>
-    <SDS.Settings.ForceGearVirtual.Blocked>请先关闭交易、编成或装载窗口，再开启强制虚拟化。</SDS.Settings.ForceGearVirtual.Blocked>
+    <SDS.Settings.ForceGearVirtual.Blocked>请先关闭交易、编成或装载窗口，再迁移存量。</SDS.Settings.ForceGearVirtual.Blocked>
     <SDS.Settings.ResetDefaults>默认</SDS.Settings.ResetDefaults>
     <SDS.Settings.SeparateQuality>按品质分开计算品类</SDS.Settings.SeparateQuality>
     <SDS.Settings.SeparateStuff>按材质分开计算品类</SDS.Settings.SeparateStuff>

@@ -167,6 +167,18 @@ namespace SuperDimensionalStorage
                 ConfirmForceGearVirtual();
             }
             listing.Label("SDS.Settings.ForceGearVirtualDesc".Translate().ToString());
+            if (Settings.forceWeaponApparelVirtual
+                && Current.ProgramState == ProgramState.Playing
+                && SDS_Vanilla.HasGrid)
+            {
+                // W34 延迟迁移边界：在无核心 / 主菜单开启时不会自动转换，这里给玩家一个可重跑的入口。
+                listing.Gap();
+                if (listing.ButtonText("SDS.Settings.ForceGearVirtual.MigrateNow".Translate().ToString()))
+                {
+                    ConfirmLateGearMigration();
+                }
+                listing.Label("SDS.Settings.ForceGearVirtual.MigrateNowDesc".Translate().ToString());
+            }
 
             DrawHotkeySection(listing);
 
@@ -251,34 +263,33 @@ namespace SuperDimensionalStorage
         /// </summary>
         private static void ConfirmForceGearVirtual()
         {
-            bool inGame = Current.ProgramState == ProgramState.Playing
-                && SDS_Vanilla.HasGrid;
-            if (inGame && HasBlockingStockWindow())
+            bool inSave = Current.ProgramState == ProgramState.Playing;
+            bool hasGrid = inSave && SDS_Vanilla.HasGrid;
+            if (hasGrid && HasBlockingStockWindow())
             {
                 Messages.Message("SDS.Settings.ForceGearVirtual.Blocked".Translate(),
                     MessageTypeDefOf.RejectInput, false);
                 return;
             }
-            string textKey = inGame
+            string textKey = hasGrid
                 ? "SDS.Settings.ForceGearVirtual.Confirm"
-                : "SDS.Settings.ForceGearVirtual.ConfirmNoGame";
+                : (inSave
+                    ? "SDS.Settings.ForceGearVirtual.ConfirmNoGrid"
+                    : "SDS.Settings.ForceGearVirtual.ConfirmNoGame");
             Find.WindowStack.Add(Dialog_MessageBox.CreateConfirmation(
                 textKey.Translate(),
                 delegate
                 {
                     Settings.forceWeaponApparelVirtual = true;
-                    int converted = 0;
-                    if (Current.ProgramState == ProgramState.Playing
-                        && SDS_Vanilla.HasGrid)
+                    if (hasGrid)
                     {
-                        converted = SDS_Rules.ConvertPreservedGearToVirtual();
+                        ReportGearMigration(SDS_Rules.ConvertPreservedGearToVirtual());
                     }
-                    if (Current.ProgramState == ProgramState.Playing)
+                    else if (inSave)
                     {
-                        TaggedString message = converted > 0
-                            ? "SDS.Settings.ForceGearVirtual.Done".Translate(converted)
-                            : "SDS.Settings.ForceGearVirtual.None".Translate();
-                        Messages.Message(message, MessageTypeDefOf.NeutralEvent, false);
+                        // W34：没有核心时不静默转换；给出延迟迁移入口的提示。
+                        Messages.Message("SDS.Settings.ForceGearVirtual.EnabledNoGrid".Translate(),
+                            MessageTypeDefOf.NeutralEvent, false);
                     }
                 },
                 delegate
@@ -287,6 +298,46 @@ namespace SuperDimensionalStorage
                 },
                 destructive: true,
                 title: "SDS.Settings.ForceGearVirtual.Title".Translate().ToString()));
+        }
+
+        /// <summary>
+        /// W34 延迟迁移入口：在「当前存档已有核心」时由玩家随时重跑，仍然要求确认、仍然不可撤销。
+        /// 用于覆盖主菜单 / 无核心时开启、以及上次迁移跳过了带预留归属组的情况。
+        /// </summary>
+        private static void ConfirmLateGearMigration()
+        {
+            if (!Settings.forceWeaponApparelVirtual
+                || Current.ProgramState != ProgramState.Playing
+                || !SDS_Vanilla.HasGrid)
+            {
+                return;
+            }
+            if (HasBlockingStockWindow())
+            {
+                Messages.Message("SDS.Settings.ForceGearVirtual.Blocked".Translate(),
+                    MessageTypeDefOf.RejectInput, false);
+                return;
+            }
+            Find.WindowStack.Add(Dialog_MessageBox.CreateConfirmation(
+                "SDS.Settings.ForceGearVirtual.Confirm".Translate(),
+                delegate
+                {
+                    ReportGearMigration(SDS_Rules.ConvertPreservedGearToVirtual());
+                },
+                delegate
+                {
+                    // 取消：不做任何转换。
+                },
+                destructive: true,
+                title: "SDS.Settings.ForceGearVirtual.Title".Translate().ToString()));
+        }
+
+        private static void ReportGearMigration(int converted)
+        {
+            TaggedString message = converted > 0
+                ? "SDS.Settings.ForceGearVirtual.Done".Translate(converted)
+                : "SDS.Settings.ForceGearVirtual.None".Translate();
+            Messages.Message(message, MessageTypeDefOf.NeutralEvent, false);
         }
 
         /// <summary>

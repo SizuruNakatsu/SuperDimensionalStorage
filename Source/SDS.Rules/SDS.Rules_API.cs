@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Reflection;
 using RimWorld;
 using Verse;
 
@@ -262,6 +263,34 @@ namespace SuperDimensionalStorage
         /// <summary>端点契约版本：地图 / 优先级 / 端点集合变化时推进，用于端点相关缓存失效。</summary>
         /// <remarks>入：无。出：版本号。区别：与 StockVersion 等账本版本相互独立，只管端点契约。</remarks>
         public static int EndpointVersion => SDS_RulesImpl.EndpointVersion;
+
+        /// <summary>该地图是否有可用核心（结构事实口径）；L 与芯片 A 共用同一条判据。纯读。</summary>
+        /// <remarks>入：map = 目标地图，可空；已卸载地图返回 false。出：true = 同图存在 Kind == Core 且 Operational 的事实。
+        /// 区别：与 Available 的区别是只看单图；不重建端点缓存，也不扫描地图实体。</remarks>
+        public static bool MapHasOperationalCore(Map map)
+            => SDS_RulesImpl.MapHasOperationalCore(map);
+
+        /// <summary>捕获当前读侧版本快照（镜像 / 端点 / 库存 / 预留 / 筛选 + tick）；纯读。</summary>
+        /// <remarks>入：无。出：版本快照；异常时返回 default。区别：资源条 / UI / 公共 API 共用本方法，不得各自复制一份。</remarks>
+        public static SDS_ReadVersions CaptureReadVersions()
+            => SDS_ReadVersionsCapture.Capture();
+
+        /// <summary>比较两个读侧版本快照是否需要重建缓存；tick 不参与比较。纯读。</summary>
+        /// <remarks>入：a / b = 两次捕获。出：true = 五个业务版本全部相同。区别：捕获与比较同为读侧唯一口径。</remarks>
+        public static bool SameReadVersions(SDS_ReadVersions a, SDS_ReadVersions b)
+            => SDS_ReadVersionsCapture.Same(a, b);
+
+        /// <summary>原版配料算法探针（唯一解析点）；供 Vanilla 与 SDS_API 适配器桥共用。</summary>
+        /// <remarks>入：无。出：out method = 解析到的 private static 方法；签名不符返回 false。
+        /// 区别：其他入口不得再自行 AccessTools / GetMethod 解析同一签名。</remarks>
+        public static bool TryGetBillIngredientFinder(out MethodInfo method)
+            => SDS_BillAlgorithmProbeImpl.TryGetFinder(out method);
+
+        /// <summary>原版固定配料算法探针（同一唯一解析点）。</summary>
+        /// <remarks>入：无。出：out method = 解析到的 private static 方法；签名不符返回 false。
+        /// 区别：与 TryGetBillIngredientFinder 共用同一缓存与签名口径。</remarks>
+        public static bool TryGetNoMixBillIngredientFinder(out MethodInfo method)
+            => SDS_BillAlgorithmProbeImpl.TryGetNoMixFinder(out method);
 
         /// <summary>
         /// 实例 → 通道 / 键的唯一规则；纯读。

@@ -25,6 +25,7 @@ SDS_API :: public static bool TryDepositNow(Thing thing, Map map, IntVec3 refere
 SDS_API :: public static bool TryFindDepositEndpoint(Thing thing, Map map, IntVec3 reference, SDS_ApiCaller caller, out Thing endpoint, out SDS_ApiResultCode code)
 SDS_API :: public static bool TryFindWithdrawableKey(ThingDef def, out SDS_StockKey key, out int available)
 SDS_API :: public static bool TryFindWithdrawPoint(Pawn actor, out Thing endpoint, out bool self, out SDS_ApiResultCode code)
+SDS_API :: public static bool TryGetBillIngredientFinder(out MethodInfo method)
 SDS_API :: public static bool TryGetDisplayKey(Thing thing, out SDS_StockKey key)
 SDS_API :: public static bool TryGetStockKey(Thing thing, out SDS_StockKey key)
 SDS_API :: public static bool TryGetWithdrawCell(Pawn actor, out IntVec3 cell, out SDS_ApiResultCode code)

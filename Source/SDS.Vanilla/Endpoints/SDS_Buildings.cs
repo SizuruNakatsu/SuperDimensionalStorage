@@ -94,6 +94,13 @@ namespace SuperDimensionalStorage
             {
                 return false;
             }
+            // 只关心本 Mod 的两类端点建筑：按 Def 精确枚举，避免遍历全图实体再 type-cast。
+            ThingDef coreDef = DefDatabase<ThingDef>.GetNamedSilentFail(SDS_Config.CoreDefName);
+            ThingDef portDef = DefDatabase<ThingDef>.GetNamedSilentFail(SDS_Config.PortDefName);
+            if (coreDef == null && portDef == null)
+            {
+                return false;
+            }
             bool changed = false;
             for (int m = 0; m < maps.Count; m++)
             {
@@ -102,19 +109,28 @@ namespace SuperDimensionalStorage
                 {
                     continue;
                 }
-                List<Thing> all = map.listerThings.AllThings;
-                for (int i = 0; i < all.Count; i++)
+                if (coreDef != null)
                 {
-                    Building_SDS_Core core = all[i] as Building_SDS_Core;
-                    if (core != null)
+                    List<Thing> cores = map.listerThings.ThingsOfDef(coreDef);
+                    for (int i = 0; i < cores.Count; i++)
                     {
-                        changed |= core.SyncStoragePriority();
-                        continue;
+                        Building_SDS_Core core = cores[i] as Building_SDS_Core;
+                        if (core != null)
+                        {
+                            changed |= core.SyncStoragePriority();
+                        }
                     }
-                    Building_SDS_Port port = all[i] as Building_SDS_Port;
-                    if (port != null)
+                }
+                if (portDef != null)
+                {
+                    List<Thing> ports = map.listerThings.ThingsOfDef(portDef);
+                    for (int i = 0; i < ports.Count; i++)
                     {
-                        changed |= port.SyncStoragePriority();
+                        Building_SDS_Port port = ports[i] as Building_SDS_Port;
+                        if (port != null)
+                        {
+                            changed |= port.SyncStoragePriority();
+                        }
                     }
                 }
             }
@@ -163,6 +179,12 @@ namespace SuperDimensionalStorage
         private SDS_EndpointHandle Handle
         {
             get { return handle ?? (handle = SDS_EndpointHandle.ForBuilding(this)); }
+        }
+
+        /// <summary>供端点候选枚举复用同一句柄（P5）；句柄无状态，只读视图。</summary>
+        internal SDS_EndpointHandle EndpointHandle
+        {
+            get { return Handle; }
         }
 
         public bool Operational
@@ -217,9 +239,9 @@ namespace SuperDimensionalStorage
 
         public StorageSettings GetStoreSettings()
         {
-            EnsureSettings();
+            SDS_EndpointStorageSettings.Ensure(ref settings, this);
             // 只读：这里绝不能写 settings.Priority（setter → 重排 → getter 会无限递归）。
-            SyncGlobalFilter();
+            SDS_EndpointStorageSettings.SyncGlobalFilter(ref settings, ref syncedFilterVersion);
             return settings;
         }
 
@@ -235,35 +257,7 @@ namespace SuperDimensionalStorage
         /// <summary>把存档级优先级写进本建筑；返回 true 表示真的改写（调用方据此重排）。</summary>
         internal bool SyncStoragePriority()
         {
-            EnsureSettings();
-            StoragePriority target = SDS_VanillaState.CurrentStoragePriority;
-            if (settings.Priority == target)
-            {
-                return false;
-            }
-            settings.Priority = target;
-            return true;
-        }
-
-        private void EnsureSettings()
-        {
-            if (settings == null)
-            {
-                settings = new StorageSettings(this);
-            }
-        }
-
-        /// <summary>把全局唯一一套存入筛选同步进本建筑的存储设置副本（存档安全）。</summary>
-        private void SyncGlobalFilter()
-        {
-            SDS_GameComponent_Grid grid = SDS_GameComponent_Grid.Instance;
-            SDS_VanillaState state = grid != null ? grid.State : null;
-            if (state == null || settings == null || syncedFilterVersion == state.FilterVersion)
-            {
-                return;
-            }
-            syncedFilterVersion = state.FilterVersion;
-            settings.filter.CopyAllowancesFrom(state.DepositFilter);
+            return SDS_EndpointStorageSettings.SyncPriority(ref settings, this);
         }
 
         // ---------- IThingHolder：存入缓冲 ----------
@@ -413,6 +407,12 @@ namespace SuperDimensionalStorage
             get { return handle ?? (handle = SDS_EndpointHandle.ForBuilding(this)); }
         }
 
+        /// <summary>供端点候选枚举复用同一句柄（P5）；句柄无状态，只读视图。</summary>
+        internal SDS_EndpointHandle EndpointHandle
+        {
+            get { return Handle; }
+        }
+
         public bool Operational
         {
             get
@@ -422,9 +422,9 @@ namespace SuperDimensionalStorage
                 {
                     return false;
                 }
-                SDS_GameComponent_Grid grid = SDS_GameComponent_Grid.Instance;
-                SDS_VanillaState state = grid != null ? grid.State : null;
-                return state != null && state.HasOperationalCore(Map);
+                // L 的「本图有可用核心」与芯片 A 共用结构事实表（唯一判据），
+                // 电力 / 损坏变化由核心自身的 10 tick 轮询推进事实。
+                return SDS_Rules.MapHasOperationalCore(Map);
             }
         }
 
@@ -459,8 +459,8 @@ namespace SuperDimensionalStorage
 
         public StorageSettings GetStoreSettings()
         {
-            EnsureSettings();
-            SyncGlobalFilter();
+            SDS_EndpointStorageSettings.Ensure(ref settings, this);
+            SDS_EndpointStorageSettings.SyncGlobalFilter(ref settings, ref syncedFilterVersion);
             return settings;
         }
 
@@ -475,34 +475,7 @@ namespace SuperDimensionalStorage
 
         internal bool SyncStoragePriority()
         {
-            EnsureSettings();
-            StoragePriority target = SDS_VanillaState.CurrentStoragePriority;
-            if (settings.Priority == target)
-            {
-                return false;
-            }
-            settings.Priority = target;
-            return true;
-        }
-
-        private void EnsureSettings()
-        {
-            if (settings == null)
-            {
-                settings = new StorageSettings(this);
-            }
-        }
-
-        private void SyncGlobalFilter()
-        {
-            SDS_GameComponent_Grid grid = SDS_GameComponent_Grid.Instance;
-            SDS_VanillaState state = grid != null ? grid.State : null;
-            if (state == null || settings == null || syncedFilterVersion == state.FilterVersion)
-            {
-                return;
-            }
-            syncedFilterVersion = state.FilterVersion;
-            settings.filter.CopyAllowancesFrom(state.DepositFilter);
+            return SDS_EndpointStorageSettings.SyncPriority(ref settings, this);
         }
 
         // ---------- IThingHolder：存入缓冲 ----------
@@ -1060,6 +1033,13 @@ namespace SuperDimensionalStorage
             {
                 return baseCell;
             }
+            // 优先退到本图其它端点的访问格：金库格 = 访问格是 W52 流出的物理前提，
+            // 也能让 W54 的「站到镜像旁即可取货」成立。
+            IntVec3 accessCell = FindNearestFreeAccessCell(map, baseCell);
+            if (accessCell.IsValid)
+            {
+                return accessCell;
+            }
             foreach (IntVec3 cell in GenRadial.RadialCellsAround(baseCell, 12f, true))
             {
                 if (IsFreeCell(map, cell))
@@ -1068,6 +1048,7 @@ namespace SuperDimensionalStorage
                 }
             }
             // 端点附近没有空格：全图找最近的无区域空格（只在失败路径执行）。
+            // 该兜底不保证落在访问格；W52 会在候选阶段把这种镜像排除，不会产生无效搬运 Job。
             IntVec3 best = IntVec3.Invalid;
             float bestDist = float.MaxValue;
             foreach (IntVec3 cell in map.AllCells)
@@ -1086,14 +1067,71 @@ namespace SuperDimensionalStorage
             return best;
         }
 
-        private static bool IsFreeCell(Map map, IntVec3 cell)
+        /// <summary>最近的「端点访问格」且可放金库的格子；没有可用端点 / 全被占用时返回 Invalid。</summary>
+        private static IntVec3 FindNearestFreeAccessCell(Map map, IntVec3 baseCell)
         {
-            // 金库自己是 SlotGroup：同一格不能同时属于两个组，否则 ResourceCounter 会数两遍。
-            return cell.IsValid && cell.InBounds(map) && !cell.Fogged(map)
-                && cell.Standable(map) && cell.GetFirstBuilding(map) == null
-                && cell.GetZone(map) == null
-                && (map.haulDestinationManager == null
-                    || map.haulDestinationManager.SlotGroupAt(cell) == null);
+            List<SDS_AccessPoint> points = SDS_AccessPointResolver.GetPoints(map);
+            if (points == null)
+            {
+                return IntVec3.Invalid;
+            }
+            IntVec3 best = IntVec3.Invalid;
+            float bestDist = float.MaxValue;
+            for (int i = 0; i < points.Count; i++)
+            {
+                SDS_AccessPoint point = points[i];
+                if (point == null || !IsFreeCell(map, point.cell))
+                {
+                    continue;
+                }
+                float dist = (float)(point.cell - baseCell).LengthHorizontalSquared;
+                if (dist >= bestDist)
+                {
+                    continue;
+                }
+                best = point.cell;
+                bestDist = dist;
+            }
+            return best;
+        }
+
+        internal static bool IsFreeCell(Map map, IntVec3 cell)
+        {
+            if (!cell.IsValid || !cell.InBounds(map) || cell.Fogged(map)
+                || cell.GetZone(map) != null)
+            {
+                return false;
+            }
+            // 金库自己占着的格不算「被占用」：否则 PreferredMirrorCell 会把自己的落点判成
+            // 不可用，转去选下一个锚点，导致锚点来回翻转、每次同步都搬金库（W37）。
+            // 原版 Standable 会扫描格内所有 Thing 的 passability，而镜像（chunk = PassThroughOnly 等）
+            // 就 spawn 在金库格上，自格会被永远判成不可站立；自格只保留地形可走判定。
+            // 非自格仍走原版 Standable，外来物品 / 建筑照旧拦截。
+            Building_SDS_Vault self = GetOn(map);
+            bool selfCell = self != null && cell == self.Position;
+            if (selfCell)
+            {
+                if (!cell.Walkable(map))
+                {
+                    return false;
+                }
+            }
+            else if (!cell.Standable(map))
+            {
+                return false;
+            }
+            Building first = cell.GetFirstBuilding(map);
+            if (first != null && !ReferenceEquals(first, self))
+            {
+                return false;
+            }
+            if (map.haulDestinationManager == null)
+            {
+                return true;
+            }
+            // 同一格不能同时属于两个 SlotGroup，否则 ResourceCounter 会数两遍；自己的组除外。
+            SlotGroup group = map.haulDestinationManager.SlotGroupAt(cell);
+            return group == null || (self != null && ReferenceEquals(group, self.GetSlotGroup()));
         }
 
         private void EnsureStorageSettings()
@@ -1294,6 +1332,45 @@ namespace SuperDimensionalStorage
             {
                 SDS_Diag.ErrorOnce("端点：阵营变化事件处理失败（已忽略）", e);
             }
+        }
+    }
+
+    /// <summary>
+    /// 端点 StorageSettings 同步的唯一实现（核心 / 锚点共用）。
+    /// 只镜像原版存储设置，不产生库存 / 事务规则；优先级写入时机仍由调用方决定。
+    /// </summary>
+    internal static class SDS_EndpointStorageSettings
+    {
+        internal static void Ensure(ref StorageSettings settings, IStoreSettingsParent owner)
+        {
+            if (settings == null)
+            {
+                settings = new StorageSettings(owner);
+            }
+        }
+
+        internal static bool SyncPriority(ref StorageSettings settings, IStoreSettingsParent owner)
+        {
+            Ensure(ref settings, owner);
+            StoragePriority target = SDS_VanillaState.CurrentStoragePriority;
+            if (settings.Priority == target)
+            {
+                return false;
+            }
+            settings.Priority = target;
+            return true;
+        }
+
+        internal static void SyncGlobalFilter(ref StorageSettings settings, ref int syncedFilterVersion)
+        {
+            SDS_GameComponent_Grid grid = SDS_GameComponent_Grid.Instance;
+            SDS_VanillaState state = grid != null ? grid.State : null;
+            if (state == null || settings == null || syncedFilterVersion == state.FilterVersion)
+            {
+                return;
+            }
+            syncedFilterVersion = state.FilterVersion;
+            settings.filter.CopyAllowancesFrom(state.DepositFilter);
         }
     }
 }

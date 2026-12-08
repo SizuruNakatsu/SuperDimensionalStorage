@@ -13,14 +13,27 @@ namespace SuperDimensionalStorage
     /// </summary>
     internal static class SDS_BillIngredientQuery
     {
+        // P16：配料缺料查询每帧调用，临时集合按进程复用；返回值为复用实例，调用方不得持有。
+        private static readonly HashSet<ThingDef> satisfiedScratch = new HashSet<ThingDef>();
+        private static bool[] satisfiedSlotsScratch = new bool[0];
+
+        /// <summary>E1：新档 / 退出时释放复用集合。</summary>
+        internal static void ResetScratch()
+        {
+            satisfiedScratch.Clear();
+            satisfiedSlotsScratch = new bool[0];
+        }
+
         /// <summary>
         /// 遍历一次超维空间库存（虚拟 + 保真），按槽位记录是否已有实物满足原版谓词，
         /// 再把「已满足的槽位」映射回原版返回的代表 def。
+        /// 返回值为复用 HashSet：调用方只能立即消费，不得跨调用持有。
         /// </summary>
         internal static HashSet<ThingDef> CollectSatisfied(RecipeDef recipe, List<ThingDef> missing,
             Pawn billDoer, Map map)
         {
-            HashSet<ThingDef> satisfied = new HashSet<ThingDef>();
+            satisfiedScratch.Clear();
+            HashSet<ThingDef> satisfied = satisfiedScratch;
             if (recipe == null || missing == null || missing.Count == 0 || !SDS_Rules.Available)
             {
                 return satisfied;
@@ -35,10 +48,20 @@ namespace SuperDimensionalStorage
             {
                 return satisfied;
             }
-            bool[] satisfiedSlots = new bool[slots.Count];
+            if (satisfiedSlotsScratch.Length < slots.Count)
+            {
+                satisfiedSlotsScratch = new bool[slots.Count];
+            }
+            bool[] satisfiedSlots = satisfiedSlotsScratch;
+            System.Array.Clear(satisfiedSlots, 0, slots.Count);
             int remaining = slots.Count;
 
-            List<SDS_StockEntry> snapshot = ledger.Snapshot(0);
+            IReadOnlyList<SDS_StockEntry> snapshot;
+            List<Thing> preserved;
+            if (!SDS_ReadOnlyUI.TryGetCachedRead(out snapshot, out preserved))
+            {
+                return satisfied;
+            }
             for (int i = 0; i < snapshot.Count && remaining > 0; i++)
             {
                 SDS_StockEntry entry = snapshot[i];
@@ -62,8 +85,6 @@ namespace SuperDimensionalStorage
 
             if (remaining > 0)
             {
-                List<Thing> preserved = new List<Thing>();
-                ledger.AppendPreservedThings(preserved);
                 for (int i = 0; i < preserved.Count && remaining > 0; i++)
                 {
                     Thing thing = preserved[i];

@@ -54,16 +54,17 @@ Since P3, the debit → physical conversion → restock order and the plan-field
 ## 8. Supply (migrated to SDS.Rules)
 Since P2, supply def selection, `required` / `fromOwn` / `shortfall`, reservation and own-pool debits, and the injection semantics of the medical gate's `extraAllows` have moved with `SDS_BillSupplyPlanner` into `SDS.Rules/Rules.en.md`. Core no longer defines supply rules and keeps only the ledger capability.
 
-## 9. Static Cleanup (0 Core items + 4 Rules items)
+## 9. Static Cleanup (0 Core items + 5 Rules items)
 
-`SDS_Core.RegisterAll()` registers only Core's self-check provider, not static cleanup items. The 4 cleanup items of the adjudication / flow layers are registered by `SDS_Rules.RegisterAll()`:
+`SDS_Core.RegisterAll()` registers only Core's self-check provider, not static cleanup items. The 5 cleanup items of the adjudication / flow layers are registered by `SDS_Rules.RegisterAll()`:
 
 | # | Cleanup item | Cleanup content |
 |---|---|---|
 | 1 | `SDS_EndpointContractCache.Reset` | The endpoint contract version clock |
 | 2 | `SDS_ProducedThingMarker.Reset` | Just-materialized source markers |
 | 3 | `SDS_ImplantUtilityImpl.ResetChipCache` | The chip level cache |
-| 4 | `SDS_StructureRegistry.Clear` | The current save's structure facts (core / anchor / capacity device) |
+| 4 | `SDS_EndpointResolver.ResetScratch` | The endpoint resolution candidate / allowed / used scratch lists (P15) |
+| 5 | `SDS_StructureRegistry.Clear` | The current save's structure facts (core / anchor / capacity device) |
 
 The reclaim ledger went to Vanilla with C1, and its `Reset` is registered by `SDS_Vanilla.RegisterAll`.
 
@@ -102,7 +103,7 @@ The only rule whose authority is this section is W34 (the migration mechanism); 
 |---|---|---|---|
 | W26 | `SDS.Vanilla/Rules.en.md` §10 | `SDS_Ledger.ExposeData` | Field fill-in + `TryResolve` + keep unresolved |
 | W34 | This document §11 | `SDS_Ledger.ConvertPreservedGearToVirtual(Func<Thing,bool>)` (migration mechanism) + `SDS_StockRules.CanMigratePreservedGearToVirtual` (Rules criteria) | Migration-only booking, bypassing the capacity / filter / availability gates |
-| E1 | DiagnosticsCoverage.en.md §2·M | `SDS_Core.RegisterAll` 0 cleanup items + `SDS_Rules.RegisterAll` 4 cleanup items | See Rules.en.md §9 |
+| E1 | DiagnosticsCoverage.en.md §2·M | `SDS_Core.RegisterAll` 0 cleanup items + `SDS_Rules.RegisterAll` 5 cleanup items | See Rules.en.md §9 |
 | E2 | DiagnosticsCoverage.en.md §2·M | Calls `SDS_Diag.Assert*` (implementation lives in Diag) | `AvailableWithinTotal` / `TransactionStage` / `TransactionTerminal` |
 
 ## 12. Supplementary Semantics (still in force, no standalone rule IDs)

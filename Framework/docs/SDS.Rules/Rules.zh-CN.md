@@ -71,9 +71,16 @@
 ③ 物理失败且未产出实物 → `ledger.TryDepositVirtual(key, units, vitals)` 回补；成功 → `ConsumeReservation(id, key, units)`。
 失败收尾的对账分支：物理层报失败但已产出实物、或产出件数与扣账件数不一致时，先把账面差额对齐到实际件数（`AlignMirrorDebit`），再把实物登记进 `materialized` 交 `Rollback` 整件回充——账实必须回到调用前状态，不留「一账一物」。
 
-附加约束：`key` 与 `physical` 都由事务计划传入，禁止从 mirror 反推、禁止 Rules 现读 `SDS_Host.MirrorPhysical`；物理层不碰账本、不得回调执行器或 `SDS_TakeService`。
+附加约束：`key` 与 `physical` 都由事务计划传入；镜像的 `key` 必须来自 `SDS_Rules.TryGetStockKey`（镜像表，W65），禁止从 mirror 的 def / stuff / quality / 当前设置反推；禁止 Rules 现读 `SDS_Host.MirrorPhysical`；物理层不碰账本、不得回调执行器或 `SDS_TakeService`。
 
 检查方式：代码审阅 `ExecuteMirror`；`SDS.Rules.Tests/Core/ReviewRegressionTests.Mirror_PhysicalCountMismatch_RollsBackLedger` 覆盖物理件数不一致时的账面回充，完整镜像 A/B 仍由 Vanilla 覆盖。来源：《ModuleInterfaces.zh-CN.md》§3.4；《ModuleResponsibilities.zh-CN.md》五。
+
+### 1.10 W65 镜像键的唯一来源
+
+- 规范句：镜像的品类键只由创建时登记的「镜像 → 键」反向索引提供；`SDS_Rules.TryGetStockKey` 对镜像必须先查该索引，不得按当前 `RequiresPreservedStorage` 从实例字段反推通道；`TryTakeMirror` / W19 外部销毁 / W58 数量补齐 / W60 Job 目标保存与重映射共用这一入口；非镜像路径不变。
+- 实现：`SDS_MirrorService.mirrorKeys`（`RememberMirrorKey` / `ForgetMirrorKey`，随 `Reset` 清空）；`ISDS_MirrorQuery.TryGetKey` 只读暴露；`SDS_RulesImpl.TryGetStockKey` 先查后回退。
+- 理由：镜像是账本键的投影，通道（虚拟 / 保真）由账本键决定，不由当前设置决定。W33 关闭后同一镜像若按实例反推会变成保真键，导致 W19 fail-closed、W58 只取 1 件、W60 存档后任务被取消，而取货路径仍按虚拟键成功。
+- 检查方式：`CheckRuleIds.ps1` 锚点存在；`TryGetStockKey` 的镜像分支只允许调用 `ISDS_MirrorQuery.TryGetKey`。
 
 ## 二、判定层规则（P4）
 

@@ -100,6 +100,32 @@ namespace SuperDimensionalStorage
             return entry.points;
         }
 
+        /// <summary>
+        /// 该格是否为本图某个可用端点的访问格。金库落点与 W52 流出的物理不变量：
+        /// 镜像所在格必须是访问格，否则站在镜像旁的小人仍可能不满足 W54 的端口距离。
+        /// </summary>
+        internal static bool IsAccessCell(Map map, IntVec3 cell)
+        {
+            if (map == null || !cell.IsValid)
+            {
+                return false;
+            }
+            List<SDS_AccessPoint> points = GetPoints(map);
+            if (points == null)
+            {
+                return false;
+            }
+            for (int i = 0; i < points.Count; i++)
+            {
+                SDS_AccessPoint point = points[i];
+                if (point != null && point.cell == cell)
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+
         private static void BuildPoints(Map map, List<SDS_AccessPoint> points)
         {
             points.Clear();

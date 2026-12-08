@@ -10,6 +10,83 @@ namespace SuperDimensionalStorage
     /// </summary>
     internal sealed partial class SDS_EndpointProvider : ISDS_PortProvider
     {
+        // P5：Pawn 句柄按「pawn + isSelf」复用；建筑句柄直接复用建筑自身的懒加载句柄。
+        private const int PawnHandleCacheThreshold = 256;
+        private static readonly Dictionary<Pawn, SDS_EndpointHandle> pawnHandles =
+            new Dictionary<Pawn, SDS_EndpointHandle>();
+        private static readonly Dictionary<Pawn, SDS_EndpointHandle> selfHandles =
+            new Dictionary<Pawn, SDS_EndpointHandle>();
+
+        /// <summary>E1：新档 / 退出时清空句柄缓存（句柄持有 Pawn 引用）。</summary>
+        internal static void ResetHandleCaches()
+        {
+            pawnHandles.Clear();
+            selfHandles.Clear();
+        }
+
+        private static SDS_EndpointHandle CachedBuildingHandle(Thing thing, ISDS_StorageEndpoint endpoint)
+        {
+            if (thing is Building_SDS_Core core)
+            {
+                return core.EndpointHandle;
+            }
+            if (thing is Building_SDS_Port port)
+            {
+                return port.EndpointHandle;
+            }
+            return SDS_EndpointHandle.ForBuilding(endpoint);
+        }
+
+        private static SDS_EndpointHandle CachedPawnHandle(Pawn pawn, bool self)
+        {
+            if (pawn == null)
+            {
+                return null;
+            }
+            Dictionary<Pawn, SDS_EndpointHandle> cache = self ? selfHandles : pawnHandles;
+            if (cache.TryGetValue(pawn, out SDS_EndpointHandle cached) && cached != null)
+            {
+                return cached;
+            }
+            if (cache.Count >= PawnHandleCacheThreshold)
+            {
+                PrunePawnHandles(cache);
+            }
+            SDS_EndpointHandle handle = SDS_EndpointHandle.ForPawn(pawn, self);
+            if (handle != null)
+            {
+                cache[pawn] = handle;
+            }
+            return handle;
+        }
+
+        private static void PrunePawnHandles(Dictionary<Pawn, SDS_EndpointHandle> cache)
+        {
+            List<Pawn> stale = null;
+            foreach (KeyValuePair<Pawn, SDS_EndpointHandle> pair in cache)
+            {
+                Pawn pawn = pair.Key;
+                if (pawn == null || pawn.Destroyed || !pawn.Spawned)
+                {
+                    (stale ?? (stale = new List<Pawn>())).Add(pawn);
+                }
+            }
+            if (stale != null)
+            {
+                for (int i = 0; i < stale.Count; i++)
+                {
+                    if (stale[i] != null)
+                    {
+                        cache.Remove(stale[i]);
+                    }
+                }
+            }
+            if (cache.Count >= PawnHandleCacheThreshold)
+            {
+                cache.Clear();
+            }
+        }
+
         public void AppendCandidates(in SDS_EndpointQuery query, List<ISDS_Port> into)
         {
             if (into == null)
@@ -46,7 +123,7 @@ namespace SuperDimensionalStorage
                 {
                     continue;
                 }
-                SDS_EndpointHandle handle = SDS_EndpointHandle.ForBuilding(endpoint);
+                SDS_EndpointHandle handle = CachedBuildingHandle(thing, endpoint);
                 if (handle != null)
                 {
                     into.Add(handle);
@@ -69,7 +146,7 @@ namespace SuperDimensionalStorage
                     {
                         continue;
                     }
-                    into.Add(SDS_EndpointHandle.ForPawn(pawn, false));
+                    into.Add(CachedPawnHandle(pawn, false));
                 }
             }
 
@@ -94,13 +171,13 @@ namespace SuperDimensionalStorage
             ISDS_StorageEndpoint endpoint = thing as ISDS_StorageEndpoint;
             if (endpoint != null)
             {
-                port = SDS_EndpointHandle.ForBuilding(endpoint);
+                port = CachedBuildingHandle(thing, endpoint);
                 return port != null;
             }
             Pawn pawn = thing as Pawn;
             if (pawn != null && SDS_ImplantUtility.IsPortOperational(pawn))
             {
-                port = SDS_EndpointHandle.ForPawn(pawn, false);
+                port = CachedPawnHandle(pawn, false);
                 return true;
             }
             return false;
@@ -117,7 +194,7 @@ namespace SuperDimensionalStorage
             {
                 return false;
             }
-            port = SDS_EndpointHandle.ForPawn(pawn, true);
+            port = CachedPawnHandle(pawn, true);
             return true;
         }
 
@@ -128,12 +205,7 @@ namespace SuperDimensionalStorage
             {
                 return false;
             }
-            SDS_VanillaState state = State();
-            if (state == null)
-            {
-                return false;
-            }
-            return state.HasOperationalCore(map) || HasUsableBEndpointOn(map);
+            return SDS_Rules.MapHasOperationalCore(map) || HasUsableBEndpointOn(map);
         }
 
         private bool HasUsableBEndpointOn(Map map)

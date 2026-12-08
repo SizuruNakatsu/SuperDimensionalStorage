@@ -247,7 +247,6 @@ namespace SuperDimensionalStorage
             int mechTotal = 0;
             int mechOk = 0;
             int mapsWithCore = 0;
-            SDS_GameComponent_Grid grid = SDS_GameComponent_Grid.Instance;
 
             for (int m = 0; m < scanMaps.Count; m++)
             {
@@ -325,7 +324,7 @@ namespace SuperDimensionalStorage
                     }
                 }
 
-                if (grid != null && grid.State != null && grid.State.HasOperationalCore(map))
+                if (SDS_Rules.MapHasOperationalCore(map))
                 {
                     mapsWithCore++;
                 }

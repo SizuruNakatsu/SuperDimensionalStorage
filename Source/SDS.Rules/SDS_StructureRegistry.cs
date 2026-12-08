@@ -15,6 +15,12 @@ namespace SuperDimensionalStorage
         private readonly List<SDS_StructureFact> facts = new List<SDS_StructureFact>();
 
         /// <summary>
+        /// 「世界上是否存在可用核心」的维护式结论：只在事实变更入口重算，读侧 O(1)。
+        /// 变更入口固定为 Register / Unregister / Reconcile / Clear（Operational 只经这四处变化）。
+        /// </summary>
+        private bool availableCore;
+
+        /// <summary>
         /// 登记 / 更新一条结构事实。
         /// 入：fact —— 建筑引用 + 类型 + 可用性。
         /// 出：无；同一建筑先删旧条目再新增（幂等）。
@@ -26,8 +32,9 @@ namespace SuperDimensionalStorage
             {
                 return;
             }
-            Unregister(fact.Thing);
+            RemoveFactsFor(fact.Thing);
             facts.Add(fact);
+            RecomputeAvailableCore();
         }
 
         /// <summary>
@@ -42,6 +49,15 @@ namespace SuperDimensionalStorage
             {
                 return;
             }
+            RemoveFactsFor(thing);
+            RecomputeAvailableCore();
+        }
+
+        /// <summary>
+        /// 按引用移除事实，不重算维护式结论；由 Register / Unregister 各自只调用一次重算。
+        /// </summary>
+        private void RemoveFactsFor(Thing thing)
+        {
             for (int i = facts.Count - 1; i >= 0; i--)
             {
                 if (ReferenceEquals(facts[i].Thing, thing))
@@ -105,6 +121,9 @@ namespace SuperDimensionalStorage
                     changed = true;
                 }
             }
+            // 即使 changed = false，facts 内容也可能被 live 覆盖过（字段相同则无变化），
+            // 这里统一重算一次，保证维护式结论与表内容同源。
+            RecomputeAvailableCore();
             return changed;
         }
 
@@ -136,28 +155,33 @@ namespace SuperDimensionalStorage
         public void Clear()
         {
             facts.Clear();
+            availableCore = false;
+        }
+
+        /// <summary>按当前事实表重算「是否存在可用核心」；只在变更入口调用。</summary>
+        private void RecomputeAvailableCore()
+        {
+            availableCore = false;
+            for (int i = 0; i < facts.Count; i++)
+            {
+                SDS_StructureFact fact = facts[i];
+                if (fact.Kind == SDS_StructureKind.Core && fact.Operational)
+                {
+                    availableCore = true;
+                    return;
+                }
+            }
         }
 
         /// <summary>
         /// 世界上是否存在可用核心（超维空间总开关 G）。
         /// 入：无。
-        /// 出：是否有「玩家可用核心」；O(N) 扫描。
-        /// 区别：MapHasOperationalCore 只看单图；本属性跨图取或。
+        /// 出：是否有「玩家可用核心」；读维护式结论，O(1)。
+        /// 区别：MapHasOperationalCore 只看单图；本属性跨图取或，由变更入口重算。
         /// </summary>
         public bool Available
         {
-            get
-            {
-                for (int i = 0; i < facts.Count; i++)
-                {
-                    SDS_StructureFact fact = facts[i];
-                    if (fact.Kind == SDS_StructureKind.Core && fact.Operational)
-                    {
-                        return true;
-                    }
-                }
-                return false;
-            }
+            get { return availableCore; }
         }
 
         /// <summary>
@@ -168,7 +192,7 @@ namespace SuperDimensionalStorage
         /// </summary>
         public bool MapHasOperationalCore(Map map)
         {
-            if (map == null)
+            if (map == null || map.Disposed)
             {
                 return false;
             }

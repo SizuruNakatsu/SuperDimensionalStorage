@@ -13,55 +13,49 @@ namespace SuperDimensionalStorage
     //
     // 原版 `WorkGiver_DoBill` 找不到原料后的**虚拟通道**兜底：本图镜像 = 可重建品类的地图代表，
     // 交给原版自己的配料算法挑选，不碰原版区域枚举。
-    // 原版配料算法的反射探针（findInSet / findInSetNoMix）与参考格（RootCell）是两条通道兜底
-    // 共用的唯一实现，放在本文件（共享层 Jobs/）；保真侧（Preserve/SDS_PreservedBill.cs）只调用、
-    // 不复写。
+    // 原版配料算法的反射探针统一下沉 SDS.Rules（SDS_Rules.TryGetBillIngredientFinder /
+    // TryGetNoMixBillIngredientFinder，唯一解析点），本文件只保留 RootCell 与虚拟腿；
+    // 保真侧（Preserve/SDS_PreservedBill.cs）只调用共享探针，不复写。
     // 通道分部约束：Preserve/ 与 Mirrors/ 互不引用，共享目录是唯一合法桥
     // （CheckAssemblyBoundaries.ps1 §10；SDS.Vanilla/规则.md 通道分部节）。
     // ════════════════════════════════════════════════════════════════════════════════════════
 
     /// <summary>
-    /// 账单配料兜底的共享探针 + 虚拟通道腿：
-    /// 共享 = 原版配料算法反射探针（findInSet / findInSetNoMix）与参考格（RootCell），
-    /// 保真侧（SDS_PreservedBillDispatch）只调用本探针，不得另写一份；
+    /// 账单配料兜底的虚拟通道腿：
+    /// 共享 = 参考格（RootCell）；原版配料算法探针在 SDS.Rules，本类只做调用包装；
+    /// 保真侧（SDS_PreservedBillDispatch）只调用共享探针，不得另写一份；
     /// 虚拟 = 原版失败后把本图镜像作为候选交给原版算法挑选。
     /// </summary>
     internal static class SDS_VirtualBillFallback
     {
-        /// <summary>原版配料算法（private static）。延迟反射，签名不符时整块跳过；保真侧经 TryGetFinder 复用。</summary>
-        internal static MethodInfo findInSet;
+        /// <summary>原版配料算法（共享探针 SDS_Rules.TryGetBillIngredientFinder 的唯一解析点）。</summary>
+        internal static MethodInfo findInSet
+        {
+            get
+            {
+                SDS_Rules.TryGetBillIngredientFinder(out MethodInfo method);
+                return method;
+            }
+        }
 
-        /// <summary>原版固定配料算法（private static，TryFindBestFixedIngredients 用）。</summary>
-        private static MethodInfo findInSetNoMix;
+        /// <summary>原版固定配料算法（同一共享探针）。</summary>
+        private static MethodInfo findInSetNoMix
+        {
+            get
+            {
+                SDS_Rules.TryGetNoMixBillIngredientFinder(out MethodInfo method);
+                return method;
+            }
+        }
 
-        /// <summary>原版配料算法延迟反射（保真侧与虚拟侧共用的唯一探针）。</summary>
+        /// <summary>共享探针可用性：签名不符时整块跳过。</summary>
         internal static bool TryGetFinder()
         {
-            if (findInSet != null)
-            {
-                return true;
-            }
-            findInSet = AccessTools.Method(typeof(WorkGiver_DoBill), "TryFindBestBillIngredientsInSet",
-                new[]
-                {
-                    typeof(List<Thing>), typeof(Bill), typeof(List<ThingCount>),
-                    typeof(IntVec3), typeof(bool), typeof(List<IngredientCount>)
-                });
-            return findInSet != null;
+            return SDS_Rules.TryGetBillIngredientFinder(out MethodInfo _);
         }
 
         private static bool TryGetNoMixFinder()
         {
-            if (findInSetNoMix != null)
-            {
-                return true;
-            }
-            findInSetNoMix = AccessTools.Method(typeof(WorkGiver_DoBill), "TryFindBestIngredientsInSet_NoMixHelper",
-                new[]
-                {
-                    typeof(List<Thing>), typeof(List<IngredientCount>), typeof(List<ThingCount>),
-                    typeof(IntVec3), typeof(bool), typeof(List<IngredientCount>), typeof(Bill)
-                });
             return findInSetNoMix != null;
         }
 

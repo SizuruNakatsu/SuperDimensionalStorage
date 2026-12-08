@@ -65,7 +65,7 @@ namespace SuperDimensionalStorage
                 lines.Add("[Core] 账本未附加。");
                 return;
             }
-            List<SDS_StockEntry> snapshot = ledger.Snapshot(0);
+            IReadOnlyList<SDS_StockEntry> snapshot = ledger.SnapshotView;
             int bad = 0;
             int unresolved = 0;
             for (int i = 0; i < snapshot.Count; i++)
@@ -161,6 +161,37 @@ namespace SuperDimensionalStorage
         public static void Attach(SDS_Ledger value)
         {
             ledger = value;
+        }
+
+        /// <summary>P12：取出自上次同步以来的虚拟库存变更键；返回 true 表示必须全量同步。</summary>
+        /// <remarks>入：into = 目标列表（清空后写入）。出：是否必须全量同步。
+        /// 区别：只服务镜像同步；保真增删不进入本集合。</remarks>
+        public static bool DrainChangedStockKeys(List<SDS_StockKey> into)
+        {
+            SDS_Ledger current = ledger;
+            if (current == null)
+            {
+                if (into != null)
+                {
+                    into.Clear();
+                }
+                return true;
+            }
+            return current.DrainChangedStockKeys(into);
+        }
+
+        /// <summary>P12：按单键读取当前条目（数量 + 堆平均状态），不触发整表快照。</summary>
+        /// <remarks>入：key = 虚拟品类键；out entry = 条目。出：true = 有该键且数量 &gt; 0。
+        /// 区别：与 Snapshot 的区别是只读一个键，供增量镜像同步使用。</remarks>
+        public static bool TryGetStockEntry(SDS_StockKey key, out SDS_StockEntry entry)
+        {
+            SDS_Ledger current = ledger;
+            if (current == null)
+            {
+                entry = null;
+                return false;
+            }
+            return current.TryGetStockEntry(key, out entry);
         }
 
         /// <summary>已用品类数。入：无。出：账本已占品类数；无账本为 0。纯读。

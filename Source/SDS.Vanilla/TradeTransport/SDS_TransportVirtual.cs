@@ -560,7 +560,7 @@ namespace SuperDimensionalStorage
             {
                 CollectPresentIdentities(transferables, out presentVirtual);
             }
-            List<SDS_StockEntry> snapshot = ledger.Snapshot(0);
+            IReadOnlyList<SDS_StockEntry> snapshot = ledger.SnapshotView;
             for (int i = 0; i < snapshot.Count; i++)
             {
                 SDS_StockEntry entry = snapshot[i];

@@ -24,7 +24,7 @@
 |---|---|---|---|---|---|---|
 | `Patch_SDS_PawnProjectionExposure` | `Pawn.GetChildHolders` | 看见/搜索 | 投影 | SDS.Vanilla/接口 §4.2 | — | 带芯片小人的子树枚举挂上超维投影 |
 | `Patch_SDS_WealthItemsFilterProjection` | `WealthWatcher.WealthItemsFilter` | 标量读 | 投影 | SDS.Vanilla/接口 §4.4 | — | 让 `SDS_MapLevelHolder` / 投影按原 Pawn 口径过滤 |
-| `Patch_SDS_MirrorNotHaulable` | `ListerHaulables.ShouldBeHaulable` | 看见/搜索 | 投影 | SDS.Vanilla/规则 §十 | W52 / W55 | W52：设置关闭 / 最高优先级开启时镜像不进「可搬运」，流出开启时交原版按严格更高优先级判断；W55：最高优先级开启时，原版判定「已在最优储存」的可存实物经 `IsGridAlwaysBetter` 重新可搬 |
+| `Patch_SDS_MirrorNotHaulable` | `ListerHaulables.ShouldBeHaulable` | 看见/搜索 | 投影 | SDS.Vanilla/规则 §十 | W52 / W55 | W52：设置关闭 / 最高优先级开启 / 镜像格不是可用端点访问格时镜像不进「可搬运」，其余情况交原版按严格更高优先级判断；W55：最高优先级开启时，原版判定「已在最优储存」的可存实物经 `IsGridAlwaysBetter` 重新可搬 |
 | `Patch_SDS_MirrorNotMergeable` | `ListerMergeables.ShouldBeMergeable` | 看见/搜索 | 投影 | SDS.Vanilla/规则 §十一；SDS.Vanilla/规则 §十 | W20 | 镜像不进「可合并」列表 |
 | `Patch_SDS_MirrorAbsorb` | `Thing.TryAbsorbStack` | 消费 | 投影 | SDS.Vanilla/规则 §十一；SDS.Vanilla/规则 §十 | W20 | 镜像被吸收 → 先取货再合并；镜像吸收别人 → 拒绝（存入不走合并语义） |
 | `Patch_SDS_MirrorAbsorbWithComps` | `ThingWithComps.TryAbsorbStack` | 消费 | 投影 | SDS.Vanilla/规则 §十一；SDS.Vanilla/规则 §十 | W20 | 同上（带 comp 子类） |
@@ -39,7 +39,7 @@
 | `Patch_SDS_MirrorNoDeSpawn` | `Thing.DeSpawn` | 消费 | 投影 | SDS.Vanilla/规则 §十 | W18 | 未 Unmark 的镜像拒绝 DeSpawn |
 | `Patch_SDS_MirrorNoDeSpawnWithComps` | `ThingWithComps.DeSpawn` | 消费 | 投影 | SDS.Vanilla/规则 §十 | W18 | 同上（带 comp 子类） |
 | `Patch_SDS_MapDeinitAllowMirrorDespawn` | `MapDeiniter.Deinit` | 消费 | 投影 | SDS.Vanilla/规则 §十 | W18 | 地图卸载期间临时放行镜像 DeSpawn；并在 `Deinit` 前调用 `EvacuateForStructureChange` 撤离本图投影 |
-| `Patch_SDS_MirrorDestroyConsume` | `Thing.Destroy` | 消费 | 投影 | SDS.Vanilla/规则 §十 | W19 | 外部销毁镜像：按当前 `stackCount` 扣整堆后放行；`Destroy` 未生效 / 异常回滚（含平均 HP / 腐烂）；内部清理先 `Unmark`，不走本判定 |
+| `Patch_SDS_MirrorDestroyConsume` | `Thing.Destroy` | 消费 | 投影 | SDS.Vanilla/规则 §十 | W19 | 外部销毁镜像：进入单一收口事务，按当前 `stackCount` 扣整堆后收口 Job / `Unmark` / 放行；事务内同一镜像再次 `Destroy` 拦截，其它镜像只结算账本不结束 Job；`Destroy` 未生效 / 异常回滚（含平均 HP / 腐烂）；内部清理先 `Unmark`，不走本判定 |
 | `Patch_SDS_MirrorDestroyConsumeWithComps` | `ThingWithComps.Destroy` | 消费 | 投影 | SDS.Vanilla/规则 §十 | W19 | 同上（带 comp 子类）；与 `Thing.Destroy` 嵌套时只扣一次 |
 | `Patch_SDS_MirrorReserveNonExclusiveCanReserve` | `ReservationManager.CanReserve` | 消费 | 投影 | SDS.Vanilla/规则 §十 | W61 | 镜像目标的预留冲突一律忽略；**G 关闭时返回 false**（候选阶段过滤，防 Job 死循环）；非镜像不变 |
 | `Patch_SDS_MirrorReserveNonExclusiveCanReserveStack` | `ReservationManager.CanReserveStack` | 消费 | 投影 | SDS.Vanilla/规则 §十 | W61 | 镜像目标可预留量 = 镜像当前堆量；**G 关闭时返回 0** |

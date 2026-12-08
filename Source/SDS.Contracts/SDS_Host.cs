@@ -48,11 +48,15 @@ namespace SuperDimensionalStorage
         bool TryGiveToPawn(Thing thing, Pawn pawn, bool preferCarry);
     }
 
-    /// <summary>只读镜像表（Vanilla 实现）。</summary>
+    /// <summary>
+    /// 只读镜像表（Vanilla 实现）。镜像的品类键只由创建时登记的反向索引提供，
+    /// 不得按当前设置从实例字段反推通道（W65）。
+    /// </summary>
     public interface ISDS_MirrorQuery
     {
         IReadOnlyList<Thing> VisibleThingsOfDef(Map map, ThingDef def);
         bool IsMirror(Thing thing);
+        bool TryGetKey(Thing thing, out SDS_StockKey key);
         int Version { get; }
     }
 

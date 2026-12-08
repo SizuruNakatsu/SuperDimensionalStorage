@@ -47,6 +47,8 @@ The following members have been provided by `SDS_Rules` since P3 / P4 and delete
 | `ReturnThing(..., SDS_ReturnFallback, IntVec3 cell)` | Return placement: `cell` applies only to the Ground fallback; invalid / out-of-bounds falls back to beneath the pawn / map center | Api return bridge |
 | `TryWithdrawPreservedExactAdopted(int, List<ThingCount>, out, mode)` | Exact preserved withdrawal after taking over a Job's reservation; on failure it does not release the reservation | Vanilla loading Job |
 | `AuditReservations(Func<int,bool> ownerAlive)` | Reservation audit: Core does not know Jobs / Lords; the liveness delegate is passed in by Vanilla | Vanilla save shell |
+| `DrainChangedStockKeys(List<SDS_StockKey>)` | P12 incremental mirror sync: drains the virtual change keys since the last sync; a true return means a load / too many changes forces a full sync | Vanilla mirror sync |
+| `TryGetStockEntry(SDS_StockKey, out SDS_StockEntry)` | P12: reads the count + stack average state by a single key without triggering a whole-table snapshot | Vanilla incremental mirror sync |
 
 `HasLiveContent` once served as a `SDS_Rules` public facade; after the 2026-11-16 review it was pulled back in as an internal primitive of `SDS_StockData`, shared by Core and Rules as friends, and no longer appears on the public surface.
 
@@ -184,7 +186,7 @@ The semantics of channel splitting, availability, external destruction, rollback
 | `ISDS_DepositFilter` | Global deposit filter, filter version | `SDS_VanillaServices` |
 | `ISDS_PrioritySource` | Storage priority, whether to ignore priority, version | `SDS_VanillaServices` |
 | `ISDS_DeliverySink` | Placing, giving to inventory, giving to container | `SDS_VanillaServices` |
-| `ISDS_MirrorQuery` | Mirror visibility, version, `IsMirror` (Core does not call it directly today) | `SDS_MirrorService` |
+| `ISDS_MirrorQuery` | Mirror visibility, version, `IsMirror`, `TryGetKey` (Rules's `TryGetStockKey` consults this key first for mirrors, W65) | `SDS_MirrorService` |
 | `ISDS_MirrorPhysical` | Mirror physical conversion (partial / whole stack) | `SDS_MirrorPhysicalOps` |
 | `ISDS_MedicalCarePolicy` | Whether a medical care level allows a given drug | `SDS_MedicalCareAdapter` |
 | `ISDS_ReclaimWorld` | Current tick, Job / Lord existence, leaving the group | `SDS_ReclaimWorldAdapter` |

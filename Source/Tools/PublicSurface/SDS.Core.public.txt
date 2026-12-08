@@ -12,6 +12,7 @@ ISDS_LedgerRead :: bool IsPreservedThingId(int thingID);
 ISDS_LedgerRead :: int FilterVersion
 ISDS_LedgerRead :: int ReservationVersion
 ISDS_LedgerRead :: int StockVersion
+ISDS_LedgerRead :: IReadOnlyList<SDS_StockEntry> SnapshotView
 ISDS_LedgerRead :: List<SDS_StockEntry> PreservedSnapshot();
 ISDS_LedgerRead :: List<SDS_StockEntry> Snapshot(int max);
 ISDS_LedgerRead :: List<SDS_StockEntry> UnresolvedSnapshot();
@@ -22,7 +23,9 @@ ISDS_LedgerRead :: void AppendPreservedThings(List<Thing> into);
 ISDS_LedgerRead :: void CopyKeys(List<SDS_StockKey> into);
 ISDS_LedgerRead :: void CopyKeysForDef(ThingDef def, List<SDS_StockKey> into);
 ISDS_LedgerRead :: void CopyPreservedKeysForDef(ThingDef def, List<SDS_StockKey> into);
+SDS_Core :: public static bool DrainChangedStockKeys(List<SDS_StockKey> into)
 SDS_Core :: public static bool SetForbidden(SDS_StockKey key, bool forbidden)
+SDS_Core :: public static bool TryGetStockEntry(SDS_StockKey key, out SDS_StockEntry entry)
 SDS_Core :: public static int ClearUnresolved()
 SDS_Core :: public static ISDS_LedgerHost CreateLedger()
 SDS_Core :: public static ISDS_LedgerRead Ledger

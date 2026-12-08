@@ -98,9 +98,16 @@ namespace SuperDimensionalStorage
         private bool categoryDirty = true;
 
         private List<SDS_StockEntry> stockEntries = new List<SDS_StockEntry>();
+        // P14：共享只读快照视图（按 StockVersion 缓存）。条目与 key 都是账本内部实例，
+        // 只在版本推进时整表重建；旧视图不复用、不原地修改，持有者读到的内容保持稳定。
+        private List<SDS_StockEntry> snapshotView;
+        private int snapshotViewVersion = int.MinValue;
         private List<SDS_StockKey> forbiddenScratch = new List<SDS_StockKey>();
         private List<SDS_Reservation> reservations = new List<SDS_Reservation>();
         private List<Thing> preservedScratch = new List<Thing>();
+        // P14 复核：品类重建复用同一去重判据，避免每次新建 seen 集合。
+        private readonly HashSet<Thing> preservedSeenRefsScratch = new HashSet<Thing>();
+        private readonly HashSet<int> preservedSeenIdsScratch = new HashSet<int>();
 
         // 存档版本锚点：当前没有迁移消费方，保留给后续升版判断「旧档 → 新版」；
         // 缺节点时按 1 读取（见 ExposeData），不得跟随 CurrentDataVersion 漂移。
@@ -109,6 +116,12 @@ namespace SuperDimensionalStorage
         private int reservationVersion;
         private int filterVersion;
         private int tickCounter;
+
+        // P12：虚拟库存增量变更键。镜像同步只消费这里，不再每次全表扫描。
+        // stockDirtyAll = true 时表示「必须全量重建」（读档 / 变更过多）。
+        private const int ChangedStockKeyLimit = 4096;
+        private readonly HashSet<SDS_StockKey> changedStockKeys = new HashSet<SDS_StockKey>();
+        private bool stockDirtyAll = true;
 
         /// <summary>读档时未能放回账本的真身（transient，不入档）；巡检重试直至成功或失效。</summary>
         private readonly List<Thing> pendingPreservedRestore = new List<Thing>();
@@ -220,7 +233,84 @@ namespace SuperDimensionalStorage
                 return false;
             }
             stockVersion++;
+            MarkStockKeyChanged(key);
             return true;
+        }
+
+        /// <summary>
+        /// P12：标记某个虚拟品类键自上次同步以来发生变化（数量 / 禁用 / 保真转虚拟）。
+        /// 入：key = 品类键；出：无。超过阈值时退化为「全量重建」。
+        /// 区别：只记虚拟键；保真增删不投影镜像，不需要进入本集合。
+        /// </summary>
+        internal void MarkStockKeyChanged(SDS_StockKey key)
+        {
+            if (key == null || key.preserved || stockDirtyAll)
+            {
+                return;
+            }
+            changedStockKeys.Add(key);
+            if (changedStockKeys.Count > ChangedStockKeyLimit)
+            {
+                stockDirtyAll = true;
+                changedStockKeys.Clear();
+            }
+        }
+
+        /// <summary>
+        /// 取出自上次调用以来的虚拟变更键；返回 true 表示必须全量同步（读档 / 变更过多）。
+        /// 入：into = 目标列表（清空后写入）。出：是否必须全量同步。
+        /// </summary>
+        internal bool DrainChangedStockKeys(List<SDS_StockKey> into)
+        {
+            if (into == null)
+            {
+                return true;
+            }
+            into.Clear();
+            bool all = stockDirtyAll;
+            if (!all)
+            {
+                foreach (SDS_StockKey key in changedStockKeys)
+                {
+                    into.Add(key);
+                }
+            }
+            changedStockKeys.Clear();
+            stockDirtyAll = false;
+            return all;
+        }
+
+        /// <summary>P12：按单键读取当前条目（数量 + 堆平均状态），不触发整表快照。</summary>
+        internal bool TryGetStockEntry(SDS_StockKey key, out SDS_StockEntry entry)
+        {
+            entry = null;
+            if (key == null || key.preserved)
+            {
+                return false;
+            }
+            long count = GetCount(key);
+            if (count <= 0L)
+            {
+                return false;
+            }
+            entry = BuildEntry(key, count);
+            return true;
+        }
+
+        /// <summary>
+        /// 虚拟条目的唯一构造口径（数量 + 堆平均状态）。
+        /// 入：key = 已解析虚拟键；count = &gt; 0 的件数。
+        /// 出：新条目。区别：整表快照与单键读取共用，不得各写一份字段拷贝。
+        /// </summary>
+        private SDS_StockEntry BuildEntry(SDS_StockKey key, long count)
+        {
+            SDS_StockEntry entry = new SDS_StockEntry(key, count);
+            if (stockVitals.TryGetValue(key, out SDS_StockVitals vitals) && vitals != null)
+            {
+                entry.avgHitPoints = vitals.hitPoints;
+                entry.avgRotProgress = vitals.rotProgress;
+            }
+            return entry;
         }
 
         /// <summary>
@@ -465,6 +555,27 @@ namespace SuperDimensionalStorage
         /// 规则：跳过空 / 已销毁 / 无存活内容的真身；同一 thingID 只收第一个实例（数量口径唯一）。
         /// 区别：EnsureKeysByDef 只服务虚拟通道；本索引是保真读侧的唯一来源。
         /// </summary>
+        /// <summary>
+        /// 保真真身去重的唯一判据：同一引用只收一次；同一 thingID 只收第一个实例。
+        /// 入：thing = 存活真身；seenRefs / seenIds = 本次重建的已见集合（调用方负责清空）。
+        /// 出：true = 首次出现，可进入数量口径。
+        /// 区别：EnsurePreservedIndex 与 AppendLivePreservedCategories 共用本方法；
+        ///       自检的期望集合是独立 oracle，故意不复用。
+        /// </summary>
+        private static bool AcceptPreservedInstance(Thing thing, HashSet<Thing> seenRefs,
+            HashSet<int> seenIds)
+        {
+            if (!seenRefs.Add(thing))
+            {
+                return false;
+            }
+            if (thing.thingIDNumber > 0 && !seenIds.Add(thing.thingIDNumber))
+            {
+                return false;
+            }
+            return true;
+        }
+
         private void EnsurePreservedIndex()
         {
             if (!preservedIndexDirty)
@@ -483,12 +594,7 @@ namespace SuperDimensionalStorage
                 {
                     continue;
                 }
-                if (!preservedMembers.Add(thing))
-                {
-                    continue;
-                }
-                // 同一真身只允许一个所有者：同 thingID 的重复实例不进入数量口径。
-                if (thing.thingIDNumber > 0 && !preservedMemberIds.Add(thing.thingIDNumber))
+                if (!AcceptPreservedInstance(thing, preservedMembers, preservedMemberIds))
                 {
                     continue;
                 }
@@ -591,8 +697,8 @@ namespace SuperDimensionalStorage
         /// 把存活保真真身按「引用 + thingID」去重后并入容量品类集合。
         /// 入：into = 目标集合（null 忽略）。
         /// 出：无。
-        /// 区别：与 EnsurePreservedIndex 共用同一去重口径（同引用 / 同 thingID 只取第一个）；
-        ///       EnsureCategoryKeys 与自检的期望集合都只调用本方法，避免两处各写一份去重。
+        /// 区别：与 EnsurePreservedIndex 共用 AcceptPreservedInstance 的唯一去重判据；
+        ///       自检的期望集合是独立 oracle，故意不复用生产 helper。
         /// </summary>
         private void AppendLivePreservedCategories(HashSet<SDS_StockKey> into)
         {
@@ -600,8 +706,10 @@ namespace SuperDimensionalStorage
             {
                 return;
             }
-            HashSet<Thing> seenRefs = null;
-            HashSet<int> seenIds = null;
+            HashSet<Thing> seenRefs = preservedSeenRefsScratch;
+            HashSet<int> seenIds = preservedSeenIdsScratch;
+            seenRefs.Clear();
+            seenIds.Clear();
             for (int i = 0; i < preservedOwner.Count; i++)
             {
                 Thing thing = preservedOwner[i];
@@ -609,25 +717,9 @@ namespace SuperDimensionalStorage
                 {
                     continue;
                 }
-                // 同一真身只允许一个所有者：与 EnsurePreservedIndex 同序、同判据。
-                if (seenRefs == null)
-                {
-                    seenRefs = new HashSet<Thing>();
-                }
-                if (!seenRefs.Add(thing))
+                if (!AcceptPreservedInstance(thing, seenRefs, seenIds))
                 {
                     continue;
-                }
-                if (thing.thingIDNumber > 0)
-                {
-                    if (seenIds == null)
-                    {
-                        seenIds = new HashSet<int>();
-                    }
-                    if (!seenIds.Add(thing.thingIDNumber))
-                    {
-                        continue;
-                    }
                 }
                 SDS_StockKey key = SDS_StockData.FromPreservedThing(thing);
                 SDS_StockKey category = key != null ? SDS_StockData.CategoryKeyOf(key) : null;
@@ -643,9 +735,47 @@ namespace SuperDimensionalStorage
         /// 入：max —— 最多返回条数，0 表示不限。
         /// 出：按身份排序的条目；不含保真条目。
         /// 区别：PreservedSnapshot 只给保真件数；UnresolvedSnapshot 只给未解析条目。
-        ///       条目里的 key 是账本内部实例，调用方只读，修改会破坏字典哈希。
+        ///       条目里的 key 是账本内部实例，调用方只读，修改会破坏字典哈希；
+        ///       需要多消费者共享同一份只读结果时用 <see cref="SnapshotView"/>，不要反复调本方法。
         /// </summary>
         public List<SDS_StockEntry> Snapshot(int max)
+        {
+            List<SDS_StockEntry> result = BuildVirtualEntries();
+            if (max > 0 && result.Count > max)
+            {
+                result.RemoveRange(max, result.Count - max);
+            }
+            return result;
+        }
+
+        /// <summary>
+        /// 虚拟品类共享只读快照（P14）：按 StockVersion 缓存，同一版本多次调用返回同一实例。
+        /// 入：无。出：只读列表；版本推进后返回新实例，旧实例内容保持不变（不会被原地改写）。
+        /// 区别：Snapshot 每次新建条目并排序、返回可修改副本；本属性供只读热路径
+        ///       （资源条 / 镜像同步 / UI / 配料 / 交易 / 派生量）复用，**禁止增删元素或改条目字段**。
+        /// </summary>
+        public IReadOnlyList<SDS_StockEntry> SnapshotView
+        {
+            get
+            {
+                List<SDS_StockEntry> cached = snapshotView;
+                if (cached != null && snapshotViewVersion == stockVersion)
+                {
+                    return cached;
+                }
+                List<SDS_StockEntry> built = BuildVirtualEntries();
+                snapshotViewVersion = stockVersion;
+                snapshotView = built;
+                return built;
+            }
+        }
+
+        /// <summary>
+        /// 虚拟条目构建的唯一实现（Snapshot 与 SnapshotView 共用，避免两处各写一份排序口径）。
+        /// 入：无。出：新列表，按身份排序，含堆平均 HP / 腐烂进度。
+        /// 区别：调用方各自决定是返回副本还是缓存复用；条目本身每次新建。
+        /// </summary>
+        private List<SDS_StockEntry> BuildVirtualEntries()
         {
             List<SDS_StockEntry> result = new List<SDS_StockEntry>();
             foreach (KeyValuePair<SDS_StockKey, long> pair in stock)
@@ -654,19 +784,10 @@ namespace SuperDimensionalStorage
                 {
                     continue;
                 }
-                SDS_StockEntry entry = new SDS_StockEntry(pair.Key, pair.Value);
-                if (stockVitals.TryGetValue(pair.Key, out SDS_StockVitals vitals) && vitals != null)
-                {
-                    entry.avgHitPoints = vitals.hitPoints;
-                    entry.avgRotProgress = vitals.rotProgress;
-                }
+                SDS_StockEntry entry = BuildEntry(pair.Key, pair.Value);
                 result.Add(entry);
             }
             result.Sort((a, b) => SDS_StockKey.CompareIdentity(a.key, b.key));
-            if (max > 0 && result.Count > max)
-            {
-                result.RemoveRange(max, result.Count - max);
-            }
             return result;
         }
 
@@ -738,6 +859,7 @@ namespace SuperDimensionalStorage
                 stock.Remove(key);
                 stockVitals.Remove(key);
                 forbiddenKeys.Remove(key);
+                MarkStockKeyChanged(key);
             }
             if (remove.Count > 0)
             {
@@ -937,6 +1059,7 @@ namespace SuperDimensionalStorage
                     vitals.hitPoints, vitals.rotProgress);
             }
             stockVersion++;
+            MarkStockKeyChanged(key);
             return true;
         }
 
@@ -1159,6 +1282,7 @@ namespace SuperDimensionalStorage
                 stockVitals.Remove(key);
             }
             stockVersion++;
+            MarkStockKeyChanged(key);
         }
 
         // ---------- 保真通道写入 ----------
@@ -1911,6 +2035,9 @@ namespace SuperDimensionalStorage
             stock.Clear();
             stockVitals.Clear();
             pendingPreservedRestore.Clear();
+            // 读档替换了整个库存表：镜像必须全量重建，增量键集合无意义。
+            changedStockKeys.Clear();
+            stockDirtyAll = true;
             // 当前账本若被重复读档（同一实例再次 PostLoadInit），旧真身必须先摘出，
             // 否则新旧两批真身会同时计数、同时落档。
             ClearPreservedOwner();
@@ -2060,6 +2187,9 @@ namespace SuperDimensionalStorage
                     preservedOwner.Remove(thing);
                 }
             }
+            // 品类重建 scratch 可能仍持有旧真身引用；读档替换时一并解除。
+            preservedSeenRefsScratch.Clear();
+            preservedSeenIdsScratch.Clear();
             MarkPreservedIndexDirty();
         }
 

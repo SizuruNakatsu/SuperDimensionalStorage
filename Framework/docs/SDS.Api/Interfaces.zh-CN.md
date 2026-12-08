@@ -34,7 +34,7 @@
 
 | 槽 | 使用点 | 用途 |
 |---|---|---|
-| `MirrorQuery` | `VisibleThingsOfDef`、`CaptureReadVersions`、`IsMirror` | 可见实物 / 镜像版本 / 镜像身份 |
+| `MirrorQuery` | `VisibleThingsOfDef`、`CaptureReadVersions`、`IsMirror`、`TryGetKey` | 可见实物 / 镜像版本 / 镜像身份与账本键（W65） |
 | `Ports` | `TryDepositAt`、`HasUsableBuildingEndpointWithin`、`IsDepositEndpoint`、`IsGridUsable` | 端口句柄、候选、本图可用性 |
 | `DepositJobs` | `TryTakeDepositCandidate`、`TryMakeDepositJob`、`TryMakeDepositJobFromInventory`、`IsManualDepositAvailable` | Job 型存入门面 |
 | `Display` | `IsDisplayThing`、`TryGetDisplayKey` | 展示物身份 |
@@ -55,6 +55,7 @@
 | `SDS_Core` | `ReturnThing`、`IsProducedMarked`、`MarkProduced` | 回充 / 来源标记 |
 | `ISDS_LedgerRead` | `IsForbidden`、`GetCount`、`GetPreservedCount`、`CopyKeys`、`AppendPreservedThings`、`IsPreserved` | 账本只读 |
 | `ISDS_LedgerRead` | `StockVersion`、`ReservationVersion`、`FilterVersion` | 读版本快照 |
+| `SDS_Rules` | `CaptureReadVersions`、`TryGetBillIngredientFinder` | 读侧版本快照单源 / 原版配料算法共享探针（适配器桥） |
 | `SDS_Availability` | `GetAvailableCount`、`GetFailure`、`ClampTakeToAvailable` | 统一可用量 / 失败口径与取用夹取（W56） |
 | `SDS_ImplantUtility` | `IsPortOperational` | Pawn 芯片端口可用性 |
 | `SDS_Diag` | `ErrorOnce` | 异常只记一次；Api 不调用 `Fail` |

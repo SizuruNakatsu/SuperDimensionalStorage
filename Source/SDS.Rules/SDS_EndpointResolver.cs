@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 
 namespace SuperDimensionalStorage
@@ -10,6 +11,19 @@ namespace SuperDimensionalStorage
     /// </summary>
     internal static class SDS_EndpointResolver
     {
+        // P15：Select 的临时列表按进程复用；主线程同步调用，Select 内部不会重入。
+        private static readonly List<ISDS_Port> candidateScratch = new List<ISDS_Port>();
+        private static readonly List<SDS_EndpointDecision> allowedScratch =
+            new List<SDS_EndpointDecision>();
+        private static bool[] usedScratch = new bool[0];
+
+        /// <summary>E1：新档 / 退出时释放临时列表持有的端点引用。</summary>
+        internal static void ResetScratch()
+        {
+            candidateScratch.Clear();
+            allowedScratch.Clear();
+            usedScratch = new bool[0];
+        }
         /// <summary>
         /// 端点决议（唯一入口）。
         /// 入：query —— 操作类型 / 地图 / 小人 / 参考点 / 键 / 危险度 / 是否要求可达 / 是否允许自身 / 是否要求有货。
@@ -27,7 +41,8 @@ namespace SuperDimensionalStorage
                 return best;
             }
 
-            List<ISDS_Port> candidates = new List<ISDS_Port>();
+            candidateScratch.Clear();
+            List<ISDS_Port> candidates = candidateScratch;
             ports.AppendCandidates(query, candidates);
             if (!query.requireReach || query.actor == null)
             {
@@ -49,7 +64,8 @@ namespace SuperDimensionalStorage
 
             // 可达性是原版寻路，不能对全部候选预判：先按静态门与排序选出候选，
             // 再只对「当前胜出者」判可达；不可达才标记 used 取下一位。
-            List<SDS_EndpointDecision> allowed = new List<SDS_EndpointDecision>(candidates.Count);
+            allowedScratch.Clear();
+            List<SDS_EndpointDecision> allowed = allowedScratch;
             for (int i = 0; i < candidates.Count; i++)
             {
                 ISDS_Port port = candidates[i];
@@ -63,7 +79,12 @@ namespace SuperDimensionalStorage
             {
                 return best;
             }
-            bool[] used = new bool[allowed.Count];
+            if (usedScratch.Length < allowed.Count)
+            {
+                usedScratch = new bool[allowed.Count];
+            }
+            bool[] used = usedScratch;
+            Array.Clear(used, 0, allowed.Count);
             while (true)
             {
                 int bestIndex = -1;

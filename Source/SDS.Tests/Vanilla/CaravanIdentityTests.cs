@@ -15,12 +15,12 @@ namespace SuperDimensionalStorage
     {
         private static bool TryScan(ISDS_LedgerHost ledger, TransferableOneWay row,
             out SDS_StockKey virtualKey, out SDS_StockKey preservedKey,
-            out List<Thing> preservedBucket, out bool ambiguous)
+            out List<Thing> preservedBucket, out bool ambiguous, bool allowFallback = false)
         {
             MethodInfo scan = typeof(SDS_CaravanVirtual).GetMethod(
                 "TryScanRowIdentities", BindingFlags.Static | BindingFlags.NonPublic);
             Assert.NotNull(scan);
-            object[] args = { ledger, row, null, null, null, false, false };
+            object[] args = { ledger, row, null, null, null, false, allowFallback };
             bool ok = (bool)scan.Invoke(null, args);
             virtualKey = (SDS_StockKey)args[2];
             preservedKey = (SDS_StockKey)args[3];
@@ -130,6 +130,36 @@ namespace SuperDimensionalStorage
             {
                 SDS_CaravanVirtual.Reset();
             }
+        }
+
+        [Fact]
+        public void VanillaMinifiedRowWithoutDisplay_IsNotAmbiguous()
+        {
+            CoreTestKit.EnsureGameStub();
+            RulesTestEnv env = RulesTestEnv.Create(capacity: 30);
+            env.AddStructure(SDS_StructureKind.Core);
+            SDS_CaravanVirtual.Reset();
+
+            // 保真类 def（IsLegacyUnrebuildableDef 按 def.thingClass 判定）；
+            // 先建实物再改 thingClass，避免测试宿主实例化 MinifiedThing。
+            ThingDef def = CoreTestKit.Def("VanillaMinified_" + Guid.NewGuid().ToString("N"));
+            Thing real = CoreTestKit.Make(def, 1);
+            def.thingClass = typeof(MinifiedThing);
+
+            TransferableOneWay row = new TransferableOneWay();
+            row.things.Add(real);
+            row.AdjustTo(1);
+
+            // 纯地图实物行 + 空保真账本：不是超维行，不得报歧义、不得改数量（W28）。
+            Assert.False(TryScan(env.Ledger, row, out SDS_StockKey virtualKey,
+                out SDS_StockKey preservedKey, out List<Thing> bucket, out bool ambiguous,
+                allowFallback: true));
+            Assert.False(ambiguous);
+            Assert.Null(virtualKey);
+            Assert.Null(preservedKey);
+            Assert.Null(bucket);
+            Assert.Single(row.things);
+            Assert.Equal(1, row.CountToTransfer);
         }
     }
 }

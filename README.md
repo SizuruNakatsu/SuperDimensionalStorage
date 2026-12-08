@@ -10,7 +10,7 @@
 > Lightweight digital-storage mod for RimWorld 1.7.
 > All Hyperdimensional Space Cores, Hyperdimensional Space Anchors, colonists carrying a Hyperdimensional Space Chip (and their mechanoids) **share one single ultra-large-capacity Hyperdimensional Space** — virtual stock is fully visible, readable, findable, takeable and storable for vanilla systems, with no manual materialization.
 
-- **Version**: v3.3 (2026-12) · full history: [Changelog (English)](Framework/docs/CHANGELOG.en.md) / [更新日志 (中文)](Framework/docs/CHANGELOG.zh-CN.md)
+- **Version**: v3.3.1 (2026-12) · full history: [Changelog (English)](Framework/docs/CHANGELOG.en.md) / [更新日志 (中文)](Framework/docs/CHANGELOG.zh-CN.md)
 - **Game**: RimWorld 1.7 (.NET 10 runtime)
 - **Dependency**: [Harmony](https://steamcommunity.com/sharedfiles/filedetails/?id=2009463077)
 - **Author**: 中津静流 (Sizuru) · Art: PSIONIC海豹
@@ -21,7 +21,7 @@
 
 The author's role: requirements definition, architecture design, acceptance criteria, in-game testing and bug root-cause analysis. Quality does not rely on trusting a person — it is backed by verifiable mechanisms:
 
-- **250 xUnit unit tests**: ledger conservation, save/load round-trips, transaction rollback, migration, identity dedup and other core invariants are pinned by tests;
+- **255 xUnit unit tests**: ledger conservation, save/load round-trips, transaction rollback, migration, identity dedup and other core invariants are pinned by tests;
 - **In-game self-check system**: startup reports patch install counts (A/B), 11 host-interface injection states and adapter application status; runtime reports cover ledger invariants and availability consistency;
 - **Independent per-patch degradation**: every Harmony patch and third-party adapter runs in its own try/catch — a failure degrades only that feature and logs it, never breaking vanilla behavior or the rest of the mod.
 
@@ -97,6 +97,7 @@ Design & governance docs live in [`Framework/docs/`](Framework/docs/), **in bili
 - [Patch Inventory (English)](Framework/docs/PatchInventory.en.md) / [补丁清单 (中文)](Framework/docs/PatchInventory.zh-CN.md)
 - [Diagnostics Coverage (English)](Framework/docs/DiagnosticsCoverage.en.md) / [诊断覆盖清单 (中文)](Framework/docs/DiagnosticsCoverage.zh-CN.md)
 - [Public API (English)](Framework/docs/PublicAPI.en.md) / [公共API (中文)](Framework/docs/PublicAPI.zh-CN.md)
+- [Performance Optimization Strategy (English)](Framework/docs/PerformanceOptimizationStrategy.en.md) / [性能优化策略 (中文)](Framework/docs/PerformanceOptimizationStrategy.zh-CN.md)
 - [Changelog (English)](Framework/docs/CHANGELOG.en.md) / [更新日志 (中文)](Framework/docs/CHANGELOG.zh-CN.md)
 - Per-module docs: [`Framework/docs/SDS.{Api,Bootstrap,Contracts,Core,Diag,Rules,ThirdModCompat,Vanilla}/`](Framework/docs/SDS.Vanilla/) — README / Interfaces / Rules / DesignDecisions in bilingual pairs
 
@@ -122,7 +123,7 @@ Repository root/
 ├── Languages/              # localization: Simplified Chinese / English (keys fully aligned)
 ├── Framework/
 │   └── docs/               # design & governance docs, bilingual pairs (see Documentation)
-│       ├── *.zh-CN.md      # Chinese (DesignPrinciples / RuleIndex / ModuleRules / … / CHANGELOG)
+│       ├── *.zh-CN.md      # Chinese (DesignPrinciples / RuleIndex / ModuleRules / … / PerformanceOptimizationStrategy / CHANGELOG)
 │       ├── *.en.md         # English (one-to-one with the Chinese files)
 │       └── SDS.{module}/   # 8 module dirs: README / Interfaces / Rules / DesignDecisions pairs
 │                           # (SDS.Vanilla additionally has SplitPlan / CompatibilityRetirement)
@@ -181,7 +182,7 @@ Detailed evidence via email is the only official fast-feedback channel. The `[�
 > RimWorld 1.7 轻量化数字化存储 MOD。
 > 所有超维空间核心、超维空间锚点、携带超维空间芯片的殖民者（及其机械体）**共享同一个超大容量超维空间**——虚拟物资对原版机制完全可见、可读、可取、可存，无需手动实物化。
 
-- **当前版本**：v3.3（2026-12），完整版本历史见 [更新日志 (中文)](Framework/docs/CHANGELOG.zh-CN.md) / [Changelog (English)](Framework/docs/CHANGELOG.en.md)
+- **当前版本**：v3.3.1（2026-12），完整版本历史见 [更新日志 (中文)](Framework/docs/CHANGELOG.zh-CN.md) / [Changelog (English)](Framework/docs/CHANGELOG.en.md)
 - **游戏版本**：RimWorld 1.7（.NET 10 运行时）
 - **前置依赖**：[Harmony](https://steamcommunity.com/sharedfiles/filedetails/?id=2009463077)
 - **作者**：中津静流（Sizuru）　美术：PSIONIC海豹
@@ -192,7 +193,7 @@ Detailed evidence via email is the only official fast-feedback channel. The `[�
 
 作者承担的角色是：需求定义、架构设计、验收标准制定、游戏内实测与 bug 根因定位。代码质量的保障不依赖对作者个人的信任，而依赖以下可验证的机制：
 
-- **250 个 xUnit 单元测试**：账本守恒、存读档往返、事务回滚、迁移、身份去重等核心不变量全部有测试固化；
+- **255 个 xUnit 单元测试**：账本守恒、存读档往返、事务回滚、迁移、身份去重等核心不变量全部有测试固化；
 - **游戏内自检系统**：启动时输出补丁安装数（A/B）、11 个宿主接口注入状态、适配器应用状态；运行期可生成账本不变量与可用量一致性报告；
 - **全补丁独立降级**：每个 Harmony 补丁、每个第三方适配器独立 try/catch，失败只降级对应功能并写入日志，不影响原版行为与本 MOD 其他功能。
 
@@ -268,6 +269,7 @@ Api（第三方五轴门面） ◄── ThirdModCompat（8 个适配器）     
 - [补丁清单 (中文)](Framework/docs/PatchInventory.zh-CN.md) / [Patch Inventory (English)](Framework/docs/PatchInventory.en.md)
 - [诊断覆盖清单 (中文)](Framework/docs/DiagnosticsCoverage.zh-CN.md) / [Diagnostics Coverage (English)](Framework/docs/DiagnosticsCoverage.en.md)
 - [公共API (中文)](Framework/docs/PublicAPI.zh-CN.md) / [Public API (English)](Framework/docs/PublicAPI.en.md)
+- [性能优化策略 (中文)](Framework/docs/PerformanceOptimizationStrategy.zh-CN.md) / [Performance Optimization Strategy (English)](Framework/docs/PerformanceOptimizationStrategy.en.md)
 - [更新日志 (中文)](Framework/docs/CHANGELOG.zh-CN.md) / [Changelog (English)](Framework/docs/CHANGELOG.en.md)
 - 模块级文档：[`Framework/docs/SDS.{Api,Bootstrap,Contracts,Core,Diag,Rules,ThirdModCompat,Vanilla}/`](Framework/docs/SDS.Vanilla/)，每个模块 README / Interfaces / Rules / DesignDecisions 双语成对
 
@@ -293,7 +295,7 @@ GitHub 仓库根/
 ├── Languages/              # 本地化：简体中文 / English（键完全对齐）
 ├── Framework/
 │   └── docs/               # 设计文档与规则治理（中英双语成对，见「文档 / Documentation」）
-│       ├── *.zh-CN.md      # 中文版（DesignPrinciples / RuleIndex / ModuleRules / … / CHANGELOG）
+│       ├── *.zh-CN.md      # 中文版（DesignPrinciples / RuleIndex / ModuleRules / … / PerformanceOptimizationStrategy / CHANGELOG）
 │       ├── *.en.md         # 英文版（与中文一一对应）
 │       └── SDS.{模块}/     # 8 个模块目录：README / Interfaces / Rules / DesignDecisions 成对
 │                           #（SDS.Vanilla 另有 SplitPlan / CompatibilityRetirement）

@@ -111,12 +111,22 @@ namespace SuperDimensionalStorage
         /// </summary>
         /// <remarks>入：thing = 实例；out key = 结果键。出：true = key 非空。
         /// 区别：与 SDS_StockRules.FromAnyThing 的区别是多一步「已在保真账本 ⇒ 强制保真口径」。</remarks>
+        // RULE:W65
         public static bool TryGetStockKey(Thing thing, out SDS_StockKey key)
         {
+            key = null;
             if (thing == null)
             {
-                key = null;
                 return false;
+            }
+            // W65：镜像的键由镜像表（创建时登记）唯一提供。不得按当前
+            // RequiresPreservedStorage 从实例字段反推通道——W33 关闭后会让同一个
+            // 虚拟镜像解析成保真键，W19 / W58 / W60 与取货路径随之分裂。
+            ISDS_MirrorQuery mirrors = SDS_Host.MirrorQuery;
+            if (mirrors != null && mirrors.IsMirror(thing)
+                && mirrors.TryGetKey(thing, out key) && key != null)
+            {
+                return true;
             }
             SDS_Ledger current = SDS_CoreImpl.Ledger;
             key = current != null && current.IsPreserved(thing)
@@ -758,7 +768,7 @@ namespace SuperDimensionalStorage
         // ---------- 静态清理登记 ----------
 
         /// <summary>
-        /// 本模块初始化时调用一次：登记判定层 / 流程层的 4 个静态清理项与 Rules 自检提供者（E1）。
+        /// 本模块初始化时调用一次：登记判定层 / 流程层的静态清理项与 Rules 自检提供者（E1）。
         /// 入：无。出：无；幂等。区别：只登记清理动作与诊断提供者，不执行清理、不触碰账本。
         /// </summary>
         public static void RegisterAll()
@@ -771,6 +781,7 @@ namespace SuperDimensionalStorage
             SDS_StaticState.Register(new SDS_ResetAction(SDS_EndpointContractCache.Reset));
             SDS_StaticState.Register(new SDS_ResetAction(SDS_ProducedThingMarker.Reset));
             SDS_StaticState.Register(new SDS_ResetAction(SDS_ImplantUtilityImpl.ResetChipCache));
+            SDS_StaticState.Register(new SDS_ResetAction(SDS_EndpointResolver.ResetScratch));
             // 结构事实属于「当前存档」的静态状态；不清空会把上一档的 Available / TypeCapacity
             // 带进新档，直到 Reconcile 收到第一份活体事实。
             SDS_StaticState.Register(new SDS_ResetAction(structures.Clear));

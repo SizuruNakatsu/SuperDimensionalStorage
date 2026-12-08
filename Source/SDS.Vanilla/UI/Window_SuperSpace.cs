@@ -521,7 +521,7 @@ namespace SuperDimensionalStorage
         private void RebuildRows(ISDS_LedgerRead ledger, string query)
         {
             List<SDS_StockEntry> entries = new List<SDS_StockEntry>();
-            List<SDS_StockEntry> virtualEntries = ledger.Snapshot(0);
+            IReadOnlyList<SDS_StockEntry> virtualEntries = ledger.SnapshotView;
             for (int i = 0; i < virtualEntries.Count; i++)
             {
                 SDS_StockEntry entry = virtualEntries[i];

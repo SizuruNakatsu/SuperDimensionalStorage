@@ -323,27 +323,6 @@ namespace SuperDimensionalStorage
     /// </summary>
     internal static class SDS_CompatBillSupply
     {
-        private static MethodInfo findInSet;
-        private static bool findInSetResolved;
-
-        private static MethodInfo FindInSet
-        {
-            get
-            {
-                if (!findInSetResolved)
-                {
-                    findInSetResolved = true;
-                    findInSet = SDS_CompatTools.Method(typeof(WorkGiver_DoBill),
-                        "TryFindBestBillIngredientsInSet",
-                        new[]
-                        {
-                            typeof(List<Thing>), typeof(Bill), typeof(List<ThingCount>),
-                            typeof(IntVec3), typeof(bool), typeof(List<IngredientCount>)
-                        });
-                }
-                return findInSet;
-            }
-        }
 
         public static bool TrySupplyPreservedBill(Bill bill, Map map, IntVec3 rootCell, ThingOwner destination,
             out List<Thing> made)
@@ -358,8 +337,7 @@ namespace SuperDimensionalStorage
             {
                 return false;
             }
-            MethodInfo selector = FindInSet;
-            if (selector == null)
+            if (!SDS_API.TryGetBillIngredientFinder(out MethodInfo selector))
             {
                 return false;
             }

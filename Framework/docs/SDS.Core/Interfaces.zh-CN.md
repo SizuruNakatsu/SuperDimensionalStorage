@@ -47,6 +47,8 @@
 | `ReturnThing(..., SDS_ReturnFallback, IntVec3 cell)` | 回充落点：cell 只作用于 Ground 退路；无效 / 越界回退 pawn 脚下 / 地图中心 | Api 回充桥 |
 | `TryWithdrawPreservedExactAdopted(int, List<ThingCount>, out, mode)` | 接管 Job 预留后的精确保真取出；失败不释放预留 | Vanilla 装载 Job |
 | `AuditReservations(Func<int,bool> ownerAlive)` | 预留终老：Core 不认识 Job / Lord，判活委托由 Vanilla 传入 | Vanilla 存档壳 |
+| `DrainChangedStockKeys(List<SDS_StockKey>)` | P12 增量镜像同步：取出自上次同步以来的虚拟变更键；返回 true 表示读档 / 变更过多必须全量同步 | Vanilla 镜像同步 |
+| `TryGetStockEntry(SDS_StockKey, out SDS_StockEntry)` | P12：按单键读取数量 + 堆平均状态，不触发整表快照 | Vanilla 增量镜像同步 |
 
 `HasLiveContent` 曾作为 `SDS_Rules` 公开门面；2026-11-16 复审后已内收为 `SDS_StockData` 内部原语，由 Core 与 Rules 经友元共用，不再出现在公开面。
 
@@ -184,7 +186,7 @@ Diag 侧：`SDS_Diag.Fail` / `Warn` / `ErrorOnce` / `Ctx` / `Assert*`；`SDS_Sta
 | `ISDS_DepositFilter` | 全局存入筛选、筛选版本 | `SDS_VanillaServices` |
 | `ISDS_PrioritySource` | 存储优先级、是否忽略优先级、版本 | `SDS_VanillaServices` |
 | `ISDS_DeliverySink` | 落地、进背包、进容器 | `SDS_VanillaServices` |
-| `ISDS_MirrorQuery` | 镜像可见性、版本、`IsMirror`（Core 当前未直接调用） | `SDS_MirrorService` |
+| `ISDS_MirrorQuery` | 镜像可见性、版本、`IsMirror`、`TryGetKey`（Rules 的 `TryGetStockKey` 对镜像先查该键，W65） | `SDS_MirrorService` |
 | `ISDS_MirrorPhysical` | 镜像形态转换（部分 / 整堆） | `SDS_MirrorPhysicalOps` |
 | `ISDS_MedicalCarePolicy` | 医疗等级是否允许某药品 | `SDS_MedicalCareAdapter` |
 | `ISDS_ReclaimWorld` | 当前 tick、Job / Lord 存在性、离队 | `SDS_ReclaimWorldAdapter` |

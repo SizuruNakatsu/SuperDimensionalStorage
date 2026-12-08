@@ -14,6 +14,12 @@ namespace SuperDimensionalStorage
     {
         private static readonly List<Thing> tmpMirrors = new List<Thing>();
 
+        /// <summary>E1：清空投影复用缓冲，解除对旧档镜像的静态引用。</summary>
+        internal static void ResetScratch()
+        {
+            tmpMirrors.Clear();
+        }
+
         private readonly SDS_ProjectionHolder holder;
         private int builtVersion = -1;
         private Map builtMap;
@@ -316,6 +322,7 @@ namespace SuperDimensionalStorage
             pawnProjections.Clear();
             endpointProjections.Clear();
             mapLevelHolders.Clear();
+            SDS_ProjectionOwner.ResetScratch();
         }
 
         internal static SDS_ProjectionHolder ProjectionFor(Pawn pawn)

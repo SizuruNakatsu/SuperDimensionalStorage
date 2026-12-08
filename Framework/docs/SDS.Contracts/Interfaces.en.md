@@ -133,7 +133,7 @@ public interface ISDS_PrioritySource { int Priority { get; } bool IgnorePriority
 public interface ISDS_DeliverySink
 { bool TryPlace(Thing thing, Map map, IntVec3 cell); bool TryGiveToPawn(Thing thing, Pawn pawn, bool preferCarry); }
 public interface ISDS_MirrorQuery
-{ IReadOnlyList<Thing> VisibleThingsOfDef(Map map, ThingDef def); bool IsMirror(Thing thing); int Version { get; } }
+{ IReadOnlyList<Thing> VisibleThingsOfDef(Map map, ThingDef def); bool IsMirror(Thing thing); bool TryGetKey(Thing thing, out SDS_StockKey key); int Version { get; } }
 public interface ISDS_DisplayQuery { bool IsDisplay(Thing thing); bool TryGetDisplayKey(Thing thing, out SDS_StockKey key); }
 
 public interface ISDS_DepositJobs

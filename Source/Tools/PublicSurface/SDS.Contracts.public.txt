@@ -65,6 +65,7 @@ ISDS_MedicalCarePolicy :: bool Allows(ThingDef medicine, Thing billGiver);
 ISDS_MirrorPhysical :: bool TryTakePhysical(SDS_StockKey key, Thing mirror, int count, out Thing made);
 ISDS_MirrorPhysical :: bool TryTakeWholePhysical(SDS_StockKey key, Thing mirror, out Thing made);
 ISDS_MirrorQuery :: bool IsMirror(Thing thing);
+ISDS_MirrorQuery :: bool TryGetKey(Thing thing, out SDS_StockKey key);
 ISDS_MirrorQuery :: int Version
 ISDS_MirrorQuery :: IReadOnlyList<Thing> VisibleThingsOfDef(Map map, ThingDef def);
 ISDS_Port :: bool CanReach(Pawn actor);

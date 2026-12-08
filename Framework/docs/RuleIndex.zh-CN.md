@@ -26,7 +26,7 @@
 | W2 | 投影 owner 的取用 / 物化统一走取货主干（`SDS_TakeService` / 执行器），不得自行扣账。 | SDS.Vanilla/规则 §十 | `SDS_EndpointHandle.cs` | `CheckPatchInventory.ps1`：挂点存在 |
 | W5 | 镜像作为 Job 目标 / 携带 / 拆分目标时，取真身发生在消费接缝（W58 数量补齐、W59 消费点物化）或取货原语（SplitOff / CarryTracker / ThingOwner），不在 `StartJob` 派活期物化。 | SDS.Vanilla/规则 §十 | — | `CheckPatchInventory.ps1`：挂点存在 |
 | W18 | 未 `Unmark` 的镜像拒绝 `DeSpawn`；地图卸载窗口临时放行。 | SDS.Vanilla/规则 §十 | — | `CheckPatchInventory.ps1`：挂点存在 |
-| W19 | 外部销毁镜像 = 外部消费：按镜像当前 `stackCount` 扣整堆（不足按现有量、0 也放行、不回改预留）→ 收口 Job → `Unmark` → 放行；失败回滚（含平均 HP / 腐烂）并重新登记；读档 / 卸载 / 非 `Playing` / 未 spawn / 零栈 / 不可销毁放行不扣；内部清理先 `Unmark`。 | SDS.Vanilla/规则 §十 | `SDS_Mirrors.cs` | `CheckPatchInventory.ps1`：挂点存在 |
+| W19 | 外部销毁镜像 = 外部消费：按镜像当前 `stackCount` 扣整堆（不足按现有量、0 也放行、不回改预留）→ 收口 Job → `Unmark` → 放行；全流程为单一收口事务：事务内同一镜像再次 `Destroy` 拦截、其它镜像只结算账本不结束 Job；失败回滚（含平均 HP / 腐烂）并重新登记；读档 / 卸载 / 非 `Playing` / 未 spawn / 零栈 / 不可销毁放行不扣；内部清理先 `Unmark`。 | SDS.Vanilla/规则 §十 | `SDS_Mirrors.cs` | `CheckPatchInventory.ps1`：挂点存在 |
 | W20 | 镜像不参与合并语义；吸收先取货。 | SDS.Vanilla/规则 §十 | — | `CheckPatchInventory.ps1`：挂点存在 |
 | W22 | 外部消费只扣账、不回改预留；可用量 = max(0, 物理 − 预留)，预留可暂时大于物理。镜像的外部 `Destroy` 亦走本口径（W19）。 | SDS.Rules/规则 §一 | `SDS_Availability.cs` | 自检：可用量区间 |
 | W23 | 交易成交前按行校验：虚拟按 key 共享预算，保真按自身分组桶，本地 / 远程 / 聚落 / 商队同一套。 | SDS.Vanilla/规则 §十 | SDS_Trade.cs | — |
@@ -42,7 +42,7 @@
 | W34 | 该设置只在玩家确认后转换一次存量，只转换转换后不再需要保真的武器/衣物；关闭不回溯，已虚拟条目需取出后重新存入才按 B1 重新分流；不得在读档/启动时静默转换。 | SDS.Core/规则 §十一 | `SDS_Ledger.cs` | `CheckRuleIds.ps1`：ID/锚点存在 |
 | W35 | 凡 `ThingDef.IsStudiable` 的物品一律走保真通道，且先于四类默认虚拟判定；该判据只问原版能力，不列举 mod / defName / 组件；保真真身不参与同键合并。 | SDS.Rules/规则 §一 | `SDS_StockRules.cs` | `CheckRuleIds.ps1`：ID/锚点存在 |
 | W36 | 代理镜像不得登记进 `Find.StudyManager` 的可研究缓存；真实物品路径不变。 | SDS.Vanilla/规则 §十 | Patch_Mirrors.cs | `CheckRuleIds.ps1`：ID/锚点存在 |
-| W37 | 金库必须锚定本图可用端点（建筑优先，其次带芯片 Pawn）；只在锚点身份 / 建筑位置变化或金库格被外来 SlotGroup 占用时重锚，旋转与 Pawn 行走不触发；无可用端点时先撤镜像，仍有结构性端点建筑则保留金库，否则宽限 250 tick 后移除金库；搬迁失败保留旧格不重试；锚点不写存档，读档后首次同步对齐一次。 | SDS.Vanilla/规则 §十 | SDS_Buildings.cs | `CheckRuleIds.ps1`：ID/锚点存在 |
+| W37 | 金库必须锚定本图可用端点；落点优先级 = 核心交互点 → 锚点（Port）交互点 → 带芯片殖民者所在地 → 其它带芯片 Pawn；同类取 `thingIDNumber` 最小者。只在锚点身份 / 建筑位置变化、金库格被外来 SlotGroup 占用或读档后首次同步时重锚，旋转与 Pawn 行走不触发；无可用端点时先撤镜像，仍有结构性端点建筑则保留金库，否则宽限 250 tick 后移除金库；搬迁失败保留旧格不重试；锚点不写存档，读档后首次同步对齐一次。 | SDS.Vanilla/规则 §十 | SDS_Buildings.cs | `CheckRuleIds.ps1`：ID/锚点存在 |
 | W38 | 装载行只从该行展示物所属的原版分组桶内取真身（已登记桶直接用；不登记桶的 autoload 行按「展示物 + `TransferAsOne(PodsOrCaravanPacking)`」解析出它自己的那一个桶，不得按键聚合多个桶）；HasJob 与 JobOn 使用同一「桶内可计划单位 > 0 且该键可用量 > 0 且能决议出取物点」判定，不可服务就跳过该行，不得据此放行整台运输舱。 | SDS.Vanilla/规则 §十 | SDS_TransportVirtual.cs | `CheckRuleIds.ps1`：ID/锚点存在 |
 | W39 | 读档恢复装载行时，欠量取该行 CountToTransfer − 未装实物；展示物绑定同键且未被其它行占用的分组桶，不得按键取第一个桶，也不得多行共享同一展示物。 | SDS.Vanilla/规则 §十 | SDS_CaravanTransport.cs | `CheckRuleIds.ps1`：ID/锚点存在 |
 | W40 | 装舱记账必须按「真身 → 原版装载行」的身份定位行：优先用该行展示物登记桶包含该真身，其次用封存品类键等于真身键；命中后把真身放回该行 things，扣数、移除行与装载完毕消息仍由原版执行。运输舱 / 传送门 / 穿梭机共用同一身份规则，不得依赖 TransferAsOne 的同 def 回退定位行。 | SDS.Vanilla/规则 §十 | SDS_TransportVirtual.cs | `CheckRuleIds.ps1`：ID/锚点存在 |
@@ -56,7 +56,7 @@
 | W49 | 在途物化标记只在交付期间有效；本 Mod 发起的任何回充 / 落地 / 失败退路都必须撤销标记，不得让实物以「在途」身份滞留。 | SDS.Rules/规则 §一 | `SDS_ProducedThingMarker.cs` | `CheckRuleIds.ps1`：ID/锚点存在 |
 | W50 | 第三方自建装载清单的库存可见性只能由清单构建处的展示物注入提供；适配器必须经 `SDS_API` 内部桥调用唯一注入实现，不得在适配器内新增取货、预留、扣账或数量口径规则。 | SDS.Vanilla/规则 §十 | SDS_ModCompat_CeleTechShuttle.cs | `CheckRuleIds.ps1`：ID/锚点存在 |
 | W51 | 多槽配方的保真缺口只在原版搜索失败后处理：按原版 `missingIngredients` 逐槽从保真通道取真身、物化到工作台交互格（**不打来源排除标记**：同一 tick 由原版 Job 接手，取消清单后允许端点自动吸回），同一 tick 重跑原版搜索，之后由原版搬运与入容器；禁止直接写容器、禁止另算件数、禁止恢复批量预留 / 批量物化。 | SDS.Vanilla/接口 §4.9 | SDS_PreservedBill.cs | `CheckRuleIds.ps1`：ID/锚点存在 |
-| W52 | 设置「允许优先级流出」开启且「最高优先级」关闭时，镜像进入原版搬运候选；只有存在严格更高优先级且允许进入的储存目的地时才流出，账本只消耗 total − reserved，目标格 / 容器与镜像 Job 预留遵循原版；设置关闭或「最高优先级」开启时不流出。 | SDS.Vanilla/规则 §十 | SDS_Mirrors.cs | `CheckRuleIds.ps1`：ID/锚点存在 |
+| W52 | 设置「允许优先级流出」开启且「最高优先级」关闭时，镜像进入原版搬运候选；只有存在严格更高优先级且允许进入的储存目的地、**且镜像所在格是本图某个可用端点的访问格**时才流出，账本只消耗 total − reserved，目标格 / 容器与镜像 Job 预留遵循原版；设置关闭、最高优先级开启或金库落点不在访问格时不流出。 | SDS.Vanilla/规则 §十 | SDS_Mirrors.cs | `CheckRuleIds.ps1`：ID/锚点存在 |
 | W53 | 镜像代表账本本身，不是可再入库的实物：`SDS_EndpointUtility.IsDepositable` 是「可存入实物」的唯一判据，端点接收（`IHaulDestination.Accepts`）、存入竞争与手动存入一律拒绝镜像；镜像的存储事实由每图仓库代理唯一提供（`CurrentHaulDestinationOf` 返回代理，`CurrentStoragePriorityOf` 取存档级优先级，`IsInAnyStorage` / `IsInValidStorage` 为真），W52 的「严格更高优先级才流出」据此成立。 | SDS.Vanilla/规则 §十 | SDS_EndpointUtility.cs | `CheckRuleIds.ps1`：ID/锚点存在 |
 | E1 | 运行期静态缓存必须且只能在 SDS_StaticState.ResetAll 登记清理。 | 诊断覆盖清单 §二·M | `SDS_Core.cs` | 启动日志：清理项数 |
 | E2 | 开发期断言只记 Error、不抛异常；仅 DEBUG 构建且开发者模式生效。 | 诊断覆盖清单 §二·M | SDS_Invariants.cs | 启动日志：自检摘要 |
@@ -86,6 +86,8 @@
 | E11 | 构建默认只编译改动模块的 csproj，且必须经 `BuildModule.ps1` 校验构建范围：构建前后比对 `超维存储/Assemblies/*.dll` 的 SHA256，除目标模块与显式声明的直接依赖外不得有任何 DLL 变化；只有改动 Contracts、公开面、ProjectReference 图、`Directory.Build.props`、SDK 或 NuGet 引用态时才构建整解；首次 restore 引发的全量重编必须显式确认并写入汇报。 | 设计原则 §三 | BuildModule.ps1 | `BuildModule.ps1` 退出码 |
 | W62 | 任何「存入超维空间」的决议，若执行者是可用端口且可接收该实物，目的地必须折叠为执行者自身端口；物品到手后立刻经唯一存入入口入账；显式指定端口与取货 / 内部回充不适用。 | SDS.Vanilla/规则 §十 | SDS_SelfDepositFold.cs | `CheckRuleIds.ps1`：ID/锚点存在；`CheckRuleSingleSource.ps1`：唯一标记 |
 | W63 | cell-only Job 的最佳目的地是超维建筑端点且执行者自身端口不可用时，落点必须改写为该端点 `AccessCellOf`（基础站位口径，不可站时兜底建筑格，不保证可走），由唯一落格入口入账；落点不可达、无法解析或入账失败时按原版「无空余储存空间」退让或落地；最佳目的地基线 = `StoragePriority.Unstored`（与 cell-only WorkGiver 同口径）。 | SDS.Vanilla/规则 §十 | SDS_CellOnlyDestinationFold.cs | `CheckRuleIds.ps1`：ID/锚点存在；`CheckRuleSingleSource.ps1`：唯一标记 |
+| W64 | 自建 `SDS_DepositToGrid` 的预留阶段只预留、不清洗：`targetQueueA` / `countQueue` / `targetA` 在派活时定型，`TryMakePreToilReservations` 不得删改队列；失效 / 被抢的目标由 `StartNextPickup` 跳过并记失败冷却；单目标预留失败不得让非排队 Job 启动失败（不得触发原版 `TryMakePreToilReservations returned false` 警告）；端点失效由首个 Toil 按不可完成结束。 | SDS.Vanilla/规则 §十 | SDS_Destinations.cs | `CheckRuleIds.ps1`：ID/锚点存在 |
+| W65 | 镜像的品类键只由创建时登记的「镜像 → 键」反向索引提供；`SDS_Rules.TryGetStockKey` 对镜像先查索引，不得按当前 `RequiresPreservedStorage` 从实例字段反推通道；`TryTakeMirror` / W19 / W58 / W60 共用这一入口；非镜像路径不变。 | SDS.Rules/规则 §一 | `SDS_RulesImpl.cs` | `CheckRuleIds.ps1`：ID/锚点存在 |
 
 ## 唯一实现登记（机器校验）
 

@@ -122,5 +122,81 @@ namespace SuperDimensionalStorage
             Assert.Equal(0, (int)CoreTestKit.InvokeInternal(target,
                 "AppendLedgerInvariantReport", lines));
         }
+
+        [Fact]
+        public void ChangedStockKeys_TracksVirtualAndForbidden_AndDrains()
+        {
+            CoreTestEnv env = CoreTestEnv.Create(capacity: 30);
+            ThingDef def = CoreTestKit.Def("Changed_" + Guid.NewGuid().ToString("N"), stackLimit: 75);
+            SDS_StockKey key = new SDS_StockKey(def, null, -1);
+            List<SDS_StockKey> changed = new List<SDS_StockKey>();
+
+            // 新账本第一次同步必须全量。
+            Assert.True(SDS_Core.DrainChangedStockKeys(changed));
+            Assert.Empty(changed);
+
+            Assert.True((bool)CoreTestKit.InvokeInternal(env.Ledger,
+                "TryDepositVirtual", key, 3L, null));
+            Assert.False(SDS_Core.DrainChangedStockKeys(changed));
+            Assert.Contains(changed, k => k != null && k.SameAs(key));
+            Assert.False(SDS_Core.DrainChangedStockKeys(changed));
+            Assert.Empty(changed);
+
+            // 禁用同样必须进入增量集合。
+            Assert.True(SDS_Core.SetForbidden(key, true));
+            Assert.False(SDS_Core.DrainChangedStockKeys(changed));
+            Assert.Contains(changed, k => k != null && k.SameAs(key));
+
+            // 单键读取与 Snapshot 同口径。
+            Assert.True(SDS_Core.TryGetStockEntry(key, out SDS_StockEntry entry));
+            Assert.NotNull(entry);
+            Assert.Equal(3L, entry.count);
+            Assert.True(entry.key.SameAs(key));
+        }
+
+        [Fact]
+        public void SnapshotView_ReusesSameInstanceUntilStockVersionAdvances()
+        {
+            CoreTestEnv env = CoreTestEnv.Create(capacity: 30);
+            ThingDef a = CoreTestKit.Def("ViewA_" + Guid.NewGuid().ToString("N"));
+            ThingDef b = CoreTestKit.Def("ViewB_" + Guid.NewGuid().ToString("N"));
+            SDS_StockKey keyA = new SDS_StockKey(a, null, -1);
+
+            Assert.True((bool)CoreTestKit.InvokeInternal(env.Ledger,
+                "TryDepositVirtual", keyA, 2L, null));
+
+            IReadOnlyList<SDS_StockEntry> first = env.Ledger.SnapshotView;
+            Assert.Same(first, env.Ledger.SnapshotView);
+            Assert.Single(first);
+            Assert.Equal(2L, first[0].count);
+
+            // 版本推进后必须换新实例；旧视图保持旧内容，不被原地改写。
+            Assert.True((bool)CoreTestKit.InvokeInternal(env.Ledger,
+                "TryDepositVirtual", new SDS_StockKey(b, null, -1), 1L, null));
+            IReadOnlyList<SDS_StockEntry> second = env.Ledger.SnapshotView;
+            Assert.NotSame(first, second);
+            Assert.Equal(2, second.Count);
+            Assert.Single(first);
+            Assert.Equal(2L, first[0].count);
+        }
+
+        [Fact]
+        public void Snapshot_CopyIsIndependentFromSharedView()
+        {
+            CoreTestEnv env = CoreTestEnv.Create(capacity: 30);
+            ThingDef def = CoreTestKit.Def("ViewCopy_" + Guid.NewGuid().ToString("N"));
+            SDS_StockKey key = new SDS_StockKey(def, null, -1);
+            Assert.True((bool)CoreTestKit.InvokeInternal(env.Ledger,
+                "TryDepositVirtual", key, 2L, null));
+
+            List<SDS_StockEntry> copy = env.Ledger.Snapshot(0);
+            copy.Clear();
+            copy.Add(new SDS_StockEntry(key, 99L));
+
+            // 改副本不得影响账本与共享视图（Snapshot 仍返回独立列表）。
+            Assert.Equal(2L, env.Ledger.GetCount(key));
+            Assert.Single(env.Ledger.SnapshotView);
+            Assert.Equal(2L, env.Ledger.SnapshotView[0].count);
+        }
     }
 }

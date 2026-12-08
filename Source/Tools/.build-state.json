@@ -7,39 +7,39 @@
                                      "publicSurfaceHash":  "BE72344A11B3C3D1BC32844B98566F2DADFB3BF470425EC1FC640E0D75609251"
                                  },
                     "SDS.Contracts":  {
-                                          "dllHash":  "3CD78D3CC174A488EC685B9F74DA9EA068850B3764CF79D7FC411AC8A845CE23",
-                                          "sourceHash":  "81B609CE4686032B12C3B96E4DAD36B56D0CB84C834864CD5ABD96C3E64AA15F",
-                                          "publicSurfaceHash":  "7AFE8B4927E5484FF6D90F1CB7FCAB2EDBB2F797E7E46530B6D057DB193DBED2"
+                                          "dllHash":  "00F554DD2A2A66486D164029EDDB8B07586BFCED74F09ACD18BB751B9A09AB7D",
+                                          "sourceHash":  "525CA9D9A647B59A2F2A50D5A257625E8685E5ECE193337231D7C3B3082AF071",
+                                          "publicSurfaceHash":  "068A491B31E30BD16A277CE92E6491959BA47E5905866B3072E9F2F6C4528723"
                                       },
                     "SDS.Bootstrap":  {
-                                          "dllHash":  "69FD4F34CCC5AFCB154A68B6147373B33336DA90465DE369878E8554251B48A4",
-                                          "sourceHash":  "17506733E47DA9ACEAD601A9C18D42ABAEC25B19EF7C327E3ECB7CE0517E62AB",
+                                          "dllHash":  "86419DEA0C5CC40BD479EAE69453908043ACD3A38FC6ACC8E22A2CDC61751246",
+                                          "sourceHash":  "070408AE912B3A51478F78A7F2C0E7A26EEC49FAC5705ECB54039747AD36B0BB",
                                           "publicSurfaceHash":  "MISSING"
                                       },
                     "SDS.Core":  {
-                                     "dllHash":  "D4821A585AD866DDCDB3C145A3584277220407F211FC1E532FA822E2CBC761E8",
-                                     "sourceHash":  "C459133BC2653824B600F03E533D7F32AE305B0A25F392ADBD2422FEBD4DBA45",
-                                     "publicSurfaceHash":  "91FB8E314C3F03DDABFF80DEFDAA8877B8072350B6E8CE98225B8E4056E3220F"
+                                     "dllHash":  "4AFB441212E63D79D3A179C22D323D544B782420E1B4EE00750ECC7A97138746",
+                                     "sourceHash":  "7B97FC4FB14749C484F186C304578EC8FDFCE98205986F59A1EAB8E20AA35653",
+                                     "publicSurfaceHash":  "BAB76B51A14B706819B7786B0C00B13AC409E7F76B7A186DDAE2ED466FE9C266"
                                  },
                     "SDS.ThirdModCompat":  {
-                                               "dllHash":  "BC5A7514E3CB44687273694A879EE08674F8A8F36FC6C60B9F93F65886389E51",
-                                               "sourceHash":  "07087F820D8E12AE4D29B00FB5A9F0B366E8689233599CAE4B2B30057A1F920B",
+                                               "dllHash":  "57D794D439F2EFFBD1D0C013367F2CCDF04DCD949F20731D0011C3C363303C51",
+                                               "sourceHash":  "B7DB97F9FCB93F2FD2B015DFDD0D3E70E951762C09C470810C59FD4556F07710",
                                                "publicSurfaceHash":  "MISSING"
                                            },
                     "SDS.Rules":  {
-                                      "dllHash":  "153345FF2358463AFF56D7F7469DDFD4D2BC7A0D7AB09F90FF4B8DD165235DDC",
-                                      "sourceHash":  "9837A6473197B099F4397479E00C88A97668510491317288DC514F1390072FAD",
-                                      "publicSurfaceHash":  "B89B0F6A56D9AED247E898EFEB57CA96C889509ACB4D913490B691E0E2FB6569"
+                                      "dllHash":  "D03820A4EE5D86ED848EC2B48E47F8FFC879DA5673D0ED977DC82C7B44E31D2B",
+                                      "sourceHash":  "DA639305D05F68A91CA6597FC1EACF636072419532CA6184479A448EFFEC8A0A",
+                                      "publicSurfaceHash":  "6352DA32236C7A14F4BB8394676D82DC1F0F2A76521DC289B8925ACDCD279EC7"
                                   },
                     "SDS.Vanilla":  {
-                                        "dllHash":  "CAC574FE7DF36A93B5C1EFC959BA2147C48C5AB866AC3AD8DD2D8482B335A230",
-                                        "sourceHash":  "F24D5813FFC4D74D20BE630CDA905DE7FD27C447C2459F362257DB021ECFC57B",
+                                        "dllHash":  "D4F4A90E0772FDACEC78A757C57A870E4CDC5F5C1625807B4025CBDEB3B8FBEF",
+                                        "sourceHash":  "7749ADA939AA45F8630237B5FF5A45AC038382197AF7E7E817385C12777EA3B2",
                                         "publicSurfaceHash":  "CE9DC234F4DB3A314F830EADF14044AA9BDB65BD2DD37ABAA15E15FB04E71475"
                                     },
                     "SDS.Api":  {
-                                    "dllHash":  "7A83841E7EC2C5E419A25A62C3ECBA3F1076BD9437DFB5C0E683AD548C1A32C7",
-                                    "sourceHash":  "060188A7F594B8DA912D9385A2DB8A6DBDC8A772E6D8CD3C680C35212DED3F2F",
-                                    "publicSurfaceHash":  "ACB4A6C4943617BF394F9073E8A8A3239435D6723C4F22D9775AF48C8F095723"
+                                    "dllHash":  "8B3D8D2E84160C6EFA2554DF2FBE19E2D866D50B341970DE37AD352D226276DF",
+                                    "sourceHash":  "D38B77C551320C3E452A11B7689B19176C0A9679FE70C67B63141D9177C6C29E",
+                                    "publicSurfaceHash":  "674692045690C12121AA7B8E6068B4FD8A563DC8F6932E34912A663E1DE5E797"
                                 }
                 },
     "version":  1,

@@ -11,51 +11,57 @@ namespace SuperDimensionalStorage
     /// </summary>
     internal static class SDS_OutputUtility
     {
-        /// <summary>按 StockVersion 缓存的账本快照索引：展示物 / 镜像写状态共用。</summary>
-        private static int cachedStockVersion = int.MinValue;
-        private static Dictionary<SDS_StockKey, SDS_StockEntry> cachedEntries =
-            new Dictionary<SDS_StockKey, SDS_StockEntry>();
-
         private static readonly Dictionary<SDS_StockKey, Thing> displayCache =
             new Dictionary<SDS_StockKey, Thing>();
         private static readonly Dictionary<Thing, SDS_StockKey> displayKeys =
             new Dictionary<Thing, SDS_StockKey>();
 
         /// <summary>按品类键取账本条目（含堆平均 HP / 腐烂进度）；找不到返回 false。</summary>
+        /// <remarks>唯一单键读取实现是 SDS_Core.TryGetStockEntry（P14 复核），本类不再自建整表字典。</remarks>
         internal static bool TryGetEntry(SDS_StockKey key, out SDS_StockEntry entry)
         {
-            entry = null;
-            ISDS_LedgerRead ledger = SDS_Core.Ledger;
-            if (ledger == null || key == null)
-            {
-                return false;
-            }
-            int version = ledger.StockVersion;
-            if (cachedStockVersion != version)
-            {
-                cachedStockVersion = version;
-                cachedEntries.Clear();
-                List<SDS_StockEntry> snapshot = ledger.Snapshot(0);
-                for (int i = 0; i < snapshot.Count; i++)
-                {
-                    SDS_StockEntry item = snapshot[i];
-                    if (item != null && item.key != null)
-                    {
-                        cachedEntries[item.key] = item;
-                    }
-                }
-            }
-            return cachedEntries.TryGetValue(key, out entry) && entry != null;
+            return SDS_Core.TryGetStockEntry(key, out entry);
         }
 
-        /// <summary>把品类键里的品质 / 血量 / 腐烂进度写到实物上（展示物 / 代理 / 部分取出共用）。</summary>
-        internal static void ApplyKeyState(SDS_StockKey key, Thing thing)
+        private static readonly System.Reflection.FieldInfo qualityField =
+            AccessTools.Field(typeof(CompQuality), "qualityInt");
+
+        /// <summary>
+        /// 投影专用的静默品质写入：只改 CompQuality 的存储字段，不触发 <c>PostQualitySet</c>
+        /// （Book 会借此生成作者小人）。真实物化仍走 <c>SDS_Core.ApplyQuality</c>。
+        /// </summary>
+        internal static void ApplyQualitySilent(Thing thing, int qualityInt)
+        {
+            if (thing == null || qualityInt < 0 || qualityField == null)
+            {
+                return;
+            }
+            CompQuality quality = thing.TryGetComp<CompQuality>();
+            if (quality == null)
+            {
+                return;
+            }
+            qualityField.SetValue(quality, (QualityCategory)qualityInt);
+        }
+
+        /// <summary>
+        /// silentQuality = true 时只写品质字段、不触发 def 的生成钩子；
+        /// 展示物 / 镜像这类投影必须走 true，真实物化走 false。
+        /// </summary>
+        internal static void ApplyKeyState(SDS_StockKey key, Thing thing, bool silentQuality)
         {
             if (key == null || thing == null || thing.def == null)
             {
                 return;
             }
-            SDS_Core.ApplyQuality(thing, key.qualityInt);
+            if (silentQuality)
+            {
+                ApplyQualitySilent(thing, key.qualityInt);
+            }
+            else
+            {
+                SDS_Core.ApplyQuality(thing, key.qualityInt);
+            }
             if (TryGetEntry(key, out SDS_StockEntry entry))
             {
                 SDS_Core.ApplyVitals(thing, entry.avgHitPoints, entry.avgRotProgress);
@@ -64,6 +70,11 @@ namespace SuperDimensionalStorage
 
         /// <summary>按品类键造一个展示用实物（不动物理存量）；保真品类返回 null。</summary>
         internal static Thing MakeDisplayThing(SDS_StockKey key)
+        {
+            return MakeDisplayThing(key, false);
+        }
+
+        private static Thing MakeDisplayThing(SDS_StockKey key, bool silentQuality)
         {
             if (key == null || key.thingDef == null || key.preserved)
             {
@@ -74,7 +85,7 @@ namespace SuperDimensionalStorage
             {
                 return null;
             }
-            ApplyKeyState(key, thing);
+            ApplyKeyState(key, thing, silentQuality);
             displayKeys[thing] = key;
             return thing;
         }
@@ -94,7 +105,7 @@ namespace SuperDimensionalStorage
                 }
                 return cached;
             }
-            Thing made = MakeDisplayThing(key);
+            Thing made = MakeDisplayThing(key, true);
             if (made != null)
             {
                 displayCache[key] = made;
@@ -163,6 +174,12 @@ namespace SuperDimensionalStorage
             AccessTools.Field(typeof(CompGeneratedNames), "name");
         private static readonly System.Reflection.FieldInfo stylePreceptField =
             AccessTools.Field(typeof(CompStyleable), "sourcePrecept");
+        private static readonly System.Reflection.FieldInfo bookTitleField =
+            AccessTools.Field(typeof(Book), "title");
+        private static readonly System.Reflection.FieldInfo bookFlavorField =
+            AccessTools.Field(typeof(Book), "descriptionFlavor");
+        private static readonly System.Reflection.FieldInfo bookDescriptionField =
+            AccessTools.Field(typeof(Book), "description");
 
         /// <summary>按桶代表真身缓存展示物（一个桶一个，永不销毁；代表消失后只解除引用）。</summary>
         private static readonly Dictionary<Thing, Thing> bucketDisplayCache = new Dictionary<Thing, Thing>();
@@ -237,7 +254,7 @@ namespace SuperDimensionalStorage
                 return null;
             }
             CompQuality quality = source.TryGetComp<CompQuality>();
-            SDS_Core.ApplyQuality(made, quality == null ? -1 : (int)quality.Quality);
+            ApplyQualitySilent(made, quality == null ? -1 : (int)quality.Quality);
             if (source.def.useHitPoints && made.def != null && made.def.useHitPoints)
             {
                 made.HitPoints = source.HitPoints;
@@ -275,7 +292,7 @@ namespace SuperDimensionalStorage
                 return null;
             }
             CompQuality quality = innerSource.TryGetComp<CompQuality>();
-            SDS_Core.ApplyQuality(inner, quality == null ? -1 : (int)quality.Quality);
+            ApplyQualitySilent(inner, quality == null ? -1 : (int)quality.Quality);
             if (innerSource.def != null && innerSource.def.useHitPoints
                 && inner.def != null && inner.def.useHitPoints)
             {
@@ -335,6 +352,22 @@ namespace SuperDimensionalStorage
             {
                 stylePreceptField.SetValue(displayStyle, stylePreceptField.GetValue(sourceStyle));
             }
+            // 书：静默品质不会触发 GenerateBook，标题 / 描述必须从真身复制，否则展示行没有名字。
+            if (source is Book sourceBook && display is Book displayBook)
+            {
+                if (bookTitleField != null)
+                {
+                    bookTitleField.SetValue(displayBook, bookTitleField.GetValue(sourceBook));
+                }
+                if (bookFlavorField != null)
+                {
+                    bookFlavorField.SetValue(displayBook, bookFlavorField.GetValue(sourceBook));
+                }
+                if (bookDescriptionField != null)
+                {
+                    bookDescriptionField.SetValue(displayBook, bookDescriptionField.GetValue(sourceBook));
+                }
+            }
         }
 
         /// <summary>清掉代表真身已消失的缓存条目（只解除引用，绝不销毁展示物）。</summary>
@@ -373,8 +406,6 @@ namespace SuperDimensionalStorage
             displayCache.Clear();
             displayKeys.Clear();
             bucketDisplayCache.Clear();
-            cachedEntries.Clear();
-            cachedStockVersion = int.MinValue;
         }
     }
 

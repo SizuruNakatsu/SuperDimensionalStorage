@@ -51,11 +51,11 @@
 |---|---|
 | 端点 / 可用性 | `HasAnyEndpoint(Map)` / `HasUsableBuildingEndpointWithin(Map, IntVec3, float)` / `IsDepositEndpoint(Thing)` / `IsGridUsable(Map)` / `IsManualDepositAvailable(Pawn)` / `IsPawnPortOperational(Pawn)` / `TryGetWithdrawCell(Pawn, out IntVec3, out SDS_ApiResultCode)` |
 | 账本只读 | `IsGridAvailable()` / `AppendPreservedThings(List<Thing>)` / `IsLivePreservedThing(Thing)` / `IsStockForbidden(SDS_StockKey)` / `TryGetStockKey(Thing, out SDS_StockKey)` / `GetAvailableCount(SDS_StockKey)` / `GetAvailableCountForDef(ThingDef)` / `GetPreservedAvailableCount(ThingDef)` / `TryFindWithdrawableKey(ThingDef, out SDS_StockKey, out int)` / `ClampTakeToAvailable(int, long)` / `IsForceWeaponApparelVirtual()` / `IsBillIngredientAllowed(...)` |
-| 展示 / 镜像 | `IsMirror(Thing)` / `IsDisplayThing(Thing)` / `TryGetDisplayKey(Thing, out SDS_StockKey)` |
+| 展示 / 镜像 | `IsMirror(Thing)` / `TryGetKey(Thing, out SDS_StockKey)` / `IsDisplayThing(Thing)` / `TryGetDisplayKey(Thing, out SDS_StockKey)` |
 | 来源 / 通道 | `IsProducedPendingConsumption(Thing)` / `MarkProducedPendingConsumption(IList<Thing>)` / `IsDepositJob(Job)` / `RequiresPreservedStorage(ThingDef)` |
 | Job 派活 | `TryTakeDepositCandidate(Pawn, Thing, bool, out SDS_ApiResultCode)` / `TryMakeDepositJob(Pawn, Thing, bool, Job, bool, out Job, out SDS_ApiResultCode)` / `TryMakeDepositJobFromInventory(Pawn, IList<Thing>, out Job, out SDS_ApiResultCode)` |
 | 按 def 批量取 | `TryWithdrawVirtualByDef(...)` / `TryWithdrawPreservedByDef(...)` |
-| 补料规划 | `TryPlanBillSupplySlot(...)` / `TryPlanAllowedDefSupply(...)` / `NotifyBillSupplyDeposited(...)` |
+| 补料规划 | `TryPlanBillSupplySlot(...)` / `TryPlanAllowedDefSupply(...)` / `NotifyBillSupplyDeposited(...)` / `TryGetBillIngredientFinder(out MethodInfo)` |
 | 回充 | `TryReturnPreserved(Thing, Map, IntVec3)` / `TryReturnVirtual(Thing, Map, IntVec3, bool landOnFailure = true)` |
 | 装载 | `InjectTransportLoadCandidates(ThingWithComps, List<TransferableOneWay>)`（W50） |
 
