@@ -19,6 +19,8 @@ namespace SuperDimensionalStorage
         public int endpointStoragePriority = (int)StoragePriority.Normal;
         public bool separateByQuality = true;
         public bool separateByStuff = true;
+        /// <summary>右下角入口表现：true = 图标，false = 文字按钮（默认）。只影响绘制，不改快捷键与功能。</summary>
+        public bool entryButtonAsIcon;
 
         public override void ExposeData()
         {
@@ -35,6 +37,7 @@ namespace SuperDimensionalStorage
             Scribe_Values.Look(ref endpointStoragePriority, "endpointStoragePriority", (int)StoragePriority.Normal);
             Scribe_Values.Look(ref separateByQuality, "separateByQuality", true);
             Scribe_Values.Look(ref separateByStuff, "separateByStuff", true);
+            Scribe_Values.Look(ref entryButtonAsIcon, "entryButtonAsIcon", false);
         }
 
         /// <summary>恢复默认值；生效后的通知与应用由 Bootstrap 负责。</summary>
@@ -53,6 +56,7 @@ namespace SuperDimensionalStorage
             endpointStoragePriority = (int)StoragePriority.Normal;
             separateByQuality = true;
             separateByStuff = true;
+            entryButtonAsIcon = false;
             ClampAll();
         }
 
@@ -122,6 +126,12 @@ namespace SuperDimensionalStorage
         public static bool SeparateByStuff
         {
             get { return Current == null || Current.separateByStuff; }
+        }
+
+        /// <summary>右下角入口是否绘制为图标；默认 false 保持文字按钮。</summary>
+        public static bool EntryButtonAsIcon
+        {
+            get { return Current != null && Current.entryButtonAsIcon; }
         }
 
         public static bool IgnorePriorityMode

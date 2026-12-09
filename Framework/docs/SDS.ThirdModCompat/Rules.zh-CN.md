@@ -84,7 +84,7 @@
 
 ## 三、来源
 
-- 规则本体：`Framework/docs/ModuleRules.zh-CN.md` 二.3 / 四 / 六.6 / 七 / 八 / 九；`ModuleResponsibilities.zh-CN.md` 八。
+- 规则本体：`超维存储框架/ModuleRules.zh-CN.md` 二.3 / 四 / 六.6 / 七 / 八 / 九；`ModuleResponsibilities.zh-CN.md` 八。
 - 代码事实：`SDS.ThirdModCompat.csproj`、`SDS_CompatServices.cs`、9 个 `SDS_CompatAdapter_*.cs`、`SDS_CompatLoader.cs`。
 - 脚本事实：`超维存储/Source/Tools/Check*.ps1`；测试：`SDS.Tests/Compat/CompatAdapterTests.cs`。
 

@@ -1,4 +1,4 @@
-﻿Updated: Oct 17, 9:44 PM
+Updated: Oct 17, 9:44 PM
 Author: 中津静流
 Beta v0.0
 Basic functionality now works end to end
@@ -339,3 +339,10 @@ Release v3.3.1
 1. Unified the mapping between mirror projections and the stock UI; refined the mirror destruction flow and its boundary conditions, preventing game crashes triggered by interaction with Dubs Bad Hygiene.
 2. Fixed a bug where display items treated complex entities outside the Hyperdimensional stock as stock, which made expedition formation fail to take ground complex entities away.
 3. Added a performance optimization maintenance table and performed a systematic performance optimization pass.
+
+Updated: Dec 8, 6:44 PM
+Author: 中津静流
+Release v3.3.2
+1. Refined the admission-condition boundary of the virtual channel: items whose defs are explicitly defined as non-destroyable no longer take the virtual channel, preventing game crashes caused by such items entering it.
+2. The bottom-right UI can now be switched to a picture; toggle it in the MOD settings.
+3. Corrected the default settings of Hyperdimensional Space for new saves to "all filters enabled + priority Important".

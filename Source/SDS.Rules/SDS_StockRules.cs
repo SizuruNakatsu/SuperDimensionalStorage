@@ -80,14 +80,23 @@ namespace SuperDimensionalStorage
 
         // ---------- 通道分流（B1 黑名单制） ----------
 
-        /// <summary>def 级通道判定：该 def 是否必须走保真（B1 黑名单制的反向结果）。</summary>
-        /// <remarks>入：def = 目标 def，可 null。出：true = 不可重建（须保真）。
-        /// 区别：与实例重载的区别是不看染色 / 充能 / 内容物 / quest / 圣物；带两层缓存（按 ignoreArt 分流）。</remarks>
+        /// <summary>def 级通道判定：该 def 是否必须走保真（B1 黑名单制的反向结果 + 可销毁前提）。</summary>
+        /// <remarks>入：def = 目标 def，可 null。出：true = 不可虚拟（须保真）。
+        /// 区别：与实例重载的区别是不看染色 / 充能 / 内容物 / quest / 圣物；带两层缓存（按 ignoreArt 分流）。
+        /// W66：不可销毁的 def 一律保真——虚拟通道 = 销毁原物 + 取出时重建，销毁不成立时入虚拟会造成账实重复。</remarks>
         public static bool RequiresPreservedStorage(ThingDef def)
         {
             if (def == null || def.category != ThingCategory.Item || SDS_StockData.IsUnfinishedDef(def))
             {
                 return false;
+            }
+            // RULE:W66
+            // 虚拟通道的必要前提是「可销毁」：Thing.Destroy 对 destroyable=false 的 def 不生效，
+            // 若入虚拟，取出重建的原物无法被原版消费 / 销毁，账本与地图会各留一份。
+            // 这类 def 只能保真（真身原样进入 preservedOwner）；判据不追溯已存在的虚拟键（B1 §12.15）。
+            if (!def.destroyable)
+            {
+                return true;
             }
             // W33：开关开启时只忽略 CompArt 这一条 def 级外观判据；其余保真判据不放宽。
             bool ignoreArt = SDS_Config.ForceWeaponApparelVirtual && IsGearDef(def);
@@ -132,8 +141,9 @@ namespace SuperDimensionalStorage
         /// W34：该保真真身是否可在「武器/装备强制虚拟化」开启后迁到虚拟通道。
         /// 只做判定，不入账；迁移专用入账在 SDS_Ledger（绕过容量 / 筛选 / 可用性门）。
         /// </summary>
-        /// <remarks>入：thing = 保真真身。出：true = 可迁移（开关开启 + 武器衣物 + 可销毁可搬运 + 开开关后不再需保真）。
-        /// 区别：与 RequiresPreservedStorage 互补——本方法要求「迁移后无需保真」，否则拒绝。</remarks>
+        /// <remarks>入：thing = 保真真身。出：true = 可迁移（开关开启 + 武器衣物 + 可搬运 + 开开关后不再需保真）。
+        /// 区别：与 RequiresPreservedStorage 互补——本方法要求「迁移后无需保真」，否则拒绝；
+        ///       可销毁前提由 W66 在 RequiresPreservedStorage 内统一判定，这里不再重复。</remarks>
         public static bool CanMigratePreservedGearToVirtual(Thing thing)
         {
             if (!SDS_Config.ForceWeaponApparelVirtual || thing == null || thing.Destroyed
@@ -141,11 +151,11 @@ namespace SuperDimensionalStorage
             {
                 return false;
             }
-            if (!IsGearDef(thing.def) || !thing.def.destroyable || !thing.def.EverHaulable)
+            if (!IsGearDef(thing.def) || !thing.def.EverHaulable)
             {
                 return false;
             }
-            // 开关开启后仍需保真的（身份 / 经济 / 战斗状态）一律不动。
+            // 开关开启后仍需保真的（身份 / 经济 / 战斗状态、以及 W66 的不可销毁）一律不动。
             return !RequiresPreservedStorage(thing);
         }
 
@@ -204,11 +214,12 @@ namespace SuperDimensionalStorage
         }
 
         /// <summary>
-        /// def 能否走虚拟通道的完整判定：不在黑名单 + 非逐件跟踪 + （默认虚拟品类 或 无 def 级非键状态）；
+        /// def 的「可重建」子判据：不在黑名单 + 非逐件跟踪 + （默认虚拟品类 或 无 def 级非键状态）；
         /// 结果按 ignoreArt 分两个字典缓存（Def 为静态数据，缓存无需清理）。
         /// 入：def = 目标 def；ignoreArt = true 时忽略 CompArt 这一条（武器衣物强制虚拟化专用）。
         /// 出：true = 可重建。
-        /// 区别：是本文件唯一的「可虚拟化」真源；RequiresPreservedStorage(def) 即它的取反。
+        /// 区别：本方法只回答「可重建」；完整虚拟通道判定由 RequiresPreservedStorage(def) 组合 W66（可销毁前提）给出，
+        ///       因此 RequiresPreservedStorage(def) 不再等于本方法的取反。
         /// </summary>
         private static bool CanRebuildDef(ThingDef def, bool ignoreArt)
         {

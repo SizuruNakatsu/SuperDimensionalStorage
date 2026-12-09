@@ -103,6 +103,11 @@ namespace SuperDimensionalStorage
             listing.Label("SDS.Settings.ZeroMeansNoPower".Translate().ToString());
             listing.Gap();
 
+            // 右下角入口表现：只影响绘制（文字按钮 / 图标），快捷键与功能不变。
+            listing.CheckboxLabeled("SDS.Settings.EntryButtonAsIcon".Translate().ToString(),
+                ref Settings.entryButtonAsIcon);
+            listing.Gap();
+
             // 品类计数口径：默认都分开＝原有行为，只影响容量计数，不改变取出还原。
             bool separateQualityBefore = Settings.separateByQuality;
             bool separateStuffBefore = Settings.separateByStuff;

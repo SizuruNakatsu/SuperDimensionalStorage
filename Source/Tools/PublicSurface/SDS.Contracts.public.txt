@@ -128,6 +128,7 @@ SDS_Config :: public const string ArrayDefName = "SDS_BuildingCapacityArray";
 SDS_Config :: public const string CoreDefName = "SDS_BuildingCore";
 SDS_Config :: public const string PortDefName = "SDS_BuildingPort";
 SDS_Config :: public static bool AllowPriorityOutflow
+SDS_Config :: public static bool EntryButtonAsIcon
 SDS_Config :: public static bool ExcludeGridFromWealth
 SDS_Config :: public static bool ForceWeaponApparelVirtual
 SDS_Config :: public static bool IgnorePriorityMode
@@ -221,6 +222,7 @@ SDS_Reservation :: public Pawn pawn;
 SDS_Reservation :: public SDS_StockKey key;
 SDS_Reservation :: public void ExposeData()
 SDS_Settings :: public bool allowPriorityOutflow;
+SDS_Settings :: public bool entryButtonAsIcon;
 SDS_Settings :: public bool excludeGridFromWealth;
 SDS_Settings :: public bool forceWeaponApparelVirtual;
 SDS_Settings :: public bool highestStoragePriority;

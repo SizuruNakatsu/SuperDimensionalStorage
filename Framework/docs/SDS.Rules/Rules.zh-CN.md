@@ -116,6 +116,13 @@
 - 实现：`SDS_AvailabilityImpl.GetTradableCount`（`RULE:R15`）/ `GetAvailableCount`（`RULE:R17`）；全局门读 `SDS_RulesImpl.Available`。
 - 检查方式：自检可用量区间；`LedgerTests.*`。
 
+### 2.6 W66 不可销毁一律保真
+
+- 规范句：`ThingDef.destroyable` 为 false 的物品一律走保真通道，先于四类默认虚拟与 W33 缩减判定；虚拟通道的必要条件是「可销毁」——虚拟 = 销毁原物 + 取出时按 key 重建，不可销毁的实物无法完成销毁，入虚拟会在取出 / 原版消费时造成账面与实物重复。判据不追溯已存在的虚拟键。
+- 实现：`SDS_StockRules.RequiresPreservedStorage(ThingDef)`（`RULE:W66`）；`CanDeposit` 复用同一结果回填 `preserved`，端点 / 账本不得另写判据。
+- 边界：只判 def 级 `destroyable`，不看实例状态；保真通道不销毁实物（`TryDepositPreserved`），不受本规则影响。
+- 检查方式：`CheckRuleIds.ps1`；`CheckRuleSingleSource.ps1` 唯一 `// RULE:W66`；`ReviewRegressionTests.NonDestroyableItem_ForcedPreserved`。
+
 ## 三、迁移期约束
 
 1. **只搬家、不复制**：任一时刻同一条规则只存在于一个实现文件；Core 删除与 Rules 新增必须在同一阶段完成。
@@ -126,7 +133,7 @@
 
 ## 四、检查方式
 
-- 已迁入的 S16 / W21 / W22 / W27 / W33 / W35 / W49 / W56 / R15 / R17 由 `CheckRuleIds.ps1` / `CheckRuleSingleSource.ps1` 校验；端点规则无独立 ID，由 `SDS.Rules.Tests/EndpointTests` 覆盖。
+- 已迁入的 S16 / W21 / W22 / W27 / W33 / W35 / W49 / W56 / W66 / R15 / R17 由 `CheckRuleIds.ps1` / `CheckRuleSingleSource.ps1` 校验；端点规则无独立 ID，由 `SDS.Rules.Tests/EndpointTests` 覆盖。
 - 账本侧规则（W26 / W34 / E1 / E2）仍按《RuleIndex.zh-CN.md》登记在 `SDS.Core/Rules.zh-CN.md` 校验。
 
 ## 五、补充口径（自 Core 规则 §十二 迁入）
@@ -186,6 +193,7 @@
 
 ### 12.14 B1 完整判据
 - 判据 = 四类默认虚拟（跳过 def 级与实例级非键状态）+ def 级 5 项 + 实例状态列举 + 身份型受保护实例（`IsProtectedThing`）；四类不是绝对虚拟，任务 / 圣物 / 人格 / 生成名 / 艺术等仍保真。
+- 虚拟通道的可销毁前提见 §2.6 W66；B1 其余判据只回答「可重建 / 无不可还原状态」，不重复该前提。
 - 「版本」不是判据。
 - 补名单优先用原版能力位，不列举 mod / defName。
 

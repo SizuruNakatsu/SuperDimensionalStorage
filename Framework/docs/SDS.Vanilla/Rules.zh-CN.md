@@ -76,7 +76,7 @@
 | `SDS_GameComponent_Grid` | `sdsReclaim`（`Deep`） | 读写都只在本组件（与本账本节点同级，新旧档同一读路径）：`PostLoadInit` → `ImportFrom`；`FinalizeInit` 兜底再导入 → `AuditRestored`（Job 目标审计 + 受保护输出巡检）。**账本不读该节点**，否则重复 | `Grep "sdsReclaim" SDS_GameComponent_Grid.cs`；`LedgerStructureTests` |
 | `SDS_VanillaState` | `sdsMirrors`（`Reference`） | 读档可能含 null；只销毁旧投影，不写账本；随后 `NotifyStockChanged` | [Interfaces.zh-CN.md](Interfaces.zh-CN.md) 1.8；`MirrorContractTests` 空世界 |
 | `SDS_VanillaState` | `depositFilter`（`Deep`） | `ThingFilter` 回调不落盘；读档后用 `NotifyFilterChanged` 重建并 `CopyAllowancesFrom` | `Grep "CopyAllowancesFrom" SDS_VanillaState.cs` |
-| `SDS_VanillaState` | `coreStoragePriority`（`Value`，默认 -1） | -1 回退 Mod 设置；写入前 `SDS_Config.Clamp`；变更后 `NotifyEndpointChanged` | `Grep "coreStoragePriority"` |
+| `SDS_VanillaState` | `coreStoragePriority`（`Value`，新档默认「重要」） | 新档默认 `Important`；旧档缺省 -1 回退 Mod 设置；写入前 `SDS_Config.Clamp`；变更后 `NotifyEndpointChanged` | `Grep "coreStoragePriority"` |
 | `SDS_VanillaState` | `sidebarUI` / `transportLoadScratch` | `Deep`；读档为空时补默认对象 | `Grep "sidebarUI\|transportLoadRequests"` |
 | 旧档迁移 | 未知 def / 缺失字段 | 保留未解析项，不丢数据；一次 `Warn` 后继续。玩家可在库存面板对未解析区二次确认后「清除」（永久删除，不可撤销；入口 `SDS_Core.ClearUnresolved`） | 代码审查 + 读档手工验证 |
 
@@ -254,7 +254,7 @@
 
 - 禁用 ≠ 删除：禁用品类仍计入容量 / 财富 / 可交易量，R15 只管读侧归零，账本与物理存量不随之消失。
 - 新品类默认可用；禁用粒度 = 品类键（不是 def，也不是单件）。
-- `ThingDef.EverHaulable` 只决定存入筛选的默认勾选：尸体 / 缩装默认不勾；基因包 / 异种胚等基因载体默认勾选。不得把它当成「可存判定」。
+- 新档存入筛选默认全开（与原版「允许全部」同口径，`SetAllowAll(null)`）；玩家改动随存档保存，读档不重置。`ThingDef.EverHaulable` 不得当成「可存判定」。
 - 禁用品类不建镜像、不参与搜索枚举；搜索侧需二次过滤，兜住 30 tick 同步窗口。
 
 ### 12.2 建镜与同步
@@ -292,6 +292,7 @@
 - 单件 owner 只取 1 件真身；整堆塞入会把「装备一件」变成「装走整堆」。
 - 读档时端点 `inputBuffer` 必须清理三类失效残留：与存活保真真身同 `thingID` 的重复副本、`Destroyed`、零栈；清理只在 `SDS_EndpointUtility.PruneLoadedBuffer` 实现，丢弃副本不 Split、不 Destroy、不改数量。
 - `FlushInputBufferItem` 遇到 `Destroyed` / 零栈 / 已被其它 owner 持有的条目时，只从缓冲移除，不得再入账。
+- `FlushInputBufferItem` 执行期间，同一端点的 `SDS_EndpointBuffer.TryAdd` 只记录、不得再次触发 flush（不可重入闸）；入账失败只能经 `EjectToMap` 退回地图，禁止回灌输入缓冲形成重试闭环。
 - 取量口径见《RuleIndex.zh-CN.md》W30 / W58 / W59；唯一实现分别是 `SDS_JobTargetAdapter.TakeCountForSlot`（逃生门）、`SDS_HaulCountIntent`（数量缺失）、`SDS_MirrorConsumeSeam`（消费点物化），本节不复述。
 - 翻译判据：同一动作作用于真实容器内容物时，是否会让它离场；`DeSpawn` / 读档 / 卸载豁免。
 - `Wear`：先 `DeSpawnOrDeselect`，再校验部位 / biocode / `PawnCanWear`；装备走 `AddEquipment → TryAdd`，属 Container 通道。

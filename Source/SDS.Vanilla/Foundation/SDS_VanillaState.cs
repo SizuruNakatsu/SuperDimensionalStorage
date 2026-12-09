@@ -28,7 +28,8 @@ namespace SuperDimensionalStorage
             new Dictionary<Map, EndpointCache>();
 
         internal ThingFilter depositFilter;
-        internal int coreStoragePriority = -1;
+        /// <summary>本存档的核心优先级；新档默认「重要」。旧档缺省 -1 = 未设置过，回退 Mod 设置。</summary>
+        internal int coreStoragePriority = (int)StoragePriority.Important;
         internal bool introNoticeShown;
         internal SDS_SidebarUIState sidebarUI = new SDS_SidebarUIState();
         internal List<Thing> mirrorScratch = new List<Thing>();
@@ -79,38 +80,13 @@ namespace SuperDimensionalStorage
         }
 
         /// <summary>
-        /// 默认只勾选可重建的普通物品与基因载体；尸体 / 缩装家具默认不勾选，由玩家手动开启。
-        /// 与冻结版 SDS_DepositRules.AllowedByDefault 同口径（Core 的规则是 internal，Vanilla 不能直接引用）。
+        /// 新档默认筛选全开（与原版「允许全部」同口径）；玩家改过的筛选随存档保存，读档不重置。
         /// </summary>
         private ThingFilter BuildDefaultDepositFilter()
         {
             ThingFilter filter = new ThingFilter(NotifyFilterChanged);
-            filter.SetDisallowAll();
-            List<ThingDef> defs = DefDatabase<ThingDef>.AllDefsListForReading;
-            for (int i = 0; i < defs.Count; i++)
-            {
-                ThingDef def = defs[i];
-                if (AllowedByDefault(def))
-                {
-                    filter.SetAllow(def, true);
-                }
-            }
+            filter.SetAllowAll(null);
             return filter;
-        }
-
-        private static bool AllowedByDefault(ThingDef def)
-        {
-            if (def == null || def.category != ThingCategory.Item)
-            {
-                return false;
-            }
-            Type cls = def.thingClass;
-            if (SDS_Rules.IsLegacyUnrebuildableDef(def))
-            {
-                return cls != null && typeof(GeneSetHolderBase).IsAssignableFrom(cls);
-            }
-            // 普通物品（无论虚拟还是命中黑名单后保真）默认勾选。
-            return def.EverHaulable;
         }
 
         private void NotifyFilterChanged()
@@ -121,7 +97,7 @@ namespace SuperDimensionalStorage
 
         // ---------- 核心优先级（存档级） ----------
 
-        /// <summary>本存档的核心优先级；-1 = 未设置过，回退到 Mod 设置。</summary>
+        /// <summary>本存档的核心优先级；新档默认「重要」；旧档 -1 = 未设置过，回退到 Mod 设置。</summary>
         internal StoragePriority CoreStoragePriority
         {
             get

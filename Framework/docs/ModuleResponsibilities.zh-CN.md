@@ -81,7 +81,7 @@
   SDS.Core.Tests/SDS.Core.Tests.csproj
   SDS.Rules.Tests/SDS.Rules.Tests.csproj
   Tools/Check*.ps1
-Framework/docs/                         ← 设计文档与登记数据（不放代码）
+超维存储框架/                         ← 设计文档与登记数据（不放代码）
   DesignPrinciples.zh-CN.md  ModuleRules.zh-CN.md  ModuleResponsibilities.zh-CN.md  ModuleInterfaces.zh-CN.md  DataFlow.zh-CN.md
   RuleIndex.zh-CN.md  PatchInventory.zh-CN.md  PublicAPI.zh-CN.md  DiagnosticsCoverage.zh-CN.md
   SDS.Contracts/   SDS.Diag/   SDS.Core/   SDS.Rules/   SDS.Api/

@@ -204,6 +204,7 @@ public class SDS_Settings : ModSettings
     public int gridCapacity, capacityPerArray; public float corePower, arrayPower, portPower;
     public bool excludeGridFromWealth, playerFactionOnlyAccess, allowPriorityOutflow, highestStoragePriority, forceWeaponApparelVirtual;
     public int endpointStoragePriority; public bool separateByQuality, separateByStuff;
+    public bool entryButtonAsIcon;
     public override void ExposeData(); public void ResetToDefaults(); public void ClampAll();
 }
 
@@ -211,7 +212,7 @@ public static class SDS_Config
 {
     public static SDS_Settings Current;
     public static int GridCapacity { get; } public static int CapacityPerArray { get; } public static bool SeparateByQuality { get; } public static bool SeparateByStuff { get; }
-    public static bool IgnorePriorityMode { get; } public static bool ForceWeaponApparelVirtual { get; } public static bool ExcludeGridFromWealth { get; } public static bool PlayerFactionOnlyAccess { get; } public static bool AllowPriorityOutflow { get; } public static StoragePriority CoreStoragePriority { get; }
+    public static bool IgnorePriorityMode { get; } public static bool ForceWeaponApparelVirtual { get; } public static bool ExcludeGridFromWealth { get; } public static bool PlayerFactionOnlyAccess { get; } public static bool AllowPriorityOutflow { get; } public static bool EntryButtonAsIcon { get; } public static StoragePriority CoreStoragePriority { get; }
     public static int ClampGridCapacity(int value); public static int ClampCapacityPerArray(int value);
     public static int Clamp(int value, int min, int max); public static float Clamp(float value, float min, float max);
 }

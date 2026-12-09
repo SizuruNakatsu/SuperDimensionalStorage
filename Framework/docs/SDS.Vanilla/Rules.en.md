@@ -1,4 +1,4 @@
-﻿# SDS.Vanilla Rules
+# SDS.Vanilla Rules
 
 > Purpose: the item-by-item verifiable implementation constraints of this module. The rule bodies of W / R / E are in §10 of this document (authoritative summary); the bodies of the S series are authoritative in §9 of this document; the mirror visibility conclusions are in §11; all other sections of this document only record implementation sites and verification methods.
 > Signatures: see [Interfaces.en.md](Interfaces.en.md); global hard constraints: see ModuleRules.en.md; the reasoning behind the rules: see [DesignDecisions.en.md](DesignDecisions.en.md); patch counts and file distribution: see PatchInventory.en.md.
@@ -292,6 +292,7 @@ Additionally, `SDS_SelfCheck.Register(new SDS_VanillaDiagnostics())` only regist
 - Single-item owners take exactly 1 true body; stuffing the whole stack would turn "equip one" into "haul away the whole stack".
 - On load, endpoint `inputBuffer` must be cleared of three classes of stale residue: duplicate copies sharing a `thingID` with a live preserved true body, `Destroyed` things, and zero stacks; the cleanup lives only in `SDS_EndpointUtility.PruneLoadedBuffer` — discarded copies are not Split, not Destroyed, and their counts are not changed.
 - When `FlushInputBufferItem` encounters `Destroyed` / zero-stack / already-owned-by-another-owner entries, it only removes them from the buffer and must not re-post them.
+- While `FlushInputBufferItem` is running, `SDS_EndpointBuffer.TryAdd` on the same endpoint only records and must not trigger another flush (non-reentrant gate); a failed posting can only return to the map via `EjectToMap` — feeding back into the input buffer to form a retry loop is forbidden.
 - Take-amount measures: see RuleIndex.en.md W30 / W58 / W59; the sole implementations are `SDS_JobTargetAdapter.TakeCountForSlot` (escape hatch), `SDS_HaulCountIntent` (count shortfall), and `SDS_MirrorConsumeSeam` (consume-point materialization); this section does not restate them.
 - Translation criterion: would the same action, applied to real container contents, make them leave? `DeSpawn` / loading / unloading are exempt.
 - `Wear`: `DeSpawnOrDeselect` first, then validate body part / biocode / `PawnCanWear`; equipment goes `AddEquipment → TryAdd`, on the Container channel.
@@ -316,7 +317,6 @@ Additionally, `SDS_SelfCheck.Register(new SDS_VanillaDiagnostics())` only regist
 - Loading row identity: when a row has multiple virtual display-thing keys, `TrySelectLoadRow` takes the first key with "availability > 0"; with multiple preserved buckets it tries each and picks any bucket from which "this trip can take the whole bucket's true bodies", **no fail-closed, no zeroing**. Bucket resolution itself stays fail-closed (0 or >1 bucket hits return null; never aggregate by key); the preserved per-trip take is also capped by the display thing's representable-unit limit.
 
 ### 12.7 Periodic Safety Nets and Debounce
-
 - Map signature and stock nudges check once per **30 ticks**: `CheckMapSignature` + `TickStockNudges`; map changes converge within at most 30 ticks, and the wealth / apparel alerts themselves have 300 / 600-tick debounce.
 - The structure safety net remains **250 ticks** but fetches buildings precisely by the three defs `SDS_BuildingCore` / `SDS_BuildingPort` / `SDS_BuildingCapacityArray`, no longer scanning all `BuildingArtificial`.
 - The safety net calls `SDS_MirrorService.NotifyStockChanged()` and `SDS_AccessPointResolver.Invalidate()` only when `ReconcileStructures` returns `changed`; `Reconcile` already compares `Operational`, so core power loss / recovery goes through the `changed` branch and needs no unconditional re-evaluation.

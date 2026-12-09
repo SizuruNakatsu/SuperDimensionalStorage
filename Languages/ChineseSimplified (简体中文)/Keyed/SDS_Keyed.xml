@@ -132,6 +132,7 @@
     <SDS.Settings.SeparateQuality>按品质分开计算品类</SDS.Settings.SeparateQuality>
     <SDS.Settings.SeparateStuff>按材质分开计算品类</SDS.Settings.SeparateStuff>
     <SDS.Settings.SeparateDesc>以上两项只影响「品类数量上限」的计数口径。</SDS.Settings.SeparateDesc>
+    <SDS.Settings.EntryButtonAsIcon>右下角替换为图标</SDS.Settings.EntryButtonAsIcon>
     <SDS.Window.OutputRecords>记录（选择要输出的那一档材质／品质）：</SDS.Window.OutputRecords>
 
     <SDS.Settings.Hotkeys>快捷键</SDS.Settings.Hotkeys>

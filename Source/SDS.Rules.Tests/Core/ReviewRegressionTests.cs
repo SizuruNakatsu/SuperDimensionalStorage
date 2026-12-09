@@ -8,7 +8,7 @@ namespace SuperDimensionalStorage
 {
     /// <summary>
     /// Rules 审查回归：VirtualHandoff 拒绝、保真预留幂等边界、镜像物理件数不一致回充、
-    /// 容量“同品类多件占一名额 / 通道分开计”口径。
+    /// W66 不可销毁一律保真、容量“同品类多件占一名额 / 通道分开计”口径。
     /// </summary>
     public class ReviewRegressionTests
     {
@@ -148,6 +148,52 @@ namespace SuperDimensionalStorage
             Assert.Equal(2L, SDS_Core.UsedCapacity);
             Assert.Equal(1L, env.Ledger.GetCount(new SDS_StockKey(def, null, -1)));
             Assert.Equal(1L, env.Ledger.GetPreservedCount(new SDS_StockKey(def, null, -1, true)));
+        }
+
+        /// <summary>
+        /// W66：不可销毁的 Item 一律保真，不允许进入虚拟通道。
+        /// 虚拟 = 销毁原物 + 取出时重建；destroyable=false 的 def 无法完成销毁，
+        /// 若入虚拟会在取出 / 原版消费时形成「账面 + 实物」重复。
+        /// </summary>
+        [Fact]
+        public void NonDestroyableItem_ForcedPreserved()
+        {
+            RulesTestEnv env = RulesTestEnv.Create(capacity: 30);
+            env.AddStructure(SDS_StructureKind.Core);
+            ThingDef def = CoreTestKit.Def("W66_NonDestroyable_" + Guid.NewGuid().ToString("N"));
+            def.destroyable = false;
+            Thing thing = CoreTestKit.Make(def, 4);
+            SDS_StockKey virtualKey = new SDS_StockKey(def, null, -1);
+            SDS_StockKey preservedKey = new SDS_StockKey(def, null, -1, true);
+
+            Assert.True(SDS_Rules.RequiresPreservedStorage(def));
+            Assert.True(SDS_Rules.CanDeposit(thing));
+            Assert.True(SDS_Rules.TryDeposit(thing, env.Port, out int accepted));
+            Assert.Equal(4, accepted);
+            Assert.False(thing.Destroyed);
+            Assert.Equal(0L, env.Ledger.GetCount(virtualKey));
+            Assert.Equal(4L, env.Ledger.GetPreservedCount(preservedKey));
+
+            List<Thing> stored = new List<Thing>();
+            env.Ledger.AppendPreservedThings(stored);
+            Assert.Contains(stored, t => ReferenceEquals(t, thing));
+        }
+
+        /// <summary>W66 反向守卫：可销毁的普通 Item 仍走虚拟通道，不被误分流到保真。</summary>
+        [Fact]
+        public void DestroyableItem_StaysVirtual()
+        {
+            RulesTestEnv env = RulesTestEnv.Create(capacity: 30);
+            env.AddStructure(SDS_StructureKind.Core);
+            ThingDef def = CoreTestKit.Def("W66_Destroyable_" + Guid.NewGuid().ToString("N"));
+            Thing thing = CoreTestKit.Make(def, 3);
+
+            Assert.False(SDS_Rules.RequiresPreservedStorage(def));
+            Assert.True(SDS_Rules.TryDeposit(thing, env.Port, out int accepted));
+            Assert.Equal(3, accepted);
+            Assert.True(thing.Destroyed);
+            Assert.Equal(3L, env.Ledger.GetCount(new SDS_StockKey(def, null, -1)));
+            Assert.Equal(0L, env.Ledger.GetPreservedCount(new SDS_StockKey(def, null, -1, true)));
         }
 
         private sealed class WrongCountMirrorPhysical : ISDS_MirrorPhysical

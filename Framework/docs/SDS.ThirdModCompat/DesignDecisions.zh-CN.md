@@ -140,7 +140,7 @@
 
 ## 五、来源
 
-- 规则：`Framework/docs/ModuleRules.zh-CN.md` 6.6 / 七 / 八；`ModuleResponsibilities.zh-CN.md` 二；`ModuleInterfaces.zh-CN.md` 一.1.2 / 五 / 六。
+- 规则：`超维存储框架/ModuleRules.zh-CN.md` 6.6 / 七 / 八；`ModuleResponsibilities.zh-CN.md` 二；`ModuleInterfaces.zh-CN.md` 一.1.2 / 五 / 六。
 - 代码：`超维存储/Source/SDS.ThirdModCompat/SDS_CompatServices.cs`、9 个 `SDS_CompatAdapter_*.cs`、`SDS.ThirdModCompat.csproj`；`SDS.Bootstrap/SDS_CompatLoader.cs`。
 - 旧实现对照：见第一章「历史决策与坑」与第二章「旧实现 → 新实现的差异与坑」。
 - 测试：`超维存储/Source/SDS.Tests/Compat/CompatAdapterTests.cs`。

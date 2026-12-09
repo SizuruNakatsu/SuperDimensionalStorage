@@ -88,6 +88,7 @@
 | W63 | When a cell-only Job's best destination is a Hyperdimensional building endpoint and the executor's own port is unavailable, the drop point must be rewritten to that endpoint's `AccessCellOf` (basic standing measure; falls back to the building cell when not standable; walkability not guaranteed), and ledgered through the sole drop-cell entry; when the drop point is unreachable, cannot be resolved, or ledgering fails, yield or land per vanilla "no empty storage space"; the best-destination baseline = `StoragePriority.Unstored` (the same measure as the cell-only WorkGiver). | SDS.Vanilla/Rules §10 | SDS_CellOnlyDestinationFold.cs | `CheckRuleIds.ps1`: ID/anchor exists; `CheckRuleSingleSource.ps1`: unique marker |
 | W64 | The reservation phase of the self-built `SDS_DepositToGrid` only reserves and never prunes: `targetQueueA` / `countQueue` / `targetA` are fixed at dispatch time, and `TryMakePreToilReservations` must not alter the queue; invalid / stolen targets are skipped by `StartNextPickup` with a failure cooldown; a single-target reservation failure must not make a non-queued Job fail to start (the vanilla `TryMakePreToilReservations returned false` warning must not be triggered); endpoint invalidation is ended by the first Toil as incompletable. | SDS.Vanilla/Rules §10 | SDS_Destinations.cs | `CheckRuleIds.ps1`: ID/anchor exists |
 | W65 | A mirror's category key is provided only by the "mirror → key" reverse index registered at creation time; `SDS_Rules.TryGetStockKey` consults that index first for mirrors and must not infer the channel from instance fields based on the current `RequiresPreservedStorage`; `TryTakeMirror` / W19 / W58 / W60 share this single entry point; the non-mirror path is unchanged. | SDS.Rules/Rules §1 | `SDS_RulesImpl.cs` | `CheckRuleIds.ps1`: ID/anchor exists |
+| W66 | Non-destroyable items always go preserved: items whose `ThingDef.destroyable` is false take the preserved channel, ahead of the four default virtual categories and the W33 shrink judgment; the necessary condition of the virtual channel is "destroyable" — a non-destroyable item entering the virtual channel would duplicate ledger vs. reality at take-out / vanilla consumption; the criterion does not retroactively affect existing virtual keys. | SDS.Rules/Rules §2 | `SDS_StockRules.cs` | `CheckRuleIds.ps1`: ID/anchor exists; `CheckRuleSingleSource.ps1`: unique marker |
 
 ## Sole Implementation Registry (Machine Check)
 
@@ -119,6 +120,7 @@
 | S16 | SDS.Rules/SDS_BillSupplyPlanner.cs | Third-party ingredient replenishment planning |
 | W56 | SDS.Rules/SDS_Availability.cs | Take clamp |
 | W57 | SDS.Vanilla/Jobs/SDS_Destinations.cs | Sole manual deposit decision (manual = forced) |
+| W66 | SDS.Rules/SDS_StockRules.cs | Non-destroyable always preserved (the virtual channel's precondition) |
 
 ## Maintenance Scripts
 

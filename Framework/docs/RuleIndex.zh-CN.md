@@ -1,7 +1,7 @@
 ﻿# 规则索引（派生文档，不定义规则）
 
 > **本文件不定义任何规则**，只登记「规则 ID ↔ 规范句 ↔ 权威文档 ↔ 代码锚点 ↔ 机器校验」。
-> 规则正文以「权威文档」为准，全部位于本框架（`Framework/docs/`）内；旧框架自 2026-11-12 起为纯历史存档，不再被任何脚本或文档引用。
+> 规则正文以「权威文档」为准，全部位于本框架（`超维存储框架/`）内；旧框架自 2026-11-12 起为纯历史存档，不再被任何脚本或文档引用。
 >
 > 约定：
 >
@@ -88,6 +88,7 @@
 | W63 | cell-only Job 的最佳目的地是超维建筑端点且执行者自身端口不可用时，落点必须改写为该端点 `AccessCellOf`（基础站位口径，不可站时兜底建筑格，不保证可走），由唯一落格入口入账；落点不可达、无法解析或入账失败时按原版「无空余储存空间」退让或落地；最佳目的地基线 = `StoragePriority.Unstored`（与 cell-only WorkGiver 同口径）。 | SDS.Vanilla/规则 §十 | SDS_CellOnlyDestinationFold.cs | `CheckRuleIds.ps1`：ID/锚点存在；`CheckRuleSingleSource.ps1`：唯一标记 |
 | W64 | 自建 `SDS_DepositToGrid` 的预留阶段只预留、不清洗：`targetQueueA` / `countQueue` / `targetA` 在派活时定型，`TryMakePreToilReservations` 不得删改队列；失效 / 被抢的目标由 `StartNextPickup` 跳过并记失败冷却；单目标预留失败不得让非排队 Job 启动失败（不得触发原版 `TryMakePreToilReservations returned false` 警告）；端点失效由首个 Toil 按不可完成结束。 | SDS.Vanilla/规则 §十 | SDS_Destinations.cs | `CheckRuleIds.ps1`：ID/锚点存在 |
 | W65 | 镜像的品类键只由创建时登记的「镜像 → 键」反向索引提供；`SDS_Rules.TryGetStockKey` 对镜像先查索引，不得按当前 `RequiresPreservedStorage` 从实例字段反推通道；`TryTakeMirror` / W19 / W58 / W60 共用这一入口；非镜像路径不变。 | SDS.Rules/规则 §一 | `SDS_RulesImpl.cs` | `CheckRuleIds.ps1`：ID/锚点存在 |
+| W66 | 不可销毁一律保真：`ThingDef.destroyable` 为 false 的物品走保真通道，先于四类默认虚拟与 W33 缩减判定；虚拟通道的必要条件是「可销毁」，不可销毁物入虚拟会在取出 / 原版消费时造成账实重复；判据不追溯已存在的虚拟键。 | SDS.Rules/规则 §二 | `SDS_StockRules.cs` | `CheckRuleIds.ps1`：ID/锚点存在；`CheckRuleSingleSource.ps1`：唯一标记 |
 
 ## 唯一实现登记（机器校验）
 
@@ -119,6 +120,7 @@
 | S16 | SDS.Rules/SDS_BillSupplyPlanner.cs | 第三方补料规划 |
 | W56 | SDS.Rules/SDS_Availability.cs | 取用夹取 |
 | W57 | SDS.Vanilla/Jobs/SDS_Destinations.cs | 手动存入唯一决议（手动 = forced） |
+| W66 | SDS.Rules/SDS_StockRules.cs | 不可销毁一律保真（虚拟通道前提） |
 
 ## 维护脚本
 

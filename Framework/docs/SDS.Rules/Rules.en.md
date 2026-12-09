@@ -1,4 +1,4 @@
-﻿# SDS.Rules · Rules
+# SDS.Rules · Rules
 
 > Positioning: The checkable checklist and rule body of "what this module must comply with".
 > **Current status (P5, migration complete)**: Endpoint resolution, bill supply, decision layer, and process layer rules have all been migrated in; `SDS.Core/Rules.en.md` keeps only ledger-side rules. During migration **normative sentences remain verbatim unchanged**; only the authoritative document and code anchors change.
@@ -116,6 +116,13 @@ Verification: code review of `ExecuteMirror`; `SDS.Rules.Tests/Core/ReviewRegres
 - Implementation: `SDS_AvailabilityImpl.GetTradableCount` (`RULE:R15`) / `GetAvailableCount` (`RULE:R17`); the global gate reads `SDS_RulesImpl.Available`.
 - Verification: self-check availability range; `LedgerTests.*`.
 
+### 2.6 W66 Non-Destroyable Always Preserved
+
+- Normative sentence: items whose `ThingDef.destroyable` is false always take the preserved channel, ahead of the four default virtual categories and the W33 shrink judgment; the necessary condition of the virtual channel is "destroyable" — virtual = destroying the original thing + rebuilding by key on take-out, and a non-destroyable thing cannot complete the destruction, so entering the virtual channel would duplicate ledger vs. reality at take-out / vanilla consumption. The criterion is not retroactive to existing virtual keys.
+- Implementation: `SDS_StockRules.RequiresPreservedStorage(ThingDef)` (`RULE:W66`); `CanDeposit` reuses the same result to fill in `preserved`; endpoints / the ledger must not write another criterion.
+- Boundary: only the def-level `destroyable` is judged, never instance state; the preserved channel does not destroy the thing (`TryDepositPreserved`) and is unaffected by this rule.
+- Verification: `CheckRuleIds.ps1`; the sole `// RULE:W66` via `CheckRuleSingleSource.ps1`; `ReviewRegressionTests.NonDestroyableItem_ForcedPreserved`.
+
 ## 3. Migration-Period Constraints
 
 1. **Move, never copy**: at any moment the same rule exists in exactly one implementation file; Core deletions and Rules additions must complete within the same phase.
@@ -126,7 +133,7 @@ Verification: code review of `ExecuteMirror`; `SDS.Rules.Tests/Core/ReviewRegres
 
 ## 4. Verification
 
-- The migrated S16 / W21 / W22 / W27 / W33 / W35 / W49 / W56 / R15 / R17 are validated by `CheckRuleIds.ps1` / `CheckRuleSingleSource.ps1`; endpoint rules have no standalone ID and are covered by `SDS.Rules.Tests/EndpointTests`.
+- The migrated S16 / W21 / W22 / W27 / W33 / W35 / W49 / W56 / W66 / R15 / R17 are validated by `CheckRuleIds.ps1` / `CheckRuleSingleSource.ps1`; endpoint rules have no standalone ID and are covered by `SDS.Rules.Tests/EndpointTests`.
 - Ledger-side rules (W26 / W34 / E1 / E2) are still registered per RuleIndex.en.md and validated in `SDS.Core/Rules.en.md`.
 
 ## 5. Supplementary Semantics (Migrated from Core Rules §12)
@@ -186,6 +193,7 @@ When an endpoint and a vanilla candidate tie, the endpoint wins — this is an *
 
 ### 12.14 The Complete B1 Criteria
 - Criteria = the four default-virtual categories (skipping def-level and instance-level non-key state) + the 5 def-level items + the instance-state enumeration + identity-type protected instances (`IsProtectedThing`); the four categories are not absolutely virtual — quests / relics / personality / generated names / art etc. still stay preserved.
+- The destroyable precondition of the virtual channel is in §2.6 W66; the rest of the B1 criteria only answer "rebuildable / no unrecoverable state" and do not repeat that precondition.
 - "Version" is not a criterion.
 - When extending the list, prefer vanilla capability bits; never enumerate mods / defNames.
 
@@ -281,3 +289,4 @@ The static gate, the ordering, and the reachability-checked-only-for-the-winner 
 - Reservation entries are int: when a single key's requested total exceeds `int.MaxValue`, the whole transaction fails with a `Fail` log; silent truncation is forbidden.
 - Mirror withdrawal (`ExecuteMirror`) must confirm `GetReserved(owner, key) >=` the actual debit count (`min(quantity, mirror.stackCount)`) before debiting.
 - The idempotent branch of `TryReserveForJob` backfills the existing reservation quantity and never shrinks it to a later, smaller `maxStackSpace`; the caller must clamp by itself before materialization / delivery, or release and rebuild the reservation to the new space.
+

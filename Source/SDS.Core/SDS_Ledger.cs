@@ -1138,6 +1138,14 @@ namespace SuperDimensionalStorage
             {
                 return false;
             }
+            // W66 断言：虚拟通道的必要前提是「可销毁」。规则判据在 SDS_StockRules（不可销毁一律保真）；
+            // 这里只做 fail-fast：绕过 CanDeposit 的入口（回充 / API / 旧键物化）不得启动「摘出 → 入账 → 销毁」链。
+            if (thing.def == null || !thing.def.destroyable)
+            {
+                SDS_Diag.Fail("虚拟入账/不可销毁（已拒绝）",
+                    SDS_Diag.Ctx(thing.MapHeld, null, thing, null, "units=" + thing.stackCount));
+                return false;
+            }
             // 通道守卫：账本已持有的真身不得走通用虚拟入账（保真 → 虚拟只允许 W34 专用迁移），
             // 否则会绕过 W34 的开关 / 预留 / 品类门禁，并在摘出后留下未标脏的保真索引。
             if (IsPreservedIdentityOccupied(thing))

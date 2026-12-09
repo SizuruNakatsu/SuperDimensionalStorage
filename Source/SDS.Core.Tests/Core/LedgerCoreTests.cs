@@ -198,5 +198,27 @@ namespace SuperDimensionalStorage
             Assert.Single(env.Ledger.SnapshotView);
             Assert.Equal(2L, env.Ledger.SnapshotView[0].count);
         }
+
+        /// <summary>
+        /// W66 断言：虚拟通道的必要前提是「可销毁」。绕过 CanDeposit 的入口
+        /// 必须在产生任何副作用（摘出 / 入账 / 销毁）之前被拒绝。
+        /// </summary>
+        [Fact]
+        public void ConvertThingToVirtual_NonDestroyable_RejectedWithoutSideEffects()
+        {
+            CoreTestEnv env = CoreTestEnv.Create(capacity: 30);
+            ThingDef def = CoreTestKit.Def("W66Assert_" + Guid.NewGuid().ToString("N"));
+            def.destroyable = false;
+            Thing thing = CoreTestKit.Make(def, 3);
+            SDS_StockKey key = new SDS_StockKey(def, null, -1);
+            object[] args = { thing, 0 };
+
+            Assert.False((bool)CoreTestKit.InvokeInternal(env.Ledger,
+                "TryConvertThingToVirtual", args));
+            Assert.Equal(0, (int)args[1]);
+            Assert.False(thing.Destroyed);
+            Assert.Null(thing.holdingOwner);
+            Assert.Equal(0L, env.Ledger.GetCount(key));
+        }
     }
 }

@@ -280,7 +280,7 @@
 
 | 补丁类 | 节点 | 层 | 理由 | 权威 | 规则 | 作用 |
 |---|---|---|---|---|---|---|
-| `Patch_SDS_PlaySettingsButton` | `PlaySettings.DoPlaySettingsGlobalControls` | 边界 | 规则 | SDS.Vanilla/规则 §十 | — | 右下角「超维」入口按钮（开关右侧侧边栏） |
+| `Patch_SDS_PlaySettingsButton` | `PlaySettings.DoPlaySettingsGlobalControls` | 边界 | 规则 | SDS.Vanilla/规则 §十 | — | 右下角「超维」入口（开关右侧侧边栏）：默认文字按钮，设置项开启且图标可加载时改画图标，缺图回退文字 |
 | `Patch_SDS_Hotkeys` | `WindowStack.HandleEventsHighPriority` | 边界 | 规则 | SDS.Vanilla/规则 §十 | — | 输入路由：设置页按键捕获、C 开关侧边栏、Q 在有选中行时输出、输出对话框鼠标中键确认。让位口径统一由 `SDS_Hotkeys.MustYieldHotkey` 判定：建造模式 / 屏幕上有同键 gizmo（原版把 `Designator_Cancel` 复用到取消种植 / 取消施工 / 清除优先工作）/ `Targeter` 选目标 / 文本输入聚焦 / 吸收输入窗口 / 搜索框 —— 命中任一条都不消费事件 |
 
 ## 十、动态补丁（无 `[HarmonyPatch]` 特性）

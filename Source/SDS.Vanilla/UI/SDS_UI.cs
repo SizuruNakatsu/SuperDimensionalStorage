@@ -1210,16 +1210,48 @@ namespace SuperDimensionalStorage
         }
     }
 
-    /// <summary>右下角入口：在 PlaySettings 那一排里加一个带文字的「超维」按钮。</summary>
+    /// <summary>
+    /// 右下角入口：在 PlaySettings 那一排里加一个「超维」入口。
+    /// 默认文字按钮；Mod 设置开启后改为图标（快捷键与功能不变）。
+    /// </summary>
     [HarmonyPatch(typeof(PlaySettings), "DoPlaySettingsGlobalControls")]
     internal static class Patch_SDS_PlaySettingsButton
     {
+        /// <summary>图标路径（对应 Textures/SuperDimensionalStorage/UI/buttonUI.png）。</summary>
+        private const string IconPath = "SuperDimensionalStorage/UI/buttonUI";
+
         private static void Postfix(WidgetRow row, bool worldView)
         {
             if (worldView || row == null)
             {
                 return;
             }
+            try
+            {
+                string tip = "SDS.Window.TitleTip".Translate().ToString() + "\n"
+                    + SDS_Hotkeys.HotkeyHintText();
+                if (SDS_Config.EntryButtonAsIcon)
+                {
+                    Texture2D icon = ContentFinder<Texture2D>.Get(IconPath, false);
+                    if (icon != null)
+                    {
+                        if (row.ButtonIcon(icon, tip))
+                        {
+                            SDS_Hotkeys.ToggleSidebar();
+                        }
+                        return;
+                    }
+                }
+                DrawTextButton(row, tip);
+            }
+            catch (Exception e)
+            {
+                SDS_Diag.ErrorOnce("PlaySettings 超维按钮绘制失败（已忽略）", e);
+            }
+        }
+
+        private static void DrawTextButton(WidgetRow row, string tip)
+        {
             GameFont prevFont = Text.Font;
             try
             {
@@ -1227,17 +1259,11 @@ namespace SuperDimensionalStorage
                 string text = "SDS.Button.Label".Translate().ToString();
                 Rect rect = row.ButtonRect(text, 24f);
                 rect.height = 22f;
-                TooltipHandler.TipRegion(rect,
-                    "SDS.Window.TitleTip".Translate().ToString() + "\n"
-                    + SDS_Hotkeys.HotkeyHintText());
+                TooltipHandler.TipRegion(rect, tip);
                 if (Widgets.ButtonText(rect, text.Truncate(rect.width - 4f)))
                 {
                     SDS_Hotkeys.ToggleSidebar();
                 }
-            }
-            catch (Exception e)
-            {
-                SDS_Diag.ErrorOnce("PlaySettings 超维按钮绘制失败（已忽略）", e);
             }
             finally
             {

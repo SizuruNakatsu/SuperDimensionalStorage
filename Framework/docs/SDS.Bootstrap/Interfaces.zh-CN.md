@@ -37,6 +37,7 @@ public class SDS_Mod : Mod
 | 复选框 | `highestStoragePriority` | 变化即 `SDS_Rules.NotifyEndpointChanged()` + `SDS_Vanilla.ApplyStoragePriorityToEndpoints()`；开启时同时关闭 `allowPriorityOutflow` |
 | 复选框 | `allowPriorityOutflow` | 首次勾选先弹确认框；确认后置真并关闭 `highestStoragePriority`（若原为开则同步刷新优先级）；取消保持关闭 |
 | 复选框 | `forceWeaponApparelVirtual` | 首次勾选先退回 `false` 并弹确认框；确认后置真，游戏中调 `SDS_Rules.ConvertPreservedGearToVirtual()` |
+| 复选框 | `entryButtonAsIcon` | 无副作用；Vanilla 每次绘制现读 `SDS_Config.EntryButtonAsIcon`（默认 `false`＝文字按钮） |
 | 快捷键区 | 原版 `KeyPrefs`（Open / Output / Use） | 设置 / 清除 / 恢复默认均转 `SDS_Vanilla` |
 | 按钮 | `ResetToDefaults()` | 立即 `SDS_SettingsApplier.ApplyPowerAndPriority` + `RefreshWealth` |
 

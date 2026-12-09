@@ -155,6 +155,7 @@ Scribe_Collections.Look(ref preservedScratch, "preservedThings", LookMode.Deep);
 
 - 「摘出原容器 → 入账 → 销毁」三步只在 `SDS_Ledger.TryConvertThingToVirtual` 实现；存入（`SDS_Rules.TryDeposit`）与回充（`SDS_ReturnUtility.ReturnVirtual`）都只调它，禁止各入口再写一遍。
 - 销毁未生效（`!thing.Destroyed`，含 `Destroy()` 抛异常）必须回滚入账并回挂原容器；回滚量夹到当前存量，不得把同键其它存量一并扣掉。
+- W66 断言：本方法在产生任何副作用前校验 `thing.def.destroyable`，不满足即记 `Fail` 并拒绝；分流判据以 W66 为唯一权威，本方法不重复定义规则。
 - 例外：保真通道入账不销毁实物，走 `TryDepositPreserved`；W34 存量迁移是独立的迁移专用入账，不属于本条。
 
 ### 12.31 存活保真真身的唯一判据

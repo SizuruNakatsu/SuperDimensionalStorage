@@ -148,6 +148,8 @@ namespace SuperDimensionalStorage
         /// <summary>
         /// 单件事务：只处理这一件；成功即离开缓冲，失败立刻退回地图。
         /// 入账只调用 SDS_EndpointHandle.TryDeposit，不在这里复制 SplitOff / Destroy 逻辑。
+        /// 不可重入：同一缓冲已有 flush 在执行时，本次不嵌套（由外层收尾），
+        /// 避免账本失败回挂输入缓冲后再次触发 flush 形成互递归。
         /// </summary>
         internal static void FlushInputBufferItem(ISDS_StorageEndpoint endpoint, Thing thing)
         {
@@ -161,6 +163,14 @@ namespace SuperDimensionalStorage
                 || (thing.holdingOwner != null && !ReferenceEquals(thing.holdingOwner, buffer)))
             {
                 buffer.Remove(thing);
+                return;
+            }
+            // 接口类型是 ThingOwner，实际锁定的缓冲类型是 SDS_EndpointBuffer；
+            // 没有写穿触发器的实现无需闸。
+            SDS_EndpointBuffer gate = buffer as SDS_EndpointBuffer;
+            if (gate != null && !gate.TryEnterFlush())
+            {
+                // 已在 flush 中：本次写入由外层收尾，绝不嵌套第二遍。
                 return;
             }
             try
@@ -177,6 +187,13 @@ namespace SuperDimensionalStorage
             {
                 SDS_Diag.ErrorOnce("端点输入缓冲入账失败（已退回地图）", e);
                 EjectToMap(endpoint, thing);
+            }
+            finally
+            {
+                if (gate != null)
+                {
+                    gate.ExitFlush();
+                }
             }
         }
 

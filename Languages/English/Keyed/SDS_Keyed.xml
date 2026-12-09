@@ -131,6 +131,7 @@
     <SDS.Settings.SeparateQuality>Count quality as a separate category</SDS.Settings.SeparateQuality>
     <SDS.Settings.SeparateStuff>Count material as a separate category</SDS.Settings.SeparateStuff>
     <SDS.Settings.SeparateDesc>These two options only change how the category cap is counted.</SDS.Settings.SeparateDesc>
+    <SDS.Settings.EntryButtonAsIcon>Replace the bottom-right button with an icon</SDS.Settings.EntryButtonAsIcon>
     <SDS.Window.OutputRecords>Record (pick which material / quality to output):</SDS.Window.OutputRecords>
 
     <SDS.Settings.Hotkeys>Hotkeys</SDS.Settings.Hotkeys>

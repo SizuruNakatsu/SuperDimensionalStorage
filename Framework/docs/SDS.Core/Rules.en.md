@@ -155,6 +155,7 @@ The rule text of candidate enumeration, ordering, and tie-breaking has moved wit
 
 - The three steps "detach from the original container → book → destroy" are implemented only in `SDS_Ledger.TryConvertThingToVirtual`; deposit (`SDS_Rules.TryDeposit`) and return (`SDS_ReturnUtility.ReturnVirtual`) both call only it, and every entry point is forbidden from writing it again.
 - If destruction did not take effect (`!thing.Destroyed`, including `Destroy()` throwing), the booking must be rolled back and the thing re-attached to the original container; the rollback amount is clamped to the current stock — other stock under the same key must not be debited along with it.
+- W66 assertion: before producing any side effects, this method validates `thing.def.destroyable`; if it fails, it logs `Fail` and refuses; the routing criterion takes W66 as the sole authority, and this method does not redefine the rule.
 - Exception: booking into the preserved channel does not destroy the thing — it goes through `TryDepositPreserved`; the W34 stock migration is a separate migration-only booking and is not covered by this item.
 
 ### 12.31 The sole test for a live preserved true body

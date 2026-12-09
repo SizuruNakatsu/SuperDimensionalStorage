@@ -391,7 +391,7 @@ packageId 以适配器常量与本表为准（原稿所引《ModuleResponsibilit
 
 ## 来源
 
-- 规则：`Framework/docs/ModuleRules.zh-CN.md` 6.6 / 七 / 八；`ModuleResponsibilities.zh-CN.md` 二；`ModuleInterfaces.zh-CN.md` 一.1.1 / 一.1.2 / 二.2 / 五 / 六。
+- 规则：`超维存储框架/ModuleRules.zh-CN.md` 6.6 / 七 / 八；`ModuleResponsibilities.zh-CN.md` 二；`ModuleInterfaces.zh-CN.md` 一.1.1 / 一.1.2 / 二.2 / 五 / 六。
 - 代码：`超维存储/Source/SDS.ThirdModCompat/` 全部源码（`SDS_CompatServices.cs`、9 个 `SDS_CompatAdapter_*.cs`、`SDS_ModCompat_*.cs`）；`SDS.Bootstrap/SDS_CompatLoader.cs`。
 - 测试与脚本：`SDS.Tests/Compat/CompatAdapterTests.cs`；`超维存储/Source/Tools/Check*.ps1`。
 - 旧实现对照：《PublicAPI.zh-CN.md》（已迁至本框架）二·六 / §3.6 / §4.8 / §4.10 / §4.11；`SDS_ModCompat_*.cs` 的 `TryApply` 挂点定义。

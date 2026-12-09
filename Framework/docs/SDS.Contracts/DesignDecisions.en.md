@@ -80,7 +80,7 @@ From now on the old framework serves only as a historical archive; maintaining t
 | `SDS_TransportLoadSave` | `containerThingID`, `rowIndex` (-1), `defName`, `stuffName`, `qualityInt` (-1), `preserved`, `units` | Saves no `Thing` references at all. |
 | `SDS_SidebarUIState` | `collapsed` (Value), `scroll`, `hasSelection`, `selectedKey` (Deep), `selectedPreserved` | `PostLoadInit` calls `Normalize`: drops empty entries, zeroes negative scroll, re-resolves the selected key. |
 | ~~`SDS_ProtectedOutput`~~ | ~~`thing` (Reference), `lordLoadID`, `createdTick`~~ | Retired (2026-11-16); new saves hold this in the unified reclaim ledger. |
-| `SDS_Settings` | `gridCapacity`, `capacityPerArray`, `corePower`, `arrayPower`, `portPower`, `excludeGridFromWealth`, `highestStoragePriority`, `forceWeaponApparelVirtual`, `endpointStoragePriority`, `separateByQuality`, `separateByStuff` | All `Scribe_Values`; defaults come from `SDS_Config`. |
+| `SDS_Settings` | `gridCapacity`, `capacityPerArray`, `corePower`, `arrayPower`, `portPower`, `excludeGridFromWealth`, `highestStoragePriority`, `forceWeaponApparelVirtual`, `endpointStoragePriority`, `separateByQuality`, `separateByStuff`, `entryButtonAsIcon` (default `false` = text button) | All `Scribe_Values`; defaults come from `SDS_Config`. |
 | `SDS_WithdrawDeliveryPolicyDef` | No `ExposeData` | Reads `jobDefName` / `driverType` / `mode` from XML. |
 
 ## 5. UI state boundaries

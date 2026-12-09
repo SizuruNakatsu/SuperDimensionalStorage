@@ -56,7 +56,7 @@
 
 ## 五、来源
 
-- 规则：`Framework/docs/ModuleRules.zh-CN.md` 6.6 / 七 / 八；`ModuleResponsibilities.zh-CN.md` 二；`ModuleInterfaces.zh-CN.md` 六。
+- 规则：`超维存储框架/ModuleRules.zh-CN.md` 6.6 / 七 / 八；`ModuleResponsibilities.zh-CN.md` 二；`ModuleInterfaces.zh-CN.md` 六。
 - 代码：`超维存储/Source/SDS.ThirdModCompat/` 全部源码；`SDS.Bootstrap/SDS_CompatLoader.cs`。
 - 测试：`超维存储/Source/SDS.Tests/Compat/CompatAdapterTests.cs`；跑测试经 `Tools/TestModule.ps1`（先构建目标模块，再只编译测试工程并比对生产 DLL，禁止测试构建重建生产 DLL）。
 

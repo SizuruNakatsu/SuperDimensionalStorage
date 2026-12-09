@@ -122,7 +122,7 @@ internal class Comp_SDS_DrawExtraOverlay : ThingComp { public CompProperties_SDS
 | 字段 | 类型 | 节点 | LookMode | 说明 |
 |---|---|---|---|---|
 | `depositFilter` | `ThingFilter` | `depositFilter` | `Deep` | 全局唯一存入筛选；读档后用原回调重建 |
-| `coreStoragePriority` | `int` | `coreStoragePriority` | `Value` | -1 = 未设置，回退 `SDS_Config.CoreStoragePriority` |
+| `coreStoragePriority` | `int` | `coreStoragePriority` | `Value` | 新档默认 `Important`；旧档缺省 -1 回退 `SDS_Config.CoreStoragePriority` |
 | `introNoticeShown` | `bool` | `introNoticeShown` | `Value` | 首档操作指南信只发一次 |
 | `sidebarUI` | `SDS_SidebarUIState` | `sidebarUI` | `Deep` | 侧边栏折叠 / 滚动 / 选中行 |
 | `mirrorScratch` | `List<Thing>` | `sdsMirrors` | `Reference` | 只作读档迁移；读后销毁并按账本重建 |
@@ -228,7 +228,7 @@ SDS_GameComponent_Grid.ExposeData → SDS_Ledger.ExposeData（Core 节点）
 
 - **原版机制**：`IHaulDestination` 决定 Thing 是否参与非 SlotGroup 目的地搜索（`Accepts` 是收货闸门，`HaulDestinationEnabled` 决定是否可见）；`IStoreSettingsParent` 提供 `StorageSettings` 与优先级，供原版排序；`IThingHolder` 的 `GetDirectlyHeldThings` 是容器直接内容、`GetChildHolders` 是递归子树；`IHaulEnroute.SpaceRemainingFor` 供在途预留；`IHaulSource` 让 `WorkGiver_DoBill` 等入口沿 holder 递归读取内容。
 - **接在哪**：`ISDS_StorageEndpoint` 同时继承这四个接口，由 `Building_SDS_Core` / `Building_SDS_Port` 实现（`SDS_Buildings.cs`）。端点绝不能实现 `ISlotGroupParent`：一旦实现，原版 haul 的容器分支永不成立（同文件接口注释）。
-- **写穿语义**：`SDS_EndpointBuffer.TryAdd` 与 `GetCountCanAccept` 共用同一个 `Accepts` 硬门；成功入缓冲后只处理这一件，失败 `EjectToMap`，不跨 tick 吞货（`SDS_EndpointBuffer.cs`）。`CanAcceptNow` 在读档期（`Scribe.mode != Inactive`）与非 `Playing` 状态一律放行存档残留，刷写只在 `Playing` + `Inactive` 下发生。
+- **写穿语义**：`SDS_EndpointBuffer.TryAdd` 与 `GetCountCanAccept` 共用同一个 `Accepts` 硬门；成功入缓冲后只处理这一件，失败 `EjectToMap`，不跨 tick 吞货（`SDS_EndpointBuffer.cs`）。flush 执行期间对同一缓冲的写入只记录、不再触发 flush（不可重入，见《Rules.zh-CN.md》§十二），失败出口只有 `EjectToMap`。`CanAcceptNow` 在读档期（`Scribe.mode != Inactive`）与非 `Playing` 状态一律放行存档残留，刷写只在 `Playing` + `Inactive` 下发生。
 - **金库**：`Building_SDS_Vault` 实现 `IHaulDestination` + `IStoreSettingsParent` + `IHaulSource`，`HaulDestinationEnabled=false`、直接内容为空，投影挂在 `GetChildHolders`；这样既是只计数的 `SlotGroup`，又不会在直接内容枚举里重复计库存（`SDS_Buildings.cs`）。
 - **仓库代理口径（W53）**：镜像的存储事实只由每图 `SDS_MirrorHaulDestination` 代理提供——`Patch_SDS_MirrorHaulDestination` 让 `CurrentHaulDestinationOf(镜像)` 返回代理（`Accepts` 恒真、`HaulDestinationEnabled=false`、优先级在 `GetStoreSettings` 中同步存档级值），从而 `IsInAnyStorage` / `IsInValidStorage` 为真、`CurrentStoragePriorityOf` 取存档级优先级。金库自身的 `StorageSettings` 不参与该判定，不得另写一份。
 - **镜像不可存入（W53）**：`SDS_EndpointUtility.IsDepositable` 是唯一判据（非镜像 + `SDS_Rules.CanDeposit`）；端点 `IHaulDestination.Accepts`、`SDS_DepositService` 的派活闸门与手动存入全部经它，镜像一律拒绝。否则 W52 的流出 Job 会被存入竞争改写、端点也会被当成镜像的流出目的地。
@@ -294,7 +294,7 @@ SDS_GameComponent_Grid.ExposeData → SDS_Ledger.ExposeData（Core 节点）
 
 - **原版机制**：`FloatMenuOptionProvider` 为右键菜单提供选项；`ITab` 绘制选中物的检视页；`Dialog_Trade`、`Dialog_FormCaravan`、`Dialog_LoadTransporters`、`Dialog_EnterPortal` 各自构建 `Tradeable` / `TransferableOneWay` 清单。
 - **接在哪**：虚拟库存只在账本中、保真真身不 spawn，界面必须用展示物让玩家「看得到、选得了、算质量」，同时不替换原版对话框流程。`SDS_ITab_DepositFilter.cs`、`Window_SuperSpace.cs`、`Window_SDS_OutputDialog.cs` 分别提供存入筛选页、侧边栏、输出 / 使用 / 安装对话框；`SDS_UI.cs` 提供输出 / 安装入口、只读清单缓存与工作文案；`SDS_Use.cs` 在「使用」命令里镜像 `FloatMenuMakerMap.GetProviderOptions` 的单目标分支，只读取 `FloatMenuOption.action == null` 与 `Label`，不自己构造使用 Job。
-- **挂点清单**：`FloatMenuMakerMap.GetOptions`（只追加「存入超维空间」一条，不改写原菜单，`SDS_Implants.cs`）、`Pawn.GetGizmos`（追加「存入背包」gizmo）、`PlaySettings.DoPlaySettingsGlobalControls`（播放设置「超维」按钮）、`WindowStack.HandleEventsHighPriority`（热键：C 开关 / Q 输出 / E 使用 / 中键确认）、`RecipeWorkerCounter.CountProducts`（清单产物计数）、`Alert_NeedWarmClothes.FreeWarmClothesSetsCount`（寒冷预警）、`JobDriver.GetReport` 与 `JobDriver_HaulToContainer.GetReport`（当前工作文案）。全部为 Postfix / 单点 Prefix，异常静默。
+- **挂点清单**：`FloatMenuMakerMap.GetOptions`（只追加「存入超维空间」一条，不改写原菜单，`SDS_Implants.cs`）、`Pawn.GetGizmos`（追加「存入背包」gizmo）、`PlaySettings.DoPlaySettingsGlobalControls`（播放设置「超维」入口：默认文字按钮，`SDS_Config.EntryButtonAsIcon` 为真且 `Textures/SuperDimensionalStorage/UI/buttonUI.png` 可加载时改画图标，缺图回退文字；快捷键与功能不变）、`WindowStack.HandleEventsHighPriority`（热键：C 开关 / Q 输出 / E 使用 / 中键确认）、`RecipeWorkerCounter.CountProducts`（清单产物计数）、`Alert_NeedWarmClothes.FreeWarmClothesSetsCount`（寒冷预警）、`JobDriver.GetReport` 与 `JobDriver_HaulToContainer.GetReport`（当前工作文案）。全部为 Postfix / 单点 Prefix，异常静默。
 - **热键口径**：仅在 `Playing`、有当前地图、非世界视图、无搜索框 / 输入窗口时响应；建造模式、Gizmo 热键、Targeter 瞄准、焦点控件会让位。设置页捕获只写 `KeyPrefs` A 槽并清空 B 槽。
 - **边界**：交易 / 编成 / 装载对话框只注入展示物行，不新建窗口类；侧边栏「使用」复用 `Window_SuperSpace`，不另开窗口。
 - **provider 排除表**：共 33 类排除项；`WorkGivers` 必须排除（否则穿衣会被判成存回），`FromThing` 必须纳入；使用类 provider 优先排序。
