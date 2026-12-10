@@ -9,7 +9,7 @@ using Verse.AI;
 namespace SuperDimensionalStorage
 {
     /// <summary>
-    /// 搜索层唯一排序器（《找得到》S3 / S4 / S12 / S14）：
+    /// 搜索层唯一排序器（R2 / S4 / S12）：
     /// 排序键只写一次，所有适配器共用；稳定键用 thingIDNumber。
     /// </summary>
     internal static class SDS_SearchRanker
@@ -53,7 +53,7 @@ namespace SuperDimensionalStorage
         }
 
         /// <summary>
-        /// SourceThing 候选池的完整排序键（S3 / S14）：
+        /// SourceThing 候选池的完整排序键（R3）：
         /// priority（仅当存在 priorityGetter）→ 有效距离 → 镜像优先 → thingIDNumber。
         /// </summary>
         public static bool PreferMirrorCandidate(float candidatePrio, float candidateDist, int candidateId,
@@ -79,7 +79,7 @@ namespace SuperDimensionalStorage
             return candidateId < currentId;
         }
 
-        /// <summary>镜像 vs 原版 best 的二选一（S12a / S12b）：距离相等时取镜像。</summary>
+        /// <summary>镜像 vs 原版 best 的二选一（S12）：距离相等时取镜像。</summary>
         public static bool PreferMirrorOnTie(float mirrorDist, float realDist)
         {
             return mirrorDist <= realDist;

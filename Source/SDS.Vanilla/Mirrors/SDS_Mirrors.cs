@@ -1623,7 +1623,7 @@ namespace SuperDimensionalStorage
             }
             if (!thing.Spawned || thing.stackCount <= 0)
             {
-                // 内部清理 / 零栈放行：只摘标记，不涉及账本（外部 DeSpawn 已被 W18 守卫拦截）。
+                // 内部清理 / 零栈放行：只摘标记，不涉及账本（外部 DeSpawn 已被 W19 守卫拦截）。
                 SDS_MirrorRegistry.Unmark(thing);
                 return true;
             }

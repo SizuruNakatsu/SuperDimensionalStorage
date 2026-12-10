@@ -15,7 +15,7 @@
 | D6 | Assertions only log Error, never throw; and take effect only in developer mode | `SDS_Invariants.cs:33–45,49–62,66–78` | `SDS.Core.Tests/Core/InvariantTests.Invariants_IllegalStates_DoNotThrow` | Pass |
 | D7 | `ResetAll` continues after a per-item failure and returns the count of successfully cleaned items | `SDS_StaticState.cs:47–68` | `SDS.Tests/Diag/StaticStateTests.ResetAll_CountsSuccesses_AndContinuesAfterException` | Pass |
 | D8 | `Register` ignores null and duplicate instances | `SDS_StaticState.cs:27–41` | `StaticStateTests.Register_IgnoresNullAndDuplicates` | Pass |
-| D9 | Registration points and item counts: Rules 4 / Vanilla 13 / CE and Milira 1 each | the `RegisterAll` of `SDS_RulesImpl.cs`; `SDS_Vanilla.cs:40–52`; both adapters call `Register(this)` after `Apply` succeeds | source grep counting; `VanillaContractTests.Vanilla_RegisterAll_IsIdempotent`; `CompatAdapterTests.CeAndMilira_DeclareStaticCleanup` | Pass |
+| D9 | Registration points and item counts: Rules 5 / Vanilla 19 / CE and Milira 1 each (26 items in total) | the `RegisterAll` of `SDS_RulesImpl.cs:774–788`; `SDS_Vanilla.cs:37–66`; both adapters call `Register(this)` after `Apply` succeeds | source grep counting; `VanillaContractTests.Vanilla_RegisterAll_IsIdempotent`; `CompatAdapterTests.CeAndMilira_DeclareStaticCleanup` | Pass |
 | D10 | Reports may be written only on the main thread, and Bootstrap reads snapshots | The Hub's internal `List` is lock-free; the write side is only adapter `Apply`; Bootstrap calls `LogAll` directly on the main thread (use the `Snapshot` deep copy when data is needed) | Manual (thread constraint); `CompatReportTests.Hub_SnapshotIsDeepCopy` verifies the deep copy | Manual + test |
 | D11 | Report DTOs contain no Harmony types | DTOs in `SDS_CompatReports.cs` contain only primitive types | `CompatReportTests.ReportDtos_OnlyPrimitiveAndStringListMembers` | Pass |
 | D12 | There is no `SDS_Diag.Message` | No `public static void Message` in `SDS_Diag.cs` | `DiagCallerTests.Diag_HasNoMessageFacade` | Pass |
@@ -49,7 +49,7 @@ Whether these three tables should be brought into `ResetAll` is an open item; th
 |---|---|
 | `CheckCompatSurface.ps1` does not actually scan `SDS_Diag.Fail` | ModuleRules.en.md §10 lists it as a compatibility-surface check item, but the script has no symbol rule for it; two tests currently serve as the backstop (TODO: add a script) |
 | Release stripping has no build-level verification | Currently relies on the `[Conditional]` attribute and manual confirmation; no script or IL check (TODO) |
-| Registered item counts have no script reconciliation | Rules 4 / Vanilla 13 / adapters 2 are guaranteed indirectly by source counting and tests; no independent reconciliation script (TODO) |
+| Registered item counts have no script reconciliation | Rules 5 / Vanilla 19 / adapters 2 are guaranteed indirectly by source counting and tests; no independent reconciliation script (TODO) |
 | Main-thread writes have no runtime assertion | Relies on the calling convention of ModuleResponsibilities.en.md §4; the Hub neither locks nor detects threads (TODO) |
 
 ## 5. Rule Text (Authoritative)

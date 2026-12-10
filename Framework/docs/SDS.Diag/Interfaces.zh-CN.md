@@ -76,7 +76,7 @@ provider 行约定（`SDS_SelfCheck.cs` 7–11）：
 | Contracts | 定义 `ISDS_DiagnosticProvider`；不引用 Diag | 定义 1 | `SDS_Host.cs:119` |
 | Core | 账本侧诊断（`Fail` / `Warn` / `ErrorOnce` / `Ctx`）；`StaticState.Register` 0；`SelfCheck.Register` 1 | 账本自检 | `SDS_Core.cs`、`SDS_Ledger.cs` |
 | Rules | 判定层 / 流程层诊断（`Fail` / `Warn` / `ErrorOnce` / `Ctx`）；`StaticState.Register` 4；`SelfCheck.Register` 1 | 待重测 | `SDS_WithdrawTransaction.cs`、`SDS_WithdrawExecutor.cs`、`SDS_ReturnUtility.cs`、`SDS_ProducedThingMarker.cs`、`SDS_StockRules.cs`、`SDS_Availability.cs` |
-| Vanilla | `Fail` 49、`Warn` 18、`ErrorOnce` 130、`Ctx` 65；`StaticState.Register` 14；`ResetAll` 1；`SelfCheck.Register` 1；`SelfCheck.Run` 2；`RunLoadReport` 1 | 281 | `SDS_Vanilla.cs:44–60`、`SDS_GameComponent_Grid.cs`；`SDS_ReclaimRegistry.cs`、`SDS_Mirrors.cs`、`SDS_Buildings.cs` |
+| Vanilla | `Fail` 50、`Warn` 18、`ErrorOnce` 130、`Ctx` 65；`StaticState.Register` 14；`ResetAll` 1；`SelfCheck.Register` 1；`SelfCheck.Run` 2；`RunLoadReport` 1 | 282 | `SDS_Vanilla.cs:44–60`、`SDS_GameComponent_Grid.cs`；`SDS_ReclaimRegistry.cs`、`SDS_Mirrors.cs`、`SDS_Buildings.cs` |
 | Api | `ErrorOnce` 25；不调用 `Fail` / `Warn` / 断言 | 25 | `SDS_API.cs`、`SDS_API_Adapters.cs` |
 | ThirdModCompat | `ErrorOnce` 60；`CompatReportHub.Register` 26；`StaticState.Register` 2；实现 `ISDSResettable` 2 | 90 | `SDS_ModCompat_CE.cs`、`SDS_CompatAdapter_CE.cs:52`、`SDS_CompatAdapter_MiliraExpanded.cs:52` |
 | Bootstrap | `ErrorOnce` 8；`SelfCheck.Run(false)` 1；`SelfCheck.Count` 2；`StaticState.RegisteredCount` 2；`CompatReportHub.LogAll` 1、`Has` 1、`Register` 1 | 16 | `SDS_Startup.cs:64,103,106,111–112`、`SDS_CompatLoader.cs:166,170` |

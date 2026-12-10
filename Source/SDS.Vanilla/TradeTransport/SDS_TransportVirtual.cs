@@ -101,7 +101,7 @@ namespace SuperDimensionalStorage
 
         private static bool TransferablesContain(List<TransferableOneWay> transferables, Thing display)
         {
-            if (transferables == null || display == null)
+            if (display == null)
             {
                 return false;
             }
@@ -1449,24 +1449,28 @@ namespace SuperDimensionalStorage
             return key != null;
         }
 
-        /// <summary>W48：读档后按品类键重建装载行展示物；取不到（库存已空 / 桶已不存在）返回 null。</summary>
-        internal static Thing TryGetRestoreDisplay(SDS_StockKey key)
+        /// <summary>
+        /// W48：为一行装载恢复分配展示物。保真桶一经分配即记入 usedBuckets，
+        /// 同一容器的后续行不得复用；虚拟展示物每次新建，避免多行共享 stackCount。
+        /// 取不到（库存已空 / 桶已不存在 / 同键桶已被占用）返回 null，由调用方保持 pending。
+        /// </summary>
+        internal static Thing TryGetRestoreDisplay(SDS_StockKey key,
+            List<SDS_PreservedBucket> buckets, List<List<Thing>> usedBuckets,
+            out List<Thing> usedBucket)
         {
+            usedBucket = null;
             if (key == null)
             {
                 return null;
             }
             if (!key.preserved)
             {
-                return SDS_OutputUtility.CachedDisplayThing(key);
+                return SDS_OutputUtility.MakeRestoredDisplayThing(key);
             }
-            ISDS_LedgerRead ledger = SDS_Core.Ledger;
-            if (ledger == null)
+            if (buckets == null)
             {
                 return null;
             }
-            List<SDS_PreservedBucket> buckets = SDS_PreservedBuckets.Build(ledger,
-                IncludeForTransportLoad, tradeGrouping: false, trader: null, tradableBudget: false);
             for (int i = 0; i < buckets.Count; i++)
             {
                 SDS_PreservedBucket bucket = buckets[i];
@@ -1480,9 +1484,109 @@ namespace SuperDimensionalStorage
                 {
                     continue;
                 }
-                return ResolveBucketDisplay(null, bucket);
+                if (IsRestoreBucketUsed(usedBuckets, bucket.things))
+                {
+                    continue;
+                }
+                Thing display = SDS_OutputUtility.MakePreservedDisplayThingFrom(bucket.things[0]);
+                if (display == null)
+                {
+                    continue;
+                }
+                usedBuckets.Add(bucket.things);
+                usedBucket = bucket.things;
+                return display;
             }
             return null;
+        }
+
+        private static bool IsRestoreBucketUsed(List<List<Thing>> usedBuckets, List<Thing> candidate)
+        {
+            for (int i = 0; i < usedBuckets.Count; i++)
+            {
+                if (SDS_PreservedBuckets.SameBucket(usedBuckets[i], candidate))
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        /// <summary>W48：一次读档恢复 pass 的保真桶快照；按容器构建一次，避免逐行全扫。</summary>
+        private static List<SDS_PreservedBucket> BuildRestoreBuckets()
+        {
+            ISDS_LedgerRead ledger = SDS_Core.Ledger;
+            if (ledger == null)
+            {
+                return null;
+            }
+            return SDS_PreservedBuckets.Build(ledger, IncludeForTransportLoad,
+                tradeGrouping: false, trader: null, tradableBudget: false);
+        }
+
+        /// <summary>
+        /// W48：单个容器的读档恢复展示物分配器。保真桶按行独占（跨容器各自一份，W45），
+        /// 虚拟展示物每行新建；桶快照首次使用时构建一次。
+        /// 构造时从容器现有行回填已占用的桶，保证跨恢复 pass 也不复用。
+        /// </summary>
+        internal sealed class SDS_TransportLoadRestorePool
+        {
+            private List<SDS_PreservedBucket> buckets;
+            private readonly List<List<Thing>> usedBuckets = new List<List<Thing>>();
+
+            internal SDS_TransportLoadRestorePool(List<TransferableOneWay> rows)
+            {
+                SeedUsedBuckets(rows);
+            }
+
+            internal Thing TryGetRestoreDisplay(SDS_StockKey key)
+            {
+                if (key == null)
+                {
+                    return null;
+                }
+                if (key.preserved && buckets == null)
+                {
+                    buckets = SDS_TransportVirtual.BuildRestoreBuckets();
+                }
+                Thing display = SDS_TransportVirtual.TryGetRestoreDisplay(
+                    key, buckets, usedBuckets, out List<Thing> usedBucket);
+                if (display != null && usedBucket != null)
+                {
+                    SDS_TransportVirtual.RegisterPreservedBucket(display, usedBucket);
+                }
+                return display;
+            }
+
+            private void SeedUsedBuckets(List<TransferableOneWay> rows)
+            {
+                if (rows == null)
+                {
+                    return;
+                }
+                for (int i = 0; i < rows.Count; i++)
+                {
+                    TransferableOneWay row = rows[i];
+                    if (row == null || row.things == null)
+                    {
+                        continue;
+                    }
+                    for (int j = 0; j < row.things.Count; j++)
+                    {
+                        Thing thing = row.things[j];
+                        if (thing == null || !SDS_OutputUtility.IsDisplay(thing)
+                            || !SDS_TransportVirtual.TryGetPreservedBucket(thing, out List<Thing> bucket)
+                            || bucket.Count == 0)
+                        {
+                            continue;
+                        }
+                        if (!SDS_TransportVirtual.IsRestoreBucketUsed(usedBuckets, bucket))
+                        {
+                            usedBuckets.Add(bucket);
+                        }
+                    }
+                }
+            }
         }
 
         /// <summary>运输舱装载的保真桶构建判据（Inject 与派活共用同一份）。</summary>

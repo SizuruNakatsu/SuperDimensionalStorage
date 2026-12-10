@@ -114,7 +114,7 @@ namespace SuperDimensionalStorage
         }
 
         [Fact]
-        public void PatchInventory_V2ToV5_HasOneHundredThirteenPatchClasses()
+        public void PatchInventory_V2ToV5_HasOneHundredTwelvePatchClasses()
         {
             // 权威计数见《补丁清单.md》统计节（CheckPatchInventory.ps1 校验）；本用例只做镜像守卫。
             Assembly assembly = typeof(SDS_VanillaServices).Assembly;
@@ -126,7 +126,7 @@ namespace SuperDimensionalStorage
                     declared++;
                 }
             }
-            Assert.Equal(113, declared);
+            Assert.Equal(112, declared);
         }
 
         [Fact]

@@ -8,7 +8,108 @@ using Verse.AI;
 
 namespace SuperDimensionalStorage
 {
-    // ============================ 8 个镜像行为守卫 ============================
+    /// <summary>
+    /// 镜像清单阀门（W67）：四个清单场景共用的唯一判据与唯一剥离实现。
+    /// 判据只看登记身份（覆盖自定义 thingClass 回退成实物类的镜像），不看代理类型、不看 PlayerSellableNow。
+    /// 阀门①交易 / ②发射 / ③编成 / ④装载；④复用③的同一清单，不另设挂点。
+    /// </summary>
+    // RULE:W67
+    internal static class SDS_MirrorValve
+    {
+        /// <summary>唯一判据：登记身份即镜像，含回退成普通实物类的镜像。</summary>
+        internal static bool Blocks(Thing thing)
+        {
+            return SDS_MirrorRegistry.IsMirror(thing);
+        }
+
+        /// <summary>阀门②：惰性枚举结果剥离（AllLaunchableThingsForTrade）。</summary>
+        internal static IEnumerable<Thing> WithoutMirrors(IEnumerable<Thing> source)
+        {
+            if (source == null)
+            {
+                yield break;
+            }
+            foreach (Thing thing in source)
+            {
+                if (!Blocks(thing))
+                {
+                    yield return thing;
+                }
+            }
+        }
+
+        /// <summary>阀门③④：List 结果原地剥离（AllReachableColonyItems，装载清单复用同一来源）。</summary>
+        internal static bool RemoveMirrors(List<Thing> things)
+        {
+            if (things == null)
+            {
+                return false;
+            }
+            bool removed = false;
+            for (int i = things.Count - 1; i >= 0; i--)
+            {
+                if (Blocks(things[i]))
+                {
+                    things.RemoveAt(i);
+                    removed = true;
+                }
+            }
+            return removed;
+        }
+
+        /// <summary>
+        /// 阀门①：交易 deal 清单级剥离（本地商人 / 轨道 / 远程 / 赠送共用）。
+        /// 只删除「本次确实移除过镜像且两侧皆空」的行，避免误删没有 things 的特殊行。
+        /// </summary>
+        internal static bool StripTradeDeal(TradeDeal deal)
+        {
+            if (deal == null)
+            {
+                return true;
+            }
+            List<Tradeable> tradeables = deal.AllTradeables;
+            for (int i = tradeables.Count - 1; i >= 0; i--)
+            {
+                Tradeable tradeable = tradeables[i];
+                if (tradeable == null)
+                {
+                    continue;
+                }
+                if (RemoveMirrors(tradeable.thingsColony)
+                    && tradeable.thingsColony.Count == 0 && tradeable.thingsTrader.Count == 0)
+                {
+                    tradeables.RemoveAt(i);
+                }
+            }
+            for (int i = 0; i < tradeables.Count; i++)
+            {
+                Tradeable tradeable = tradeables[i];
+                if (tradeable != null && ContainsMirror(tradeable.thingsColony))
+                {
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        private static bool ContainsMirror(List<Thing> things)
+        {
+            if (things == null)
+            {
+                return false;
+            }
+            for (int i = 0; i < things.Count; i++)
+            {
+                if (Blocks(things[i]))
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+    }
+
+    // ============================ 7 个镜像行为守卫 ============================
 
     /// <summary>镜像代表"已经在超维仓库里"：让原版"必须放在储存区里"的路径自然看到它。</summary>
     [HarmonyPatch(typeof(StoreUtility), nameof(StoreUtility.IsInAnyStorage))]
@@ -167,40 +268,13 @@ namespace SuperDimensionalStorage
         }
     }
 
-    [HarmonyPatch(typeof(TradeUtility), nameof(TradeUtility.PlayerSellableNow))]
-    internal static class Patch_SDS_MirrorNotSellable
-    {
-        public static void Postfix(Thing t, ref bool __result)
-        {
-            if (__result && SDS_MirrorRegistry.Any && SDS_MirrorRegistry.IsMirror(t))
-            {
-                __result = false;
-            }
-        }
-    }
-
     [HarmonyPatch(typeof(TradeUtility), nameof(TradeUtility.AllLaunchableThingsForTrade))]
     [HarmonyPriority(Priority.Low)]
     internal static class Patch_SDS_MirrorNotLaunchable
     {
         public static void Postfix(ref IEnumerable<Thing> __result)
         {
-            if (__result == null || !SDS_MirrorRegistry.Any)
-            {
-                return;
-            }
-            __result = WithoutMirrors(__result);
-        }
-
-        private static IEnumerable<Thing> WithoutMirrors(IEnumerable<Thing> source)
-        {
-            foreach (Thing thing in source)
-            {
-                if (!SDS_MirrorRegistry.IsMirror(thing))
-                {
-                    yield return thing;
-                }
-            }
+            __result = SDS_MirrorValve.WithoutMirrors(__result);
         }
     }
 
@@ -211,17 +285,7 @@ namespace SuperDimensionalStorage
     {
         public static void Postfix(List<Thing> __result)
         {
-            if (__result == null || !SDS_MirrorRegistry.Any)
-            {
-                return;
-            }
-            for (int i = __result.Count - 1; i >= 0; i--)
-            {
-                if (SDS_MirrorRegistry.IsMirror(__result[i]))
-                {
-                    __result.RemoveAt(i);
-                }
-            }
+            SDS_MirrorValve.RemoveMirrors(__result);
         }
     }
 }

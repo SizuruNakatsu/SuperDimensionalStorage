@@ -22,6 +22,7 @@ The old ledger was written entirely in `SDS_GameComponent_Grid.ExposeData`; the 
 | `depositFilter` | `ThingFilter` | `Deep` | Vanilla |
 | `coreStoragePriority` | `int`, old-save default `-1` | `Value` | Vanilla |
 | `introNoticeShown` | `bool` | `Value` | Vanilla |
+| `updateNoticeKey` | `string` | `Value` | Vanilla |
 | `sidebarUI` | `SDS_SidebarUIState` | `Deep` | Vanilla |
 | `sdsMirrors` | `List<Thing>` | `Reference` | Vanilla |
 | `transportLoadRequests` | `List<SDS_TransportLoadSave>` | `Deep` | Vanilla |

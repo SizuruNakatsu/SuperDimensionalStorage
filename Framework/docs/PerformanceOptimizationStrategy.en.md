@@ -2,7 +2,7 @@
 
 > Positioning: records only the performance mechanisms **already implemented in the current code** and their code locations, serving as a maintenance index; it defines no gameplay rules and does not restate the history of past optimizations.
 > Governing constraint: DesignPrinciples.en.md Guideline 3 (one process, one logic) means this mod has exactly one tick driver and one set of invalidation clocks; performance mechanisms are maintained by module ownership.
-> Snapshot: 2026-12-07. Paths are relative to the repository root.
+> Snapshot: 2026-12-09. Paths are relative to the repository root.
 
 ---
 
@@ -40,7 +40,7 @@
 |---|---|---|---|
 | Every tick | The single global driver: ledger Tick → state Tick → nudges → inspection | `GameComponentTick` | `SDS_GameComponent_Grid.cs` |
 | Every tick (O(1)) | Save-load mirror Job remapping / loading-row restoration / Offer bridge | Returns immediately when pending is false; returns immediately when the Offer table is empty | `SDS_VanillaState.cs`, `SDS_OfferBridge.cs` |
-| Every tick (O(1)) | First-save-entered notice | Checks `introNoticeShown` first | `SDS_VanillaState.cs` |
+| Every 300 ticks (O(1)) | Save-entered notice (first-save operation guide + update notice) | Checks `noticeLettersDone` first; returns immediately when the counter has not reached its tick; permanently early-exits once both letters are handled | `SDS_VanillaState.cs` |
 | Every tick (O(1)) | Endpoint buffer fallback drain | Returns immediately when the buffer is empty | `SDS_EndpointUtility.cs` |
 | 10 ticks | Core availability poll (truth source of global switch G) | `RegisterFact` only on change | `SDS_Buildings.cs` |
 | 30 ticks | Mirror sync effective cap; stock nudges; resource counter minimum interval; load retry; Milira hint | Each gated by its own `next*Tick` | `SDS_Mirrors.cs`, `SDS_GameComponent_Grid.cs`, `SDS_Exposure.cs`, `SDS_VanillaState.cs` |
@@ -131,3 +131,42 @@
 4. **Shared single sources must not be inlined**: the single-map available core, the ingredient probe, endpoint settings sync, mirror validity, and preserved dedup may only be called through the §2 entries.
 5. **The public contract is not deleted based on in-repo call counts**: `Snapshot(int max)` / the `SDS_API` adapter bridge remain external contracts even with no in-repo callers.
 6. **Process-level constants stay out of `ResetAll`**: reflection probes, Provider instances; caches that vary by Map / physical reference / save must be registered.
+
+---
+
+## 7. Landing Data of Read-Side / Transaction Invariants (R1–R14 / W1–W16)
+
+> This section only registers the **concrete landing points, guardrails, and verification evidence** of these invariants; for the normative sentences and authoritative documents see RuleIndex.en.md; this section does not restate the rule text (Guideline 3).
+
+| ID | Constraint essentials | Code landing points | Invalidation / cap / guardrail | Verification evidence |
+|---|---|---|---|---|
+| R1 | Reads are read-only; the trade registration is the sole write point | `SDS_Trade.cs`, `SDS_Search.cs`, `SDS_Exposure.cs` | Read sessions end at Freeze; writes happen only in display-thing construction and the executor | Code review |
+| R2 | Same candidates + same projection = same result | `SDS_Search.cs` (`SDS_SearchRanker`), `SDS_AccessPoints.cs` | One projection function; candidates keyed by `Thing` reference | Code review |
+| R3 | Sort keys are conditionalized | `SDS_Search.cs` (`SDS_SearchRanker`) | `priorityGetter` is read once per candidate and cached | Code review |
+| R4 | Distance uses the nearest access point | `SDS_AccessPoints.cs` | `TryGetNearestReachableAccess` is the sole implementation | Code review |
+| R5 | Source / destination reachability are separate | `SDS_AccessPoints.cs`, `SDS_Search.cs` | Source-reachable ≠ destination-reachable; `CanReachViaAccess` is the sole entry | Code review |
+| R6 | Available-count measure | `SDS_Availability.cs` (W22) | `GetAvailableCount` / `GetTradableCount`; results clamped to 0 | Self-check `AssertAvailableWithinTotal` |
+| R7 | Total reads the ledger / live true bodies | `SDS_Ledger.cs`, `SDS_Exposure.cs` | `EnsurePreservedIndex` dedupes by reference + thingID | `LedgerTests` |
+| R8 | Snapshots are versioned | `SDS_ReadVersionsCapture.cs`, Contracts `SDS_ReadVersions` | tick / mirror / endpoint / stock decide invalidation; 60-tick fallback | `ContractTests` |
+| R9 | Snapshots are not reservations | `SDS_WithdrawTransaction.cs` | The transaction rechecks before executing | `TransactionTests` |
+| R10 | Candidates dedupe by `Thing` reference | `SDS_Search.cs` | The same mirror is compared only once across multiple entries | Code review |
+| R11 | Holder read depth is explicit | `SDS_Ledger.cs`, `SDS_Exposure.cs` | `SDS_PreservedHolder` is single-level; recursion goes only through `GetChildHolders` | `LedgerStructureTests` |
+| R12 | Saves store only verifiable state | `SDS_Ledger.cs`, `SDS_VanillaState.cs` | Audit on the first tick after load; no rebuild by def | `LedgerStructureTests` |
+| R13 | Unresolved defaults to preserved | `SDS_Ledger.cs`, `SDS_StockData.cs` | Supply zeroed, vitals kept; clearing goes only through `SDS_Core.ClearUnresolved` | `LedgerTests` / `MigrationTests` |
+| R14 | Display aggregation keys stay out of read paths | `SDS_OutputUtility.cs`, `SDS_TransportVirtual.cs` | `TryNormalizeRowKey` is the sole resolver | Code review |
+| W1 | Single debit point | `SDS_WithdrawTransaction.cs`, `SDS_Ledger.cs` | The W1 call graph of `CheckRuleSingleSource.ps1` | `TransactionTests` |
+| W3 | Delivery mode is fixed | `SDS_WithdrawTransaction.cs` | No switching after `Begin`; `VirtualHandoff` is refused | `TransactionTests` |
+| W4 | Failure rolls back only the undelivered | `SDS_WithdrawTransaction.cs` (`Rollback`) | Exact to the item; nothing duplicated, nothing lost | `ReturnTests` |
+| W6 | The search layer is read-only | `SDS_Search.cs` | No materialization, no debiting | Code review |
+| W7 | Settlement goes through transactions | `SDS_Trade.cs`, `SDS_CaravanTransport.cs`, `SDS_TransportVirtual.cs` | No cross-dialog reservations | Code review |
+| W8 | Writes are refused when G is off | `SDS_WithdrawTransaction.cs`, `SDS_RulesImpl.cs` | The G gate; deposits are not restricted | `TransactionTests` |
+| W9 | Delivery form is decided by the vanilla contract | `SDS_JobTargets.cs`, `SDS_Mirrors.cs` | Default Hand; `SpawnedTarget` is the escape hatch only | `TripCountTests` |
+| W10 | Multi-key all-or-nothing | `SDS_WithdrawTransaction.cs` | Multiple passes = multiple transactions; no cramming when capacity is insufficient | `TransactionTests` |
+| W11 | Multi-key reservations are atomic | `SDS_Ledger.cs`, `SDS_WithdrawTransaction.cs` | Validate all first, then write together | `ReservationTests` |
+| W12 | Debiting goes through the reservation-aware executor | `SDS_WithdrawExecutor.cs` | Scattered `TryWithdraw` forbidden; external consumption is the exception | The W1 call graph of `CheckRuleSingleSource.ps1` |
+| W13 | Ground materialization uses exact references | `SDS_WithdrawTransaction.cs`, `SDS_Mirrors.cs` | Rollback is exact to the item | `ReturnTests` |
+| W14 | Transaction objects are not persisted | `SDS_VanillaState.cs`, `SDS_Ledger.cs` | `jobLoadID` rebuilt; reclaimed by `AuditReservations` | `LedgerStructureTests` |
+| W15 | Scope is fixed at `Begin` | `SDS_WithdrawTransaction.cs` | Instant / Job; Session has merged into Instant | Code review |
+| W16 | Saves store only verifiable reservations | `SDS_Ledger.cs` | Plan rebuilt on load; preserved true bodies persisted by the private owner | `LedgerStructureTests` |
+
+**Maintenance constraint**: when adding / modifying any invariant above, first update the normative sentences in RuleIndex.en.md and the authoritative documents, then sync this table's landing points; this table must not add a second set of criteria.

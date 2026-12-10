@@ -30,15 +30,15 @@
 | `Patch_SDS_MirrorAbsorbWithComps` | `ThingWithComps.TryAbsorbStack` | 消费 | 投影 | SDS.Vanilla/规则 §十一；SDS.Vanilla/规则 §十 | W20 | 同上（带 comp 子类） |
 | `Patch_SDS_MirrorSpawnSetup` | `Thing.SpawnSetup` | 看见/搜索 | 投影 | SDS.Vanilla/规则 §十 | — | 镜像 spawn 后登记到镜像索引 |
 | `Patch_SDS_MirrorNotStudiable` | `StudyManager.UpdateStudiableCache` | 看见/搜索 | 投影 | SDS.Vanilla/规则 §十一 | W36 | 镜像不登记进原版可研究缓存，避免工作分配把隐藏金库当研究对象 |
-| `Patch_SDS_MirrorTakeOnSplitOff` | `Thing.SplitOff` | 消费 | 投影 | SDS.Vanilla/规则 §十 | W5 | 镜像被 SplitOff 时从账本取真身（覆盖回退为原版类的镜像） |
-| `Patch_SDS_MirrorCarry` | `Pawn_CarryTracker.TryStartCarry(Thing)` | 消费 | 投影 | SDS.Vanilla/规则 §十 | W5 | 单参取镜像 → 真身进手 |
-| `Patch_SDS_MirrorCarryCounted` | `Pawn_CarryTracker.TryStartCarry(Thing,int,bool)` | 消费 | 投影 | SDS.Vanilla/规则 §十 | W5 | 带数量取镜像 → 真身进手并返回实际数量 |
+| `Patch_SDS_MirrorTakeOnSplitOff` | `Thing.SplitOff` | 消费 | 投影 | SDS.Vanilla/规则 §十 | W30 | 镜像被 SplitOff 时从账本取真身（覆盖回退为原版类的镜像） |
+| `Patch_SDS_MirrorCarry` | `Pawn_CarryTracker.TryStartCarry(Thing)` | 消费 | 投影 | SDS.Vanilla/规则 §十 | W30 | 单参取镜像 → 真身进手 |
+| `Patch_SDS_MirrorCarryCounted` | `Pawn_CarryTracker.TryStartCarry(Thing,int,bool)` | 消费 | 投影 | SDS.Vanilla/规则 §十 | W30 | 带数量取镜像 → 真身进手并返回实际数量 |
 | `Patch_SDS_MirrorNoDamage` | `Thing.TakeDamage` | 消费 | 投影 | SDS.Vanilla/规则 §十一 | — | 镜像免伤 |
 | `Patch_SDS_VaultPreApplyDamage` | `Thing.PreApplyDamage` | 消费 | 投影 | SDS.Vanilla/规则 §十一 | — | 金库免伤（不拦合法 Destroy） |
 | `Patch_SDS_MirrorNoFire` | `FireUtility.TryAttachFire` | 消费 | 投影 | SDS.Vanilla/规则 §十一 | — | 镜像 / 金库不着火 |
-| `Patch_SDS_MirrorNoDeSpawn` | `Thing.DeSpawn` | 消费 | 投影 | SDS.Vanilla/规则 §十 | W18 | 未 Unmark 的镜像拒绝 DeSpawn |
-| `Patch_SDS_MirrorNoDeSpawnWithComps` | `ThingWithComps.DeSpawn` | 消费 | 投影 | SDS.Vanilla/规则 §十 | W18 | 同上（带 comp 子类） |
-| `Patch_SDS_MapDeinitAllowMirrorDespawn` | `MapDeiniter.Deinit` | 消费 | 投影 | SDS.Vanilla/规则 §十 | W18 | 地图卸载期间临时放行镜像 DeSpawn；并在 `Deinit` 前调用 `EvacuateForStructureChange` 撤离本图投影 |
+| `Patch_SDS_MirrorNoDeSpawn` | `Thing.DeSpawn` | 消费 | 投影 | SDS.Vanilla/规则 §十 | W19 | 未 Unmark 的镜像拒绝 DeSpawn |
+| `Patch_SDS_MirrorNoDeSpawnWithComps` | `ThingWithComps.DeSpawn` | 消费 | 投影 | SDS.Vanilla/规则 §十 | W19 | 同上（带 comp 子类） |
+| `Patch_SDS_MapDeinitAllowMirrorDespawn` | `MapDeiniter.Deinit` | 消费 | 投影 | SDS.Vanilla/规则 §十 | W19 | 地图卸载期间临时放行镜像 DeSpawn；并在 `Deinit` 前调用 `EvacuateForStructureChange` 撤离本图投影 |
 | `Patch_SDS_MirrorDestroyConsume` | `Thing.Destroy` | 消费 | 投影 | SDS.Vanilla/规则 §十 | W19 | 外部销毁镜像：进入单一收口事务，按当前 `stackCount` 扣整堆后收口 Job / `Unmark` / 放行；事务内同一镜像再次 `Destroy` 拦截，其它镜像只结算账本不结束 Job；`Destroy` 未生效 / 异常回滚（含平均 HP / 腐烂）；内部清理先 `Unmark`，不走本判定 |
 | `Patch_SDS_MirrorDestroyConsumeWithComps` | `ThingWithComps.Destroy` | 消费 | 投影 | SDS.Vanilla/规则 §十 | W19 | 同上（带 comp 子类）；与 `Thing.Destroy` 嵌套时只扣一次 |
 | `Patch_SDS_MirrorReserveNonExclusiveCanReserve` | `ReservationManager.CanReserve` | 消费 | 投影 | SDS.Vanilla/规则 §十 | W61 | 镜像目标的预留冲突一律忽略；**G 关闭时返回 false**（候选阶段过滤，防 Job 死循环）；非镜像不变 |
@@ -67,7 +67,7 @@
 
 | 补丁类 | 节点 | 层 | 理由 | 权威 | 规则 | 作用 |
 |---|---|---|---|---|---|---|
-| `Patch_SDS_ProjectionTake` | `ThingOwner.Take(Thing,int)` | 消费 | 投影 | SDS.Rules/规则 §一 | W2、W5 | 投影 owner 上的取用转 `SDS_TakeService` |
+| `Patch_SDS_ProjectionTake` | `ThingOwner.Take(Thing,int)` | 消费 | 投影 | SDS.Rules/规则 §一 | W2、W30 | 投影 owner 上的取用转 `SDS_TakeService` |
 | `Patch_SDS_ProjectionTryDropCounted` | `ThingOwner.TryDrop(...,int,...)` | 消费 | 投影 | SDS.Rules/规则 §一 | — | 投影 owner 上带数量掉落转账本 |
 | `Patch_SDS_ProjectionTryDropAll` | `ThingOwner.TryDrop(...)` | 消费 | 投影 | SDS.Rules/规则 §一 | — | 投影 owner 上整堆掉落转账本 |
 | `Patch_SDS_ProjectionTryTransfer` | `ThingOwner.TryTransferToContainer` | 消费 | 投影 | SDS.Rules/规则 §一 | — | 投影 owner 上转移转账本 |
@@ -85,29 +85,28 @@
 
 | 补丁类 | 节点 | 层 | 理由 | 权威 | 规则 | 作用 |
 |---|---|---|---|---|---|---|
-| `Patch_SDS_ClosestGlobal` | `GenClosest.ClosestThing_Global` | 看见/搜索 | 投影 | SDS.Vanilla/接口 §4.6 | S2、S4 | 镜像距离折算到最近访问点，平局取镜像 |
-| `Patch_SDS_ClosestGlobalReachable` | `GenClosest.ClosestThing_Global_Reachable` | 看见/搜索 | 投影 | SDS.Vanilla/接口 §4.6 | S2、S4 | 同上 + 可达性交给 `CanReach` 补丁 |
-| `Patch_SDS_ClosestReachable` | `GenClosest.ClosestThingReachable` | 看见/搜索 | 投影 | SDS.Vanilla/接口 §4.6 | S9、S12a | 出口补镜像候选；Postfix 无法区分 Region / Global，按 Global 语义与原版 best 二选一 |
-| `Patch_SDS_ClosestRegionwisePrioritized` | `GenClosest.ClosestThing_Regionwise_ReachablePrioritized` | 看见/搜索 | 投影 | SDS.Vanilla/接口 §4.6 | S12b | 带优先级时补镜像候选 |
+| `Patch_SDS_ClosestGlobal` | `GenClosest.ClosestThing_Global` | 看见/搜索 | 投影 | SDS.Vanilla/接口 §4.6 | R2、S4 | 镜像距离折算到最近访问点，平局取镜像 |
+| `Patch_SDS_ClosestGlobalReachable` | `GenClosest.ClosestThing_Global_Reachable` | 看见/搜索 | 投影 | SDS.Vanilla/接口 §4.6 | R2、S4 | 同上 + 可达性交给 `CanReach` 补丁 |
+| `Patch_SDS_ClosestReachable` | `GenClosest.ClosestThingReachable` | 看见/搜索 | 投影 | SDS.Vanilla/接口 §4.6 | S9、S12 | 出口补镜像候选；Postfix 无法区分 Region / Global，按 Global 语义与原版 best 二选一 |
+| `Patch_SDS_ClosestRegionwisePrioritized` | `GenClosest.ClosestThing_Regionwise_ReachablePrioritized` | 看见/搜索 | 投影 | SDS.Vanilla/接口 §4.6 | S12 | 带优先级时补镜像候选 |
 | `Patch_SDS_ReachabilityMirror` | `Reachability.CanReach(IntVec3,LocalTargetInfo,PathEndMode,TraverseParms)` | 看见/搜索 | 投影 | SDS.Vanilla/接口 §4.6 | S10 | 镜像可达 = 任一访问点可达 |
 | `Patch_SDS_StealValueIgnoresHiddenGrid` | `StealAIUtility.GetValue` | 看见/搜索 | 投影 | SDS.Vanilla/规则 §十 | S15 | 镜像 / 金库的偷窃价值读作 0（配套：`HaulableEverOrMinifiable` 不补镜像候选），避免袭击 AI 把投影当可偷物 |
 | `Patch_SDS_MirrorTargetGoto` | `Toils_Goto.GotoThing` | 消费 | 投影 | SDS.Vanilla/接口 §4.6 | S10 | 走镜像时把寻路目标改到访问点 |
-| `Patch_SDS_JobMirrorTargets` | `Pawn_JobTracker.StartJob` | 消费 | 投影 | SDS.Vanilla/规则 §十 | W5、W30 | 默认 Hand 不物化；只有显式登记为 `SpawnedTarget` 的逃生门 Job（瓶喂）在派活期物化；Postfix 释放本 Job 对镜像的预留 |
+| `Patch_SDS_JobMirrorTargets` | `Pawn_JobTracker.StartJob` | 消费 | 投影 | SDS.Vanilla/规则 §十 | W30 | 默认 Hand 不物化；只有显式登记为 `SpawnedTarget` 的逃生门 Job（瓶喂）在派活期物化；Postfix 释放本 Job 对镜像的预留 |
 | `Patch_SDS_HaulCountIntent` | `Toils_Haul.ErrorCheckForCarry` | 消费 | 规则 | SDS.Vanilla/规则 §十 | W58 | 镜像目标 `job.count ≤ 0` 时按该 Job 的预留意图（`Reservation.StackCount`）补齐；无预留保持 1 |
 | `Patch_SDS_WearConsumeSeam` | `JobDriver_Wear.Notify_Starting` | 消费 | 规则 | SDS.Vanilla/规则 §十 | W59 | 穿衣前把镜像目标换成 1 件真身 |
 | `Patch_SDS_EquipConsumeSeam` | `JobDriver_Equip.Notify_Starting` | 消费 | 规则 | SDS.Vanilla/规则 §十 | W59 | 装备前把镜像目标换成 1 件真身 |
 | `Patch_SDS_UseItemConsumeSeam` | `JobDriver_UseItem.Notify_Starting` | 消费 | 规则 | SDS.Vanilla/规则 §十 | W59 | 使用物品前把镜像目标换成 1 件真身（含研究台子驱动） |
 | `Patch_SDS_IngestConsumeSeam` | `JobDriver_Ingest.Notify_Starting` | 消费 | 规则 | SDS.Vanilla/规则 §十 | W59 | 仅非工具使用者：进食前把镜像目标换成 `max(1, job.count)` 件真身 |
-| `Patch_SDS_NoWearMirror` | `Pawn_ApparelTracker.Wear` | 消费 | 投影 | SDS.Vanilla/规则 §十一 | W5 | 镜像永远进不了 `wornApparel`（最终闸，保留） |
+| `Patch_SDS_NoWearMirror` | `Pawn_ApparelTracker.Wear` | 消费 | 投影 | SDS.Vanilla/规则 §十一 | W30 | 镜像永远进不了 `wornApparel`（最终闸，保留） |
 | `Patch_SDS_ReclaimJobTargets` | `Pawn_JobTracker.CleanupCurrentJob` | 消费 | 规则 | SDS.Rules/规则 §一 | W27 | 过渡：Job 失败 / 打断时回充 Job 目标与手上料，成功时丢弃登记（Core/设计决策 §二 第 13 条）；目标架构并入事务 Rollback |
 | `Patch_SDS_MirrorIsInStorage` | `StoreUtility.IsInAnyStorage` | 看见/搜索 | 投影 | SDS.Vanilla/接口 §4.1 | — | 镜像视为「在存储中」 |
 | `Patch_SDS_MirrorIsInValidStorage` | `StoreUtility.IsInValidStorage` | 看见/搜索 | 投影 | SDS.Vanilla/接口 §4.1 | — | 镜像视为「在有效存储中」（料斗装料） |
 | `Patch_SDS_MirrorStoragePriority` | `StoreUtility.CurrentStoragePriorityOf` | 看见/搜索 | 投影 | SDS.Vanilla/接口 §4.1 | — | 镜像优先级取全局单一来源 |
 | `Patch_SDS_MirrorHaulDestination` | `StoreUtility.CurrentHaulDestinationOf` | 看见/搜索 | 投影 | SDS.Vanilla/接口 §4.1 | — | 镜像 → 每图一个的仓库代理；异常时保留原版目的地 |
-| `Patch_SDS_MirrorNotSellable` | `TradeUtility.PlayerSellableNow` | 清单/结算 | 投影 | SDS.Vanilla/接口 §4.7 | — | 镜像不可出售 |
-| `Patch_SDS_MirrorNotLaunchable` | `TradeUtility.AllLaunchableThingsForTrade` | 清单/结算 | 投影 | SDS.Vanilla/接口 §4.7 | — | 镜像不进发射清单 |
+| `Patch_SDS_MirrorNotLaunchable` | `TradeUtility.AllLaunchableThingsForTrade` | 清单/结算 | 投影 | SDS.Vanilla/接口 §4.7 | W67 | 阀门②：发射清单剥离镜像（`SDS_MirrorValve`） |
 | `Patch_SDS_StartCarryAlreadyCarried` | `Toils_Haul.StartCarryThing` | 消费 | 规则 | SDS.Vanilla/规则 §十 | W62 | 目标已在手上时不重复搬运；cell-only 自存折叠在取物后立刻入账，失败改为就地落地 |
-| `Patch_SDS_MirrorNotCaravanItem` | `CaravanFormingUtility.AllReachableColonyItems` | 清单/结算 | 投影 | SDS.Vanilla/接口 §4.8 | — | 编成 / 装载原始清单摘掉镜像 |
+| `Patch_SDS_MirrorNotCaravanItem` | `CaravanFormingUtility.AllReachableColonyItems` | 清单/结算 | 投影 | SDS.Vanilla/接口 §4.8 | W67 | 阀门③④：编成 / 装载清单剥离镜像（`SDS_MirrorValve`） |
 | `Patch_SDS_PreservedBillIngredients` | `WorkGiver_DoBill.TryFindBestBillIngredients` | 派活 | 规则 | SDS.Vanilla/接口 §4.9 | S17 / W51 | 原版失败后先虚拟镜像、再保真真身兜底（单槽）；多槽配方最后把保真缺口物化到工作台交互格并在同一 tick 重跑原版搜索（W51，无新增挂点）；医疗候选先复用原版医药等级判据 |
 | `Patch_SDS_MedicalIngredientGate` | `WorkGiver_DoBill.IsUsableIngredient` | 派活 | 规则 | SDS.Vanilla/规则 §十 | S17 | 医疗账单（`Bill_Medical`）药品候选统一过原版医药等级判据；覆盖 `IHaulSource` 递归分支 |
 | `Patch_SDS_VirtualFixedIngredients` | `WorkGiver_DoBill.TryFindBestFixedIngredients` | 派活 | 规则 | SDS.Vanilla/规则 §十 | — | 固定配料失败后虚拟兜底 |
@@ -140,6 +139,7 @@
 | `SDS_WithdrawPlan` / `SDS_WithdrawMode` | 计划与模式 | Hand / Container / SpawnedTarget / VirtualHandoff |
 | `SDS_WithdrawQuery` | 只读查询 | key / qty / preserved；可用量统一走 `SDS_Availability`；不创建事务 |
 | `SDS_WithdrawDeliveryPolicyDef` | 交付策略配置 | Def 表；默认 `Hand`（不物化）；第三方可追加；mode 加载校验，jobDef / driver 首次使用惰性解析 |
+| `SDS_NoticeLetterDef` | 进档通知信配置 | Def 表；`Defs/SDS_NoticeLetters.xml` 提供首档操作指南与更新说明；更新信按 `repeatKey` 每档重弹一次，改值即再弹 |
 | `JobDriver_SDS_WithdrawForJob` | Job 目标适配器（**目标架构，未落地**） | 直接消费 Job 默认 Hand；显式 `SpawnedTarget` 仅作逃生门（当前瓶喂）；按 mode 改写必要目标字段。当前实现仍为 `JobDriver_SDS_WithdrawFromGrid` / `JobDriver_SDS_WithdrawPreservedForBill` |
 | `SDS_GameComponent_Grid` 预留池 | 逻辑预留 | `GetAvailableCount = total − reserved`；多 key 原子（先全部校验再统一写入） |
 | `SDS_ReclaimRegistry` | 回收唯一 owner（Vanilla，C1） | 回充经 `SDS_Rules.ReturnThing`（失败按 Ground / PawnInventory 退路）；`SDS_ReclaimPolicy`（JobTarget / ProtectedOutput）；`sdsReclaim` 节点、巡检、读档审计都在 Vanilla |
@@ -195,7 +195,7 @@
 
 | 补丁类 | 节点 | 层 | 理由 | 权威 | 规则 | 作用 |
 |---|---|---|---|---|---|---|
-| `Patch_SDS_TradeDealReset` | `TradeDeal.Reset` | 清单/结算 | 投影 | SDS.Vanilla/接口 §4.7 | R16 | 清残留展示物并注入账本品类 |
+| `Patch_SDS_TradeDealReset` | `TradeDeal.Reset` | 清单/结算 | 投影 | SDS.Vanilla/接口 §4.7 | R1、W67 | 阀门①：先剥离镜像行，再清残留展示物并注入账本品类 |
 | `Patch_SDS_TradeDealValidate` | `TradeDeal.TryExecute` | 清单/结算 | 规则 | SDS.Vanilla/规则 §十 | W23 | 成交前快照校验，不足拦下整笔 |
 | `Patch_SDS_TradeableResolveTrade` | `Tradeable.ResolveTrade` | 清单/结算 | 规则 | SDS.Vanilla/规则 §十 | W24 | 卖出交收唯一收口：把展示物替换成真身再交回原版（本地 / 轨道 / 远程 / 赠送同一条，不按商人类型挂补丁） |
 | `Patch_SDS_DialogTradeClose` | `Dialog_Trade.Close` | 清单/结算 | 投影 | SDS.Vanilla/接口 §4.7 | — | 解除展示物引用（不销毁） |
@@ -280,7 +280,7 @@
 
 | 补丁类 | 节点 | 层 | 理由 | 权威 | 规则 | 作用 |
 |---|---|---|---|---|---|---|
-| `Patch_SDS_PlaySettingsButton` | `PlaySettings.DoPlaySettingsGlobalControls` | 边界 | 规则 | SDS.Vanilla/规则 §十 | — | 右下角「超维」入口（开关右侧侧边栏）：默认文字按钮，设置项开启且图标可加载时改画图标，缺图回退文字 |
+| `Patch_SDS_PlaySettingsButton` | `PlaySettings.DoPlaySettingsGlobalControls` | 边界 | 规则 | SDS.Vanilla/规则 §十 | — | 右下角「超维」图标入口（开关右侧侧边栏）：图标按 `TexButton` 口径启动时加载，绘制统一走 `WidgetRow.ButtonIcon` |
 | `Patch_SDS_Hotkeys` | `WindowStack.HandleEventsHighPriority` | 边界 | 规则 | SDS.Vanilla/规则 §十 | — | 输入路由：设置页按键捕获、C 开关侧边栏、Q 在有选中行时输出、输出对话框鼠标中键确认。让位口径统一由 `SDS_Hotkeys.MustYieldHotkey` 判定：建造模式 / 屏幕上有同键 gizmo（原版把 `Designator_Cancel` 复用到取消种植 / 取消施工 / 清除优先工作）/ `Targeter` 选目标 / 文本输入聚焦 / 吸收输入窗口 / 搜索框 —— 命中任一条都不消费事件 |
 
 ## 十、动态补丁（无 `[HarmonyPatch]` 特性）
@@ -347,8 +347,8 @@
 | `Patch_SDS_MirrorNoDamage` | `Thing.TakeDamage` | 守卫 | both | false | — | — |
 | `Patch_SDS_VaultPreApplyDamage` | `Thing.PreApplyDamage` | 守卫 | vault | false | — | — |
 | `Patch_SDS_MirrorNoFire` | `FireUtility.TryAttachFire` | 守卫 | both | false | — | — |
-| `Patch_SDS_MirrorNoDeSpawn` | `Thing.DeSpawn` | 守卫 | mirror | false | `AllowDeSpawn` / `ProgramState != Playing` | W18 |
-| `Patch_SDS_MirrorNoDeSpawnWithComps` | `ThingWithComps.DeSpawn` | 守卫 | mirror | false | `AllowDeSpawn` / `ProgramState != Playing` | W18 |
+| `Patch_SDS_MirrorNoDeSpawn` | `Thing.DeSpawn` | 守卫 | mirror | false | `AllowDeSpawn` / `ProgramState != Playing` | W19 |
+| `Patch_SDS_MirrorNoDeSpawnWithComps` | `ThingWithComps.DeSpawn` | 守卫 | mirror | false | `AllowDeSpawn` / `ProgramState != Playing` | W19 |
 | `Patch_SDS_MirrorNoRealtimeDraw` | `Thing.DynamicDrawPhaseAt` | 守卫 | mirror | false | `SDS_MirrorRegistry.Any` 快路径 | — |
 | `Patch_SDS_MirrorNoMeshPrint` | `Thing.Print` | 守卫 | mirror | false | `Any` 快路径 | — |
 | `Patch_SDS_MirrorNoMeshPrintWithComps` | `ThingWithComps.Print` | 守卫 | mirror | false | `Any` 快路径 | — |
@@ -363,10 +363,10 @@
 | `Patch_SDS_ObserverIgnoresHiddenGrid` | `PawnObserver.PossibleToObserve[Thing]` | 守卫 | both | false | — | — |
 | `Patch_SDS_TantrumIgnoresHiddenGrid` | `TantrumMentalStateUtility.CanSmash` | 守卫 | both | false | — | — |
 | `Patch_SDS_FireSpreeIgnoresHiddenGrid` | `JobGiver_FireStartingSpree.TryFindRandomIgniteTarget` | 守卫 | both | postfix | — | — |
-| `Patch_SDS_ProjectionTake` | `ThingOwner.Take[Thing,int]` | 投影owner | mirror | translate | — | W2、W5 |
-| `Patch_SDS_ProjectionTryDropCounted` | `ThingOwner.TryDrop[Thing,IntVec3,Map,ThingPlaceMode,int,ref Thing,Action,Predicate]` | 投影owner | mirror | translate | — | W5 |
-| `Patch_SDS_ProjectionTryDropAll` | `ThingOwner.TryDrop[Thing,IntVec3,Map,ThingPlaceMode,ref Thing,Action,Predicate,bool]` | 投影owner | mirror | translate | — | W5 |
-| `Patch_SDS_ProjectionTryTransfer` | `ThingOwner.TryTransferToContainer[Thing,ThingOwner,int,ref Thing,bool]` | 投影owner | mirror | translate | — | W5 |
+| `Patch_SDS_ProjectionTake` | `ThingOwner.Take[Thing,int]` | 投影owner | mirror | translate | — | W2、W30 |
+| `Patch_SDS_ProjectionTryDropCounted` | `ThingOwner.TryDrop[Thing,IntVec3,Map,ThingPlaceMode,int,ref Thing,Action,Predicate]` | 投影owner | mirror | translate | — | W30 |
+| `Patch_SDS_ProjectionTryDropAll` | `ThingOwner.TryDrop[Thing,IntVec3,Map,ThingPlaceMode,ref Thing,Action,Predicate,bool]` | 投影owner | mirror | translate | — | W30 |
+| `Patch_SDS_ProjectionTryTransfer` | `ThingOwner.TryTransferToContainer[Thing,ThingOwner,int,ref Thing,bool]` | 投影owner | mirror | translate | — | W30 |
 | `Patch_SDS_EndpointTransferReturn` | `ThingOwner.TryTransferToContainer[Thing,ThingOwner,int,ref Thing,bool]` | 投影owner | mirror | translate | — | — |
 | `Patch_SDS_ProjectionClear` | `ThingOwner.Clear` | 投影owner | mirror | translate | — | — |
 | `Patch_SDS_ProjectionClearAndDestroy` | `ThingOwner.ClearAndDestroyContents` | 投影owner | mirror | translate | — | — |
@@ -381,7 +381,7 @@
 
 | 补丁类 | TargetKey | 动作 | 原因 | 规则 |
 |---|---|---|---|---|
-| `Patch_SDS_MapDeinitAllowMirrorDespawn` | `MapDeiniter.Deinit` | allow | 地图卸载窗口需要临时放行 DeSpawn；状态型放行，不是简单谓词 | W18 |
+| `Patch_SDS_MapDeinitAllowMirrorDespawn` | `MapDeiniter.Deinit` | allow | 地图卸载窗口需要临时放行 DeSpawn；状态型放行，不是简单谓词 | W19 |
 | `Patch_SDS_MirrorNotHaulable` | `ListerHaulables.ShouldBeHaulable` | suppress | 枚举抑制，不是返回空值；与 `NotMergeable` 同类 | — |
 | `Patch_SDS_MirrorNotMergeable` | `ListerMergeables.ShouldBeMergeable` | suppress | 枚举抑制，不是返回空值；合并语义见 W20 | W20 |
 
@@ -409,7 +409,7 @@
 | `SDS_Search.cs` | 6 |
 | `SDS_ReturnAndReclaim.cs` | 0 |
 | `SDS_JobTargets.cs` | 4 |
-| `SDS_MirrorBehavior.cs` | 7 |
+| `SDS_MirrorBehavior.cs` | 6 |
 | `SDS_StartCarryDepositFold.cs` | 1 |
 | `SDS_PreservedBill.cs` | 3 |
 | `SDS_VirtualBillFallback.cs` | 1 |
@@ -428,18 +428,18 @@
 | `SDS_HaulCountIntent.cs` | 1 |
 | `SDS_MirrorConsumeSeams.cs` | 4 |
 | `SDS_MirrorReservations.cs` | 2 |
-| **合计（特性补丁）** | **113** |
+| **合计（特性补丁）** | **112** |
 | 注册表条目（守卫 19 + 投影 owner 10，见 §十一） | 29 |
-| **合计（补丁点）** | **142** |
+| **合计（补丁点）** | **141** |
 | 动态补丁（Pick Up And Haul / Combat Extended / 联合轻工家具拓展-UF Light Industries Furniture / 牵引光束搬运器Manipulator Beam Emitter / 米莉拉扩展-未来科技Milira Expanded - Future Technology / 天工模块化穿梭机 CeleTech Shuttle Extension / ProjectE 等价交换，均在 `SDS_ModCompat*.cs`：同目录按职责分文件，每个第三方一个） | 7 组（多目标） |
 
 > 公共 API（`SDS_API`）是代码门面，不是 Harmony 补丁，不计入上表；其契约见 [PublicAPI.zh-CN.md](PublicAPI.zh-CN.md)。阶段 1–4（看/读/找/存/取门面 + 适配器迁移）与阶段 5 的牵引光束搬运器Manipulator Beam Emitter / 天工模块化穿梭机 CeleTech Shuttle Extension 薄适配已实现，阶段 6 未开始。
 
-> 以源码实测为准：特性类 **113** + 注册表条目 **29** = 补丁点 **142**（2026-11-16 校验器对账；特性计数覆盖 `[HarmonyPatch(...)]` 与 `[HarmonyPatch]`+`TargetMethod()` 两种形态）。
-> 源码实测：TargetMethod 文本键去重 **139**（见 §十一 验收；差额来自多类挂同一方法）。
+> 以源码实测为准：特性类 **112** + 注册表条目 **29** = 补丁点 **141**（2026-11-16 校验器对账；特性计数覆盖 `[HarmonyPatch(...)]` 与 `[HarmonyPatch]`+`TargetMethod()` 两种形态）。
+> 源码实测：TargetMethod 文本键去重 **138**（见 §十一 验收；差额来自多类挂同一方法）。
 > `Patch_SDS_JobGiverHaul` **仍在**：它负责原版 `JobGiver_Haul` 返回 null 时的补派，与 `HaulToStorageJob` 分工不同。
 > `Patch_SDS_JobReportHaulToContainer` 是第 5 个 UI 侧补丁（`HaulToContainer.GetReport` 覆写，不调基类）。
 > `JobDriver_SDS_WithdrawForJob` 是**目标架构名称**，当前未落地；现有驱动为 `JobDriver_SDS_WithdrawFromGrid` / `JobDriver_SDS_WithdrawPreservedForBill`。
-> 取货主干的新类（`SDS_WithdrawResolver` / `SDS_WithdrawTransaction` / `SDS_WithdrawExecutor`）不是 Harmony 补丁，不计入 142。
+> 取货主干的新类（`SDS_WithdrawResolver` / `SDS_WithdrawTransaction` / `SDS_WithdrawExecutor`）不是 Harmony 补丁，不计入 141。
 
 所有特性补丁均通过编译；`SDS_Mod.ApplyHarmonyPatches` 逐类 try/catch，单点失败不影响其余补丁。

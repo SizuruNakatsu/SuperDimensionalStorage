@@ -29,7 +29,7 @@
 | 6 | `Emit*` 吞掉写入异常，`Log.*` 放 `NoInlining` 内核 | 无宿主（单测 / 早期加载）时日志不可用；JIT 解析 `Assembly-CSharp` 失败也必须落在 `try` 内，不能让诊断反过来中断业务（`SDS_Diag.cs:185–223`） |
 | 7 | 报告在 `Register` 时值拷贝 | 旧 Hub 持有适配器报告引用，拆开后 DTO 必须 `public` 且 Bootstrap 不能持有活对象；读侧再 `Snapshot` 深拷贝（`SDS_CompatReports.cs:50–82`） |
 | 8 | 登记表不随 `ResetAll` 清空 | 重新登记只发生在下一次启动；`ResetAll` 只清进程级静态缓存，不清 `SDS_Ledger` / `SDS_VanillaState` 实例（`SDS_StaticState.cs:37–40`；《ModuleInterfaces.zh-CN.md》二·2.2） |
-| 9 | 旧 18 项 → 新动态项数 | 旧 `ResetAll` 直接调用 18 个静态类；当前由 Rules 4 + Vanilla 13 + 已启用适配器 2（CE / Milira）构成，启动「登记 N」会随实际启用变化（`SDS_StaticState.cs`；《ModuleResponsibilities.zh-CN.md》四） |
+| 9 | 旧 18 项 → 新动态项数 | 旧 `ResetAll` 直接调用 18 个静态类；当前由 Rules 5 + Vanilla 19 + 已启用适配器 2（CE / Milira）构成（共 26 项），启动「登记 N」会随实际启用变化（`SDS_StaticState.cs`；《ModuleResponsibilities.zh-CN.md》四） |
 | 10 | 旧 `SDS_SelfCheck` 硬编码检查 | 拆开后 Diag 不允许引用 Core / Vanilla，检查只能下放为 provider；Diag 只保留收集、分级、落日志（§五） |
 | 11 | `SDS_CompatReportHub.Reset()` 新实现仅测试调用（旧 `SDS_ModCompat.TryApply` 每次应用前会调用） | 新流程由 `SDS_CompatLoader` 的 `attempted` / `Has` 保证幂等，当前无需生产 Reset；是否需要随读档清空仍未定（`CompatReportTests.cs:38`）（待补） |
 | 12 | `SDS_Diag` 自身缓存未登记 `ResetAll` | `seen` / `fails` / `warned` 无 `Reset`；换档 tick 回退时 `Fail` 的 `nextTick` 可能长期静默（`SDS_Diag.cs:26–28,116–137`）。是否接受或补登记（待补） |

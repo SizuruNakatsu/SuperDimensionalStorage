@@ -346,3 +346,10 @@ Release v3.3.2
 1. Refined the admission-condition boundary of the virtual channel: items whose defs are explicitly defined as non-destroyable no longer take the virtual channel, preventing game crashes caused by such items entering it.
 2. The bottom-right UI can now be switched to a picture; toggle it in the MOD settings.
 3. Corrected the default settings of Hyperdimensional Space for new saves to "all filters enabled + priority Important".
+
+Updated: Dec 9, 7:13 PM
+Author: 中津静流
+Release v3.3.3
+1. Hardened the manifest handling during local trading, preventing third parties from modifying the manifest and causing double display of the Hyperdimensional stock.
+2. The bottom-right button is now permanently replaced with an icon, avoiding conflicts with third-party UI MODs.
+3. Added an in-game update log notification mechanism.

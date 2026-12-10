@@ -4,10 +4,6 @@
     <SDS.Status.Online>在线</SDS.Status.Online>
     <SDS.Status.Offline>离线</SDS.Status.Offline>
 
-    <!-- 首次进入存档时右侧弹出的操作指南通知信。 -->
-    <SDS.IntroNotice.Label>超维存储：操作指南</SDS.IntroNotice.Label>
-    <SDS.IntroNotice.Text>研究「超维基础技术」解锁建造「超维空间核心」锚定超维空间；研究「超维高级技术」解锁建造「超维空间锚点」在殖民地各处存取物品；研究「超维精密技术」解锁建造「超维空间稳固装置」提升超维空间容量。&#10;&#10;研究「超维精密技术」解锁「超维空间基础芯片」，殖民者植入后本人及附属机械体可在「超维空间核心」地图内随时存取超维空间库存；研究「超维高级精密技术」解锁「超维空间高级芯片」，殖民者植入后本人及附属机械体可在超维空间被锚定后随时随地存取超维空间库存，与其他殖民地贸易时可直接调用超维空间库存。&#10;&#10;右下角UI按「超维」（默认快捷键：C）打开超维空间面板，选中条目即可输出（默认快捷键：Q）或使用（默认快捷键：E），数量选择时确定（默认快捷键：Enter/鼠标中键）即可。&#10;&#10;MOD设置界面可自定义本mod自由度，包括不耗电、不受太阳耀斑影响、提高容量、将武器/装备强制虚拟化等。</SDS.IntroNotice.Text>
-
     <SDS.JobReport.Deposit>正在把 {0} 存入超维空间。</SDS.JobReport.Deposit>
     <SDS.JobReport.DepositPartial>正在把 {0} 存入超维空间（背包已满，剩余留在地面）。</SDS.JobReport.DepositPartial>
     <SDS.JobReport.DepositBlocked>无法存入 {0}：背包已满。</SDS.JobReport.DepositBlocked>
@@ -85,8 +81,7 @@
     <SDS.GrowthVat.ImplantEmbryoDesc>把超维空间里保存的人类胚胎取出并放入生长舱（约 {0}）。</SDS.GrowthVat.ImplantEmbryoDesc>
     <SDS.GrowthVat.NoEmbryo>超维空间里没有人类胚胎。</SDS.GrowthVat.NoEmbryo>
 
-    <SDS.Window.TitleTip>打开超维空间面板：查看数据存储、配置全局存入筛选，并把存储输出到建筑或植入体小人。</SDS.Window.TitleTip>
-    <SDS.Button.Label>超维</SDS.Button.Label>
+    <SDS.Window.TitleTip>打开超维空间UI</SDS.Window.TitleTip>
 
     <!-- SDS.Job.* 的 15 条已删除：JobDef.reportString 是 [MustTranslate] 字段，
          中文直接写在 Defs/SDS_JobDefs.xml 里，英文放 Languages/English/DefInjected/JobDef/SDS_JobDefs.xml。
@@ -132,7 +127,6 @@
     <SDS.Settings.SeparateQuality>按品质分开计算品类</SDS.Settings.SeparateQuality>
     <SDS.Settings.SeparateStuff>按材质分开计算品类</SDS.Settings.SeparateStuff>
     <SDS.Settings.SeparateDesc>以上两项只影响「品类数量上限」的计数口径。</SDS.Settings.SeparateDesc>
-    <SDS.Settings.EntryButtonAsIcon>右下角替换为图标</SDS.Settings.EntryButtonAsIcon>
     <SDS.Window.OutputRecords>记录（选择要输出的那一档材质／品质）：</SDS.Window.OutputRecords>
 
     <SDS.Settings.Hotkeys>快捷键</SDS.Settings.Hotkeys>

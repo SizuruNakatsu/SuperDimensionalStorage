@@ -97,7 +97,7 @@ The csproj uses SDK-style wildcard compilation (no explicit Compile items), so s
 | Item | Status |
 |---|---|
 | Consolidating 4 duplicate implementations into Core (find-withdrawable-key by def, def-level availability aggregation, the CategoryKeyOf duplicate, the unrebuildable blacklist duplicate) | Done: `SDS_Rules.TryFindWithdrawableKey` / `GetAvailableCountForDef` / `CategoryKeyOf` / `IsLegacyUnrebuildableDef` are the sole implementations, Vanilla only forwards |
-| Periodic structure reconciliation, the first-save entry notice letter | Done: `SDS_GameComponent_Grid.SweepRegistries` + `SDS_Rules.ReconcileStructures` (a silent 250 tick safety net), `SDS_VanillaState.TrySendIntroNotice` |
+| Periodic structure reconciliation, the first-save entry notice letter | Done: `SDS_GameComponent_Grid.SweepRegistries` + `SDS_Rules.ReconcileStructures` (a silent 250 tick safety net), `SDS_VanillaState.TrySendNoticeLetters` |
 | Apparel optimization / wealth recount nudges after stock changes | Done: `SDS_GameComponent_Grid.TickStockNudges` (apparel 600 tick / wealth 300 tick debounce) |
 
 This plan adds no rules; neither the directory reorganization nor file splitting changes the `SDS.Vanilla` public surface.

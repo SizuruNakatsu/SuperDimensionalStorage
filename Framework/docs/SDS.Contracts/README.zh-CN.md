@@ -27,6 +27,7 @@
 
 - 品类与账本：`SDS_StockKey`、`SDS_StockEntry`、`SDS_StockVitals`、`SDS_Reservation`、`SDS_StockChannel`
 - 事务与回收：`SDS_WithdrawMode`、`SDS_WithdrawQuery`、`SDS_WithdrawPlan`、`SDS_WithdrawEndState`、`SDS_SupplyFailure`、`SDS_ReclaimPolicy`、`SDS_ReclaimOutcome`、`SDS_ReclaimSave`、`SDS_ReturnFallback`、`SDS_WithdrawDeliveryPolicyDef`、`SDS_ReadVersions`
+- 通知信：`SDS_NoticeLetterDef`
 - 端点与结构：`SDS_EndpointOp`、`SDS_EndpointQuery`、`SDS_EndpointDecision`、`SDS_StructureKind`、`SDS_StructureFact`
 - 宿主与端口：`ISDS_Port`、`ISDS_PortProvider`、`ISDS_DepositFilter`、`ISDS_PrioritySource`、`ISDS_DeliverySink`、`ISDS_MirrorQuery`、`ISDS_MirrorPhysical`、`ISDS_MedicalCarePolicy`、`ISDS_ReclaimWorld`、`ISDS_DisplayQuery`、`ISDS_DepositJobs`、`ISDS_TransportLoadSink`、`ISDS_DiagnosticProvider`、`ISDSCompatAdapter`、`SDS_Host`
 - API 边界：`SDS_ApiCaller`、`SDS_ApiResultCode`、`SDS_ApiStockInfo`

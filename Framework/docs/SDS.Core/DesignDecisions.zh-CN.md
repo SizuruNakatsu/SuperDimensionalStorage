@@ -22,6 +22,7 @@
 | `depositFilter` | `ThingFilter` | `Deep` | Vanilla |
 | `coreStoragePriority` | `int`，旧档缺省 `-1` | `Value` | Vanilla |
 | `introNoticeShown` | `bool` | `Value` | Vanilla |
+| `updateNoticeKey` | `string` | `Value` | Vanilla |
 | `sidebarUI` | `SDS_SidebarUIState` | `Deep` | Vanilla |
 | `sdsMirrors` | `List<Thing>` | `Reference` | Vanilla |
 | `transportLoadRequests` | `List<SDS_TransportLoadSave>` | `Deep` | Vanilla |

@@ -140,7 +140,7 @@ SDS.ThirdModCompat → SDS.Api + SDS.Contracts + SDS.Diag（+ Harmony）
 | 脚本 | 内容 | 运行时机 |
 |---|---|---|
 | `CheckRuleIds.ps1` | 规则 ID 与代码锚点 | 每次 L2 变更提交前 |
-| `CheckRuleSingleSource.ps1` | 规则唯一实现：每条 `// RULE:<ID>` 标记必须恰有一处且落在登记文件；Vanilla / Compat 禁止重复 `min(…, available)` / `total − reserved` 算式；分散型规则（W1 / W5+W54 / W38–W48）的关键原语只允许登记文件调用；Compat 禁止直连 Core / Ledger / Vanilla | 每次改规则实现 / L2 变更前 |
+| `CheckRuleSingleSource.ps1` | 规则唯一实现：每条 `// RULE:<ID>` 标记必须恰有一处且落在登记文件；Vanilla / Compat 禁止重复 `min(…, available)` / `total − reserved` 算式；分散型规则（W1 / W30+W54 / W38–W48）的关键原语只允许登记文件调用；Compat 禁止直连 Core / Ledger / Vanilla | 每次改规则实现 / L2 变更前 |
 | `CheckPatchInventory.ps1` | 按程序集对账；Vanilla 112；第三方适配器动态挂点白名单 | 每次改补丁 / 挂点后 |
 | `CheckCompatSurface.ps1` | 仅允许 Api / Contracts / Diag；禁止 Core / Vanilla；适配器不得调用 `SDS_Diag.Fail` | 每次改兼容层 / 桥面后 |
 | `CheckAssemblyBoundaries.ps1` | 程序集引用图 + 类型级白名单 + 独立规则 + `InternalsVisibleTo` + `SDS_Host.Install` / `SDS_Config.Current` 写入点 | 每次改程序集引用 / 公开面后 |
@@ -167,6 +167,7 @@ SDS.ThirdModCompat → SDS.Api + SDS.Contracts + SDS.Diag（+ Harmony）
 | [PatchInventory.zh-CN.md](PatchInventory.zh-CN.md) | 112 特性补丁 + 29 注册表条目 + 动态补丁登记（`CheckPatchInventory.ps1` 读取） | 改补丁 |
 | [PublicAPI.zh-CN.md](PublicAPI.zh-CN.md) | 五轴契约、调用方上下文、桥派生表（`CheckCompatSurface.ps1` 读取） | 改 Api / 适配器 |
 | [DiagnosticsCoverage.zh-CN.md](DiagnosticsCoverage.zh-CN.md) | 诊断能力对账与指标（`CheckPatchInventory.ps1` 对账） | 改日志 / 补丁 |
+| [PerformanceOptimizationStrategy.zh-CN.md](PerformanceOptimizationStrategy.zh-CN.md) | 已落地性能机制、缓存 / tick 预算与 R1–R14 / W1–W16 不变量的具体数据 | 改读侧 / 缓存 / 事务实现时 |
 | `SDS.*/README.zh-CN.md` | 该模块一页纸（定位 / 依赖 / 产物 / 阅读顺序） | 维护该模块 |
 | `SDS.*/Interfaces.zh-CN.md` | 消费面（依赖的外部成员与保证）+ 原版 / 第三方接触面 + 签名索引（指向 `*_API.cs`） | 维护该模块 |
 | `SDS.*/Rules.zh-CN.md` | 该模块可检查规则 + 规则正文（权威） | 维护该模块 |

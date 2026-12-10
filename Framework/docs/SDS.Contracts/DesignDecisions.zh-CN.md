@@ -80,8 +80,9 @@
 | `SDS_TransportLoadSave` | `containerThingID`、`rowIndex`（-1）、`defName`、`stuffName`、`qualityInt`（-1）、`preserved`、`units` | 不保存任何 `Thing` 引用。 |
 | `SDS_SidebarUIState` | `collapsed`（Value）、`scroll`、`hasSelection`、`selectedKey`（Deep）、`selectedPreserved` | `PostLoadInit` 调 `Normalize`：丢空项、负滚动归零、重解析选中键。 |
 | ~~`SDS_ProtectedOutput`~~ | ~~`thing`（Reference）、`lordLoadID`、`createdTick`~~ | 已退役（2026-11-16）；新档由统一回收账本持有。 |
-| `SDS_Settings` | `gridCapacity`、`capacityPerArray`、`corePower`、`arrayPower`、`portPower`、`excludeGridFromWealth`、`highestStoragePriority`、`forceWeaponApparelVirtual`、`endpointStoragePriority`、`separateByQuality`、`separateByStuff`、`entryButtonAsIcon`（默认 `false`＝文字按钮） | 全部 `Scribe_Values`，默认值来自 `SDS_Config`。 |
+| `SDS_Settings` | `gridCapacity`、`capacityPerArray`、`corePower`、`arrayPower`、`portPower`、`excludeGridFromWealth`、`highestStoragePriority`、`forceWeaponApparelVirtual`、`endpointStoragePriority`、`separateByQuality`、`separateByStuff` | 全部 `Scribe_Values`，默认值来自 `SDS_Config`。 |
 | `SDS_WithdrawDeliveryPolicyDef` | 无 `ExposeData` | 从 XML 读取 `jobDefName` / `driverType` / `mode`。 |
+| `SDS_NoticeLetterDef` | 无 `ExposeData` | 从 XML 读取 `letterTitle` / `letterText` / `repeatKey`；中文在 `Defs/SDS_NoticeLetters.xml`，英文在 `Languages/English/DefInjected/SDS_NoticeLetterDef`。 |
 
 ## 五、UI 状态边界
 

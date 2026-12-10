@@ -84,6 +84,23 @@
 
 ## 二、判定层规则（P4）
 
+### 2.0 通道判定顺序（导航）
+
+> 本表只锁定 `SDS_StockRules.RequiresPreservedStorage` 的实际执行顺序，不定义新规则；W66 / W35 / W33 的规范句见各自小节，B1 判据见 §五·12.14。改顺序属 L2。
+
+| 顺序 | 判据 | 结论 | 规则 / 依据 |
+|---|---|---|---|
+| 0 | 非物品 / 未完成 def / `def == null` | 不进入通道判定 | `RequiresPreservedStorage` 前置门 |
+| 1 | `ThingDef.destroyable == false` | 保真（短路） | W66 |
+| 2 | 旧版不可重建黑名单 | 保真 | B1（§五·12.14） |
+| 3 | `ThingDef.IsStudiable` | 保真 | W35 |
+| 4 | 四类默认虚拟 | 虚拟（跳过 def 级非键状态） | B1（§五·12.14） |
+| 5 | def 级非键状态（艺术 / 书籍 / 单件武器等） | 保真 | B1；W33 只决定是否忽略 `CompArt` |
+| 6 | 实例受保护 / 实例非键状态 | 保真 | B1；W33 只缩减染色 / 风格 / 充能 |
+| 7 | 外部保真事实（`SDS_PreserveHooks`） | 保真 | 兼容层保真事实 |
+
+补充：判据不追溯已存在的虚拟键（§五·12.15）；「版本」不是判据（§五·12.14）。
+
 ### 2.1 W22 外部消费只扣账
 
 - 规范句：外部消费只扣账、不回改预留；可用量 = max(0, 物理 − 预留)，预留可暂时大于物理。镜像的外部 `Destroy` 亦走本口径（W19）。
@@ -110,6 +127,15 @@
 - 检查方式：`CheckRuleSingleSource.ps1` 重复算式扫描；`TripCountTests`。
 
 ### 2.5 R15 / R17 读侧可用量
+
+| 口径 | 唯一入口 | 归零 / 例外 | 规则 |
+|---|---|---|---|
+| 生产 / 取用可用量 | `SDS_Availability.GetAvailableCount` | G 关闭或品类禁用归零 | W22 / R17 |
+| 交易 / 捐献 / 发射 | `SDS_Availability.GetTradableCount` | G 关闭归零；品类禁用不归零 | R15 / R17 |
+| 外部消费扣账 | `SDS_Availability.AvailableOf` / `TryConsumeMirror` | 只扣账、不回改预留 | W22 / W19 |
+| 取用夹取 | `SDS_Availability.ClampTakeToAvailable` | 任一非正即 0 | W56 |
+
+> 本表只做口径导航；公式与例外见 W22 / R15 / R17 / W56 正文。
 
 - R15 规范句：交易 / 捐献 / 发射读「物理存量 − 事务预留」，不因品类禁用归零；生产 / 取用仍禁用归零。
 - R17 规范句：G 关闭（世界上没有可用核心）时所有读侧可用量归零；账本数据保留，不属于品类禁用。
@@ -138,11 +164,10 @@
 
 ## 五、补充口径（自 Core 规则 §十二 迁入）
 
-> 以下编号保留原 Core 规则 §十二 的编号，便于历史引用；冲突时以本文件为准。
+> 以下编号保留原 Core 规则 §十二 的编号，便于历史引用；冲突时以本文件为准。其中 12.18 的 W1 / W3 / W4 / W6–W16 已升格登记，其余仍为无独立 ID 的补充口径。
 
 ### 12.3 多趟 = 多事务
-- 每一趟独立开事务，事务不跨趟挂起、不复用。
-- 负重 / CE 容量必须在 `Begin` 前判定；装不下直接失败，不得先开事务再硬塞。
+- 见 W10；负重 / CE 容量必须在 `Begin` 前判定，装不下直接失败，不得先开事务再硬塞。
 
 
 ### 12.4 Job 挂起未终止时的地面物化
@@ -164,7 +189,7 @@
 
 
 ### 12.7 全局开关关闭时的写侧
-全局开关关闭时 `Begin` / `Execute` 一律拒绝，不只是读侧归零。
+见 W8（`Begin` / `Execute` 一律拒绝，不只是读侧归零）。
 存入（`CanDeposit` / `TryDeposit`）不受全局开关约束：G 只影响读侧与取货事务，已存数据必须保留。
 
 
@@ -175,7 +200,7 @@
 
 
 ### 12.9 `ConsumeReservation` 是原子三步
-`ConsumeReservation` 三步原子完成，且顺序固定：先扣账、后消费预留；失败不得留下半消费状态。
+见 W1；`ConsumeReservation` 三步原子完成，且顺序固定：先扣账、后消费预留；失败不得留下半消费状态。
 
 
 ### 12.11 `SplitOff` 后 `TryAdd` 失败的阶梯
@@ -206,10 +231,10 @@
 ### 12.17 读流水线（0–6）与只读边界
 - 0 `ReadVersions` 快照（Map / Stock / Endpoint / Position / StorageSettings / Preserved）；1 `Enumerate(kind)` 薄适配器，不可统一；2 `PureProjection` 纯函数（Source：有效格 / 有效距离 / 候选类型；Destination：有效格 / `Accepts` / 优先级 / 容量）；3 `ReachabilityProjection`，键 = map + root + traverseParms + reachVersion，TTL 30；4 `Filter` 严格按原版顺序；5 `Rank` 条件化排序键；6 `Freeze` 只读结果 + 版本快照，不预留、不扣账、不物化。
 - 字段分组：`Scope`（map / root / actor / faction）、`Query`（kind / def / ThingRequest / filter / group / quantity / preserved）、`Projection`（scope / peMode / traverseParms / maxDistance）、`Policy`（validator / priorityGetter / tieBreaker）；`priorityGetter` 只在 Rank 对每候选读一次并缓存，不在 Filter 调用。
-- **R1 读只读**：不改库存、预留、实体持有关系，也不写交易登记表 / 保真桶映射；validator 写 `JobFailReason` / 诊断不算破坏只读。读会话止于 Freeze；执行复检是消费者契约，复检失败回「重新决议」，不得在执行器内改选来源或交付模式。
+- **R1 读只读**：不改库存、预留、实体持有关系，也不写交易登记表 / 保真桶映射；交易登记只由 `BuildTradePreservedDisplays` 做；validator 写 `JobFailReason` / 诊断不算破坏只读。读会话止于 Freeze；执行复检是消费者契约，复检失败回「重新决议」，不得在执行器内改选来源或交付模式。
 
 
-### 12.18 事务不变量（W1 / W3 / W4 / W6–W16，仍适用）
+### 12.18 事务不变量（W1 / W3 / W4 / W6–W16，已升格登记）
 - W1 一次事务只有一个扣账点，同一数量只扣一次；一个 Job 可由多个事务组成，每个事务独立预留、扣账、回滚。
 - W3 交付模式在 `Begin` 时固定，执行期不得切换；所有事务入口（`Begin` / `BeginJobAdopt` / `SDS_API` 取货）一律拒绝 `VirtualHandoff`，该枚举仅作历史兼容。
 - W4 失败只回滚尚未交付的数量，绝不复制、不丢失。

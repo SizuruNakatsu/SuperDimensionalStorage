@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Defs>
+
+    <!--
+      进档通知信：标题 / 正文 / 重弹键全部定义在本文件。
+      中文直接写在这里；英文放 Languages/English/DefInjected/SDS_NoticeLetterDef/SDS_NoticeLetters.xml。
+      两封信都使用 PositiveEvent（蓝信、不暂停游戏）。
+    -->
+
+    <!-- 首次进入存档的操作指南信：每个存档只弹一次（introNoticeShown）。 -->
+    <SuperDimensionalStorage.SDS_NoticeLetterDef>
+        <defName>SDS_IntroNotice</defName>
+        <letterTitle>超维存储：操作指南</letterTitle>
+        <letterText>研究&lt;b&gt;「超维基础技术」&lt;/b&gt;解锁建造&lt;i&gt;「超维空间核心」&lt;/i&gt;锚定超维空间；研究&lt;b&gt;「超维高级技术」&lt;/b&gt;解锁建造&lt;i&gt;「超维空间锚点」&lt;/i&gt;在殖民地各处存取物品；研究&lt;b&gt;「超维精密技术」&lt;/b&gt;解锁建造&lt;i&gt;「超维空间稳固装置」&lt;/i&gt;提升超维空间容量。
+
+研究&lt;b&gt;「超维精密技术」&lt;/b&gt;解锁&lt;color=#FFD700&gt;「超维空间基础芯片」&lt;/color&gt; ，殖民者植入后本人及附属机械体可在&lt;i&gt;「超维空间核心」&lt;/i&gt;地图内随时存取超维空间库存；研究&lt;b&gt;「超维高级精密技术」&lt;/b&gt;解锁&lt;color=#FFD700&gt;「超维空间高级芯片」&lt;/color&gt; ，殖民者植入后本人及附属机械体可在超维空间被锚定后随时随地存取超维空间库存，与其他殖民地贸易时可直接调用超维空间库存。
+
+右下角UI列表中点击&lt;i&gt;「超维空间核心」&lt;/i&gt;样式的图标（默认快捷键：&lt;color=#00FFFF&gt;C&lt;/color&gt; ）打开超维空间面板，选中条目即可输出（默认快捷键：&lt;color=#00FFFF&gt;Q&lt;/color&gt; ）或使用（默认快捷键：&lt;color=#00FFFF&gt;E&lt;/color&gt; ），数量选择时确定（默认快捷键：&lt;color=#00FFFF&gt;Enter/鼠标中键&lt;/color&gt; ）即可。
+
+MOD设置界面可自定义本mod自由度，包括不耗电、不受太阳耀斑影响、提高容量、将武器/装备强制虚拟化、仅允许玩家派系取用超维库存、允许超维库存参加原版优先级顺序自动流出库存以达到批量输出。</letterText>
+    </SuperDimensionalStorage.SDS_NoticeLetterDef>
+
+    <!--
+      更新说明信：用于告知玩家本次更新内容。
+      每个存档按 repeatKey 只弹一次；把 repeatKey 改成一个新值，已弹过的存档就会再弹一次。
+      留空 repeatKey = 不弹这封信。
+    -->
+    <SuperDimensionalStorage.SDS_NoticeLetterDef>
+        <defName>SDS_UpdateNotice</defName>
+        <repeatKey>2026-12-09</repeatKey>
+        <letterTitle>超维存储：更新说明</letterTitle>
+        <letterText>11.25——12.09更新内容：
+
+1、允许镜像被第三方MOD外部销毁与移除，适配诸如黑科技等MOD；&lt;color=#FF0000&gt;但请注意&lt;/color&gt;，若存在第三方MOD滥用destroy的情况(例如不提供SplitOff(n)、不检查销毁返回值甚至于进行区域销毁)，可能销毁整个库存，超维存储本身仅负责响应外部指令。
+2、优化芯片植入位置，适配第三方未知种族；芯片现在可以通过手术取出。
+3、允许玩家手动清除因移除第三方MOD后库存保留的未知def，可以消除UI红字警告但代价是装回第三方MOD后也无法恢复该物品库存。
+4、系统性优化性能。
+5、优化虚拟通道准入条件边界；统一镜像投影与库存UI的映射关系；优化镜像销毁流程与边界，避免出现与Dubs Bad Hygiene联动导致游戏崩溃的问题。
+6、右下角UI的「超维」按钮替换为图标，功能不变，避免与第三方UI MOD发生冲突导致显示效果差。
+7、一些玩家反馈的问题；更新内容的游戏内展示渠道。</letterText>
+    </SuperDimensionalStorage.SDS_NoticeLetterDef>
+
+</Defs>

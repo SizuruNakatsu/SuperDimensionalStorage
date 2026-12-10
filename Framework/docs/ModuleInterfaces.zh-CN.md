@@ -82,6 +82,7 @@ SDS_SidebarUIState
 SDS_EndpointBuffer
 SDS_Settings
 SDS_WithdrawDeliveryPolicyDef
+SDS_NoticeLetterDef
 SDS_MirrorJobTargetSave
 ```
 

@@ -12,30 +12,55 @@
 > - 不新造并行前缀：S / W / R 只用于原五轴领域，E 只承接工程约束，不参与 S / W / R 映射。
 > - 口径冲突时以本表「权威文档」列为唯一仲裁；规则归属以《ModuleRules.zh-CN.md》十二「文档地图」为准。
 > - W / R / S 的历史渊源与取舍见各模块 `DesignDecisions.zh-CN.md`；本表只服务现行维护。
+> - 跨规则顺序导航：通道判定顺序见 `SDS.Rules/Rules.zh-CN.md` §2.0；编成 / 装载链见 `SDS.Vanilla/Rules.zh-CN.md` §10.1；镜像可见性 / 优先级族见 `SDS.Vanilla/Rules.zh-CN.md` §10.2。
 
 | ID | 规范句（逐字稳定） | 权威文档 | 代码锚点 | 机器校验 |
 |---|---|---|---|---|
+| R1 | 读只读：不改库存 / 预留 / 实体持有关系，不写交易登记表 / 保真桶映射；交易登记只由 `BuildTradePreservedDisplays` 做；validator 写 `JobFailReason` / 诊断不算破坏只读。 | SDS.Rules/规则 §12.17 | SDS_Trade.cs | 代码审阅 |
+| R2 | 同一候选 + 同一投影 = 同有效格 / 距离 / 存储状态（S2 已并入）。 | SDS.Core/规则 §12.26 | SDS_Search.cs | 代码审阅 |
+| R3 | 排序键条件化：priority → distance → tieBreaker → thingIDNumber。 | SDS.Core/规则 §12.26 | — | 代码审阅 |
+| R4 | 排序距离用最近访问点、不掺可达；走位另取最近可达点。 | SDS.Core/规则 §12.26 | — | 代码审阅 |
+| R5 | 源可达 = 任一访问点；目的地可达 = 格 / 落脚格；两者不得互换。 | SDS.Core/规则 §12.26 | — | 代码审阅 |
+| R6 | 可用量口径唯一在 W22（`Available = Total − Reserved`）；key 级只是闸门，Execute 消费预留。 | SDS.Core/规则 §12.26 | — | 自检：可用量区间 |
+| R7 | Total 读账本 / `preservedOwner` 存活真身，不读镜像 `stackCount`。 | SDS.Core/规则 §12.26 | — | `LedgerTests` |
+| R8 | 快照版本化；`CanReach` / `ReservationVersion` 不进快照。 | SDS.Core/规则 §12.26 | — | `ContractTests` |
+| R9 | 快照不是预留，执行前事务复检。 | SDS.Core/规则 §12.26 | — | `TransactionTests` |
+| R10 | 候选按 `Thing` 引用去重。 | SDS.Core/规则 §12.26 | — | 代码审阅 |
+| R11 | holder 读深度必须显式：单层 `GetDirectlyHeldThings` vs 递归 `GetChildHolders`。 | SDS.Core/规则 §12.26 | — | `LedgerStructureTests` |
+| R12 | 存档只存可验证状态（事务见 W14 / 预留见 W16）；读档首 tick 审计、不按 def 重建。 | SDS.Core/规则 §12.26 | — | `LedgerStructureTests` |
+| R13 | `Unresolved` 默认保留、供给归零、不自动删除；数量与 vitals 一起保留；唯一例外是玩家二次确认后的显式清除 `SDS_Core.ClearUnresolved`。 | SDS.Core/规则 §12.26 | SDS_Ledger.cs | `LedgerTests` / `MigrationTests` |
+| R14 | 展示聚合键永不进入读路径；行 → 真实键唯一解析 `TryNormalizeRowKey`。 | SDS.Core/规则 §12.26 | — | 代码审阅 |
 | R15 | 交易 / 捐献 / 发射读「物理存量 − 事务预留」，不因品类禁用归零；生产 / 取用仍禁用归零。 | SDS.Rules/规则 §一 | `SDS_Availability.cs` | 自检：可用量区间 |
-| R16 | 读路径（信标 / 只读枚举）不得写交易登记表或保真桶映射；交易登记只由 BuildTradePreservedDisplays 做。 | SDS.Vanilla/规则 §十 | SDS_Trade.cs | — |
 | R17 | G 关闭（世界上没有可用核心）时所有读侧可用量归零；账本数据保留，不属于品类禁用。 | SDS.Rules/规则 §一 | `SDS_Availability.cs` | — |
 | S15 | 镜像与金库不进入 NPC 的偷窃目标与偷窃价值计算：`ThingRequestGroup.HaulableEverOrMinifiable` 不补镜像候选；`StealAIUtility.GetValue` 对镜像 / 金库读作 0；真实物品的偷窃、财富、交易、枚举不变。 | SDS.Vanilla/规则 §十 | SDS_Search.cs | `CheckPatchInventory.ps1`：挂点存在 |
 | S16 | 第三方补料（配方 / 网络订单）：第三方自有库存优先，SDS 只补缺口；原料 def 选择、required / fromOwn / shortfall 计算与预留一次只在 `SDS_BillSupplyPlanner` 实现，适配器只提供事实并执行取货 / 存入。 | SDS.Rules/规则 §一 | `SDS_BillSupplyPlanner.cs` | `CheckCompatSurface.ps1`：调用图 / 入口 |
 | S17 | 本 Mod 为账单提供的医疗候选必须通过原版 `WorkGiver_DoBill.GetMedicalCareCategory(billGiver)` 的 `AllowsMedicine`；该判据覆盖原版全部选料分支（含 `IHaulSource` 递归）与本 Mod 兜底，`IsUsableIngredient` 为唯一校验点；被拒绝时不得补料，并保留原版缺料列表以给出 `NoMedicineMatchingCategory`。 | SDS.Vanilla/规则 §十 | SDS_BillSupplyPlanner.cs | `CheckRuleIds.ps1`：ID/锚点存在 |
 | S18 | 设置「仅玩家派系可取用超维库存」开启时，非玩家派系（含野生动物、袭击者、访客、囚犯、任务寄居者）不得从超维库存取用；镜像补候选、镜像可达性、Job 目标物化、携带、装备 / 衣物 / 背包接收与端点取出统一经 `SDS_AccessRules.BlocksNonPlayer` 拒绝；玩家派系与设置关闭时行为不变。 | SDS.Vanilla/规则 §十 | SDS_AccessRules.cs | `CheckRuleIds.ps1`：ID/锚点存在 |
+| W1 | 一次事务只有一个扣账点，同一数量只扣一次；一个 Job 可由多个事务组成，每个事务独立预留、扣账、回滚。 | SDS.Rules/规则 §五·12.18 | — | `CheckRuleSingleSource.ps1`：W1 调用图 |
+| W3 | 交付模式在 `Begin` 时固定，执行期不得切换；所有事务入口一律拒绝 `VirtualHandoff`（该枚举仅历史兼容）。 | SDS.Rules/规则 §五·12.18 | SDS_JobTargets.cs | `TransactionTests` |
+| W4 | 失败只回滚尚未交付的数量，绝不复制、不丢失。 | SDS.Rules/规则 §五·12.18 | — | `ReturnTests` |
+| W6 | 搜索层只负责可见性，不物化、不扣账。 | SDS.Rules/规则 §五·12.18 | — | 代码审阅 |
+| W7 | 交易 / 编成 / 装载的数量结算必须走事务；不建跨对话框预留；即时结算走各自的直接入账路径，不使用 `VirtualHandoff` 事务。 | SDS.Rules/规则 §五·12.18 | — | 代码审阅 |
+| W8 | 全局开关关闭时 `Begin` / `Execute` 一律拒绝。 | SDS.Rules/规则 §五·12.18 | — | `TransactionTests` |
+| W9 | 交付模式由原版契约决定，禁止所有 Job 一律进背包或一律落地。 | SDS.Rules/规则 §五·12.18 | — | 代码审阅 |
+| W10 | 多 key 全有或全无；事务内交付完成即关闭；多趟 = 多事务，不得跨趟长期持有；容量不足不得硬塞。 | SDS.Rules/规则 §五·12.18 | — | `TransactionTests` |
+| W11 | 多 key 预留必须原子：先全部校验通过，再统一写入，不允许部分持有。 | SDS.Rules/规则 §五·12.18 | SDS_Ledger.cs | `ReservationTests` |
+| W12 | 所有扣账走预留感知执行器，禁止零散 `TryWithdraw`；唯一例外是外部消费确认。 | SDS.Rules/规则 §五·12.18 | — | `CheckRuleSingleSource.ps1`：W1 调用图 |
+| W13 | 地面物化由事务持有精确 `Thing` 引用，回滚精确到件。 | SDS.Rules/规则 §五·12.18 | — | `ReturnTests` |
+| W14 | 事务对象不落盘；落盘的是账本预留与账本内容；读档后由 Job 用 `jobLoadID` 重新派生事务；挂起预留保留，真正结束由 Job 的 `FinishAction` / `SDS_Core.AuditReservations` 释放。 | SDS.Rules/规则 §五·12.18 | — | `LedgerStructureTests` |
+| W15 | 作用域分 Instant / Job / Session，`Begin` 时固定；Session 已并入 Instant，现存两类。 | SDS.Rules/规则 §五·12.18 | — | 代码审阅 |
+| W16 | 存档只保存可验证的预留（归属 id / key / 件数 / pawn 引用）；保真真身由 Core 私有 owner 自身落盘；plan 由 Job 读档后重建，不单独存档。 | SDS.Rules/规则 §五·12.18 | — | `LedgerStructureTests` |
 | W21 | 瞬时事务的执行期足额口径由入口固定：足额则不足整笔回滚，尽量则按实得交付。 | SDS.Rules/规则 §一 | `SDS_WithdrawTransaction.cs` | 断言：事务阶段 |
 | W2 | 投影 owner 的取用 / 物化统一走取货主干（`SDS_TakeService` / 执行器），不得自行扣账。 | SDS.Vanilla/规则 §十 | `SDS_EndpointHandle.cs` | `CheckPatchInventory.ps1`：挂点存在 |
-| W5 | 镜像作为 Job 目标 / 携带 / 拆分目标时，取真身发生在消费接缝（W58 数量补齐、W59 消费点物化）或取货原语（SplitOff / CarryTracker / ThingOwner），不在 `StartJob` 派活期物化。 | SDS.Vanilla/规则 §十 | — | `CheckPatchInventory.ps1`：挂点存在 |
-| W18 | 未 `Unmark` 的镜像拒绝 `DeSpawn`；地图卸载窗口临时放行。 | SDS.Vanilla/规则 §十 | — | `CheckPatchInventory.ps1`：挂点存在 |
-| W19 | 外部销毁镜像 = 外部消费：按镜像当前 `stackCount` 扣整堆（不足按现有量、0 也放行、不回改预留）→ 收口 Job → `Unmark` → 放行；全流程为单一收口事务：事务内同一镜像再次 `Destroy` 拦截、其它镜像只结算账本不结束 Job；失败回滚（含平均 HP / 腐烂）并重新登记；读档 / 卸载 / 非 `Playing` / 未 spawn / 零栈 / 不可销毁放行不扣；内部清理先 `Unmark`。 | SDS.Vanilla/规则 §十 | `SDS_Mirrors.cs` | `CheckPatchInventory.ps1`：挂点存在 |
+| W19 | 未 `Unmark` 的镜像拒绝 `DeSpawn`；地图卸载窗口临时放行（W18 已并入）。外部销毁镜像 = 外部消费：按镜像当前 `stackCount` 扣整堆（不足按现有量、0 也放行、不回改预留）→ 收口 Job → `Unmark` → 放行；全流程为单一收口事务：事务内同一镜像再次 `Destroy` 拦截、其它镜像只结算账本不结束 Job；失败回滚（含平均 HP / 腐烂）并重新登记；读档 / 卸载 / 非 `Playing` / 未 spawn / 零栈 / 不可销毁放行不扣；内部清理先 `Unmark`。 | SDS.Vanilla/规则 §十 | `SDS_Mirrors.cs` | `CheckPatchInventory.ps1`：挂点存在 |
 | W20 | 镜像不参与合并语义；吸收先取货。 | SDS.Vanilla/规则 §十 | — | `CheckPatchInventory.ps1`：挂点存在 |
 | W22 | 外部消费只扣账、不回改预留；可用量 = max(0, 物理 − 预留)，预留可暂时大于物理。镜像的外部 `Destroy` 亦走本口径（W19）。 | SDS.Rules/规则 §一 | `SDS_Availability.cs` | 自检：可用量区间 |
 | W23 | 交易成交前按行校验：虚拟按 key 共享预算，保真按自身分组桶，本地 / 远程 / 聚落 / 商队同一套。 | SDS.Vanilla/规则 §十 | SDS_Trade.cs | — |
 | W24 | 保真交付只从同一分组桶摘真身；桶内不足整笔拒绝，禁止跨桶顶替。 | SDS.Vanilla/规则 §十 | SDS_Trade.cs | — |
-| W25 | 编成差额与装载差额是两个不同口径：编成（出发校验）= `CountToTransfer − 行内未被任何 holder 持有的实物量`（不含展示物）；装载（派活）= `CountToTransfer − 该容器原版在途 Job 已认领量`（`HaulToTransporter` / `HaulToPortal` 的 `initialCount`，不含本 Mod 待派活）。两者不得互换：装载不以地图实物量扣减，因为原版只在找不到可装实物时才让超维空间接管；编成阶段没有该容器的原版在途 Job，故第二项为 0。 | SDS.Vanilla/规则 §十 | SDS_CaravanTransport.cs | — |
+| W25 | 编成差额与装载差额是两个不同口径：编成（出发校验）= `CountToTransfer − 行内未被任何 holder 持有的实物量`（不含展示物）；装载（派活）= `CountToTransfer − 该容器原版在途 Job 已认领量`（`HaulToTransporter` / `HaulToPortal` 的 `initialCount`，不含本 Mod 待派活）。两者不得互换：装载不以地图实物量扣减，因为原版只在找不到可装实物时才让超维空间接管；编成阶段没有该容器的原版在途 Job，故第二项为 0。校验只处理「物品 + 带本 Mod 展示物」的行；pawn 行与纯原版行交原版 `CheckForErrors`（W28 已并入）。 | SDS.Vanilla/规则 §十 | SDS_CaravanTransport.cs | — |
 | W26 | 旧档 → 新版必须能读；数据不丢优先于格式不变；无法表达的内容先回收 / 落地并记日志；不承诺新版 → 旧版。 | SDS.Vanilla/规则 §十 | `SDS_Ledger.cs` | — |
 | W27 | 回滚必须按事务通道走专用回退（保真 ReturnPreserved、虚拟 ReturnVirtual），禁止通用 Return；逐件失败记日志并兜底落地。 | SDS.Rules/规则 §一 | `SDS_WithdrawTransaction.cs` | — |
-| W28 | 编成 / 装载的超维差额校验只处理「物品 + 带本 Mod 展示物」的行；pawn 行与纯原版行交原版 CheckForErrors。 | SDS.Vanilla/规则 §十 | SDS_CaravanTransport.cs | — |
-| W30 | 直接消费 Job 的镜像目标不在派活期物化；默认交付形态 = Hand。唯一例外：显式登记为 `SpawnedTarget` 的逃生门 Job（当前仅 `BottleFeedBaby`）按缺口 `WillIngestStackCountOf` 物化到端点、不夹携带量；逃生门内 `job.count ≤ 0` 按 1 件；未登记 Job 的数量缺失由 W58 处理，不得回落成 1；显式 `count = 1` 由调用方决定，不得改写。 | SDS.Vanilla/规则 §十 | SDS_JobTargets.cs | `CheckRuleIds.ps1`：ID/锚点存在；`TripCountTests`：夹取 / 0 语义 |
+| W30 | 镜像作为 Job 目标 / 携带 / 拆分目标时，取真身发生在消费接缝（W58 / W59）或取货原语，不在 `StartJob` 派活期物化（W5 已并入）。直接消费 Job 的镜像目标不在派活期物化；默认交付形态 = Hand。唯一例外：显式登记为 `SpawnedTarget` 的逃生门 Job（当前仅 `BottleFeedBaby`）按缺口 `WillIngestStackCountOf` 物化到端点、不夹携带量；逃生门内 `job.count ≤ 0` 按 1 件；未登记 Job 的数量缺失由 W58 处理，不得回落成 1；显式 `count = 1` 由调用方决定，不得改写。 | SDS.Vanilla/规则 §十 | SDS_JobTargets.cs | `CheckRuleIds.ps1`：ID/锚点存在；`TripCountTests`：夹取 / 0 语义 |
 | W31 | 可安装缩装的「输出」固定 1 件：行内记录唯一时跳过对话框直接进入安装放置，存在不同材质／品质记录时才弹记录选择；放置取消不取货。 | SDS.Vanilla/规则 §十 | SDS_UI.cs | `CheckRuleIds.ps1`：ID/锚点存在 |
 | W32 | 安装蓝图只由 `SDS_InstallBlueprintGuard` 创建并使用放置器当前朝向；放置器一次只处理单格，禁止拖拽为同一真身重复建蓝图。 | SDS.Vanilla/规则 §十 | SDS_PreservedUsage.cs | `CheckRuleIds.ps1`：ID/锚点存在 |
 | W33 | 设置「武器/装备强制虚拟化」开启时，`IsWeapon` / `IsApparel` 的物品不再因 `CompArt` 的 def 级存在与已生成实例、`CompColorable.Active`、`CompStyleable.styleDef`、`CompApparelVerbOwner_Charged` 保真；任务、遗物、人格、生成名、独特特性、生物锁、尸衣、燃料、装填仍保真。 | SDS.Rules/规则 §一 | `SDS_StockRules.cs` | `CheckRuleIds.ps1`：ID/锚点存在 |
@@ -44,7 +69,6 @@
 | W36 | 代理镜像不得登记进 `Find.StudyManager` 的可研究缓存；真实物品路径不变。 | SDS.Vanilla/规则 §十 | Patch_Mirrors.cs | `CheckRuleIds.ps1`：ID/锚点存在 |
 | W37 | 金库必须锚定本图可用端点；落点优先级 = 核心交互点 → 锚点（Port）交互点 → 带芯片殖民者所在地 → 其它带芯片 Pawn；同类取 `thingIDNumber` 最小者。只在锚点身份 / 建筑位置变化、金库格被外来 SlotGroup 占用或读档后首次同步时重锚，旋转与 Pawn 行走不触发；无可用端点时先撤镜像，仍有结构性端点建筑则保留金库，否则宽限 250 tick 后移除金库；搬迁失败保留旧格不重试；锚点不写存档，读档后首次同步对齐一次。 | SDS.Vanilla/规则 §十 | SDS_Buildings.cs | `CheckRuleIds.ps1`：ID/锚点存在 |
 | W38 | 装载行只从该行展示物所属的原版分组桶内取真身（已登记桶直接用；不登记桶的 autoload 行按「展示物 + `TransferAsOne(PodsOrCaravanPacking)`」解析出它自己的那一个桶，不得按键聚合多个桶）；HasJob 与 JobOn 使用同一「桶内可计划单位 > 0 且该键可用量 > 0 且能决议出取物点」判定，不可服务就跳过该行，不得据此放行整台运输舱。 | SDS.Vanilla/规则 §十 | SDS_TransportVirtual.cs | `CheckRuleIds.ps1`：ID/锚点存在 |
-| W39 | 读档恢复装载行时，欠量取该行 CountToTransfer − 未装实物；展示物绑定同键且未被其它行占用的分组桶，不得按键取第一个桶，也不得多行共享同一展示物。 | SDS.Vanilla/规则 §十 | SDS_CaravanTransport.cs | `CheckRuleIds.ps1`：ID/锚点存在 |
 | W40 | 装舱记账必须按「真身 → 原版装载行」的身份定位行：优先用该行展示物登记桶包含该真身，其次用封存品类键等于真身键；命中后把真身放回该行 things，扣数、移除行与装载完毕消息仍由原版执行。运输舱 / 传送门 / 穿梭机共用同一身份规则，不得依赖 TransferAsOne 的同 def 回退定位行。 | SDS.Vanilla/规则 §十 | SDS_TransportVirtual.cs | `CheckRuleIds.ps1`：ID/锚点存在 |
 | W42 | 装载派活必须使用同一 tick 的判定快照：HasJob 生成并登记选择结果，JobOn 只消费该快照；不得在 JobOn 重新求值可变运行期状态（含 `FindThingToLoad`）。 | SDS.Vanilla/规则 §十 | SDS_TransportVirtual.cs | `CheckRuleIds.ps1`：ID/锚点存在 |
 | W43 | 装载计划只在「本 tick 新建」或「仍是某个小人的当前 Job（含其待执行 Job 队列）」时视为占用；否则在选行时回收；`TryMakePreToilReservations` 失败必须显式释放计划；**落点格守卫的 `JobOnThing` 探针期间不得登记计划**（`SDS_CellOnlyWorkGiverPatches.IsProbing` 闸门）。 | SDS.Vanilla/规则 §十 | SDS_TransportVirtual.cs | `CheckRuleIds.ps1`：ID/锚点存在 |
@@ -52,7 +76,7 @@
 | W45 | 保真桶身份按「桶内任一真身重叠即同桶」判定；对话框注入去重、装载中重开复用、跨容器展示物隔离共用这一判定，不得用桶首元素代表桶身份。 | SDS.Vanilla/规则 §十 | SDS_TransportVirtual.cs | `CheckRuleIds.ps1`：ID/锚点存在 |
 | W46 | 装载选件的数量口径统一为「预留后可用量」（SDS_Availability：Total − Reserved，禁用归零）；选行门槛、单趟夹取、对话框注入、穿梭机 autoload 共用同一入口，不得另算物理存量。单趟夹取 = `min(欠量, 携带上限 MaxStackSpaceEver) ∩ 可用量（唯一实现 W56）`：携带部分唯一实现 `ClampCarry`（`ClampLoadTake` 与派活驱动器共用），可用量只经 `SDS_Availability`（`LoadAvailable`）；不得内联同式。装载是空手规划口径，故用携带上限而非剩余空间（区别于 W30 的 `AvailableStackSpace`）。 | SDS.Vanilla/规则 §十 | SDS_TransportVirtual.cs | `CheckRuleIds.ps1`：ID/锚点存在 |
 | W47 | 装载途中读档后，派活身份以预留账本为唯一权威：驱动器必须在物化前按 `job.loadID` 的预留键、从容器内该键所属的那一个原版分组桶重建保真计划；运行期计划 / 待用键不跨存档，不得退化成按 def 任取一件，也不得按键聚合多个桶。同键对应多个不同桶、找不到桶或桶内可计划单位不足额时必须 fail-closed（库存与预留不动）。 | SDS.Vanilla/规则 §十 | SDS_TransportVirtual.cs | `CheckRuleIds.ps1`：ID/锚点存在 |
-| W48 | 装载行的读档恢复对运输舱与传送门同一口径：展示物引用不跨存档，按身份 + 欠量重建；读档会丢弃纯超维行的容器必须按品类定位或按欠量重建行，不得按行号硬套。 | SDS.Vanilla/规则 §十 | SDS_VanillaState.cs | `CheckRuleIds.ps1`：ID/锚点存在 |
+| W48 | 装载行读档恢复对车运 / 运输舱 / 传送门同一口径：欠量取该行 `CountToTransfer − 未装实物`；展示物引用不跨存档，按身份 + 欠量重建，绑定同键且同一容器内未被其它行占用的分组桶，不得按键取第一个桶，也不得多行共享同一展示物；读档会丢弃纯超维行的容器必须按品类定位或按欠量重建行，不得按行号硬套（W39 已并入）。 | SDS.Vanilla/规则 §十 | SDS_VanillaState.cs | `CheckRuleIds.ps1`：ID/锚点存在 |
 | W49 | 在途物化标记只在交付期间有效；本 Mod 发起的任何回充 / 落地 / 失败退路都必须撤销标记，不得让实物以「在途」身份滞留。 | SDS.Rules/规则 §一 | `SDS_ProducedThingMarker.cs` | `CheckRuleIds.ps1`：ID/锚点存在 |
 | W50 | 第三方自建装载清单的库存可见性只能由清单构建处的展示物注入提供；适配器必须经 `SDS_API` 内部桥调用唯一注入实现，不得在适配器内新增取货、预留、扣账或数量口径规则。 | SDS.Vanilla/规则 §十 | SDS_ModCompat_CeleTechShuttle.cs | `CheckRuleIds.ps1`：ID/锚点存在 |
 | W51 | 多槽配方的保真缺口只在原版搜索失败后处理：按原版 `missingIngredients` 逐槽从保真通道取真身、物化到工作台交互格（**不打来源排除标记**：同一 tick 由原版 Job 接手，取消清单后允许端点自动吸回），同一 tick 重跑原版搜索，之后由原版搬运与入容器；禁止直接写容器、禁止另算件数、禁止恢复批量预留 / 批量物化。 | SDS.Vanilla/接口 §4.9 | SDS_PreservedBill.cs | `CheckRuleIds.ps1`：ID/锚点存在 |
@@ -61,20 +85,17 @@
 | E1 | 运行期静态缓存必须且只能在 SDS_StaticState.ResetAll 登记清理。 | 诊断覆盖清单 §二·M | `SDS_Core.cs` | 启动日志：清理项数 |
 | E2 | 开发期断言只记 Error、不抛异常；仅 DEBUG 构建且开发者模式生效。 | 诊断覆盖清单 §二·M | SDS_Invariants.cs | 启动日志：自检摘要 |
 | E3 | L2 及以上变更必须先给出影响面清单，并回填验证证据（编译结果 + 自检结果）。 | 设计原则 §三 | — | 人工 |
-| E4 | 变更分级按客观工件：L1 公开面清单 diff 为空、L2 模块间公共 API 或规则语义变化、L3 准则 / 存档 / 对外五轴契约 / 分级表本身。 | 设计原则 §三 | — | 人工 |
+| E4 | 变更分级按客观工件：L1 = 公开面清单 diff 为空；L2 = 模块间公共 API / 规则语义变化 / 新增静态缓存 / 补丁挂点增删 / 事务状态机或数量口径变化；L3 = 准则 / 存档 / 对外五轴契约 / `Version` / 分级表本身（E10 已并入）。 | 设计原则 §三 | — | `DumpPublicSurface.ps1 -Check` + 人工 |
 | E5 | Version 变更即兼容性声明；无外部采用可直接 break；有采用需保留薄转发至少一个大版本。 | 公共API §3.8 | SDS_API.cs | — |
 | E6 | 兼容层只允许引用 `SDS_API`、`SDS_Compat*`、`SDS_Diag` 与 `SDS.Contracts` 的公共类型；不得引用本 Mod 内部实现类。 | 公共API §4.5 | — | `CheckPatchInventory.ps1`：`[兼容直调]` allowlist |
 | E7 | 每个第三方入口只有一个写接管路径；只读投影可与适配器翻译共存，但不得有第二条扣账 / 派活 / 回滚路径。 | 公共API §4.3 | — | `CheckCompatSurface.ps1`：入口唯一 + 人工双触发审计 |
-| S2 | 同一候选 + 同一投影 = 所有搜索适配器得到相同距离 / 可达 / 仓储状态。 | SDS.Vanilla/规则 §九 | — | 代码审阅 |
 | S4 | 不允许任何搜索适配器重复实现距离公式；访问点折算只经唯一实现。 | SDS.Vanilla/规则 §九 | — | 代码审阅 |
 | S9 | 区域优先只约束能控制阶段与候选集的适配器（Prefix 型）；`ClosestThingReachable` 与 `ClosestThing_Regionwise_ReachablePrioritized` 是 Postfix 型，无法区分 Region / Global 阶段，统一按 Global 语义与原版 best 二选一（比较键 = `priorityGetter → effectiveDistance → tieBreaker`），允许在镜像严格更优时替换原版非空区域结果；这是记录在案的偏差。若将来需要严格区域优先，只允许新增 Prefix 型适配器，不得在 Postfix 内复制区域 BFS。 | SDS.Vanilla/规则 §九 | — | 代码审阅 |
 | S10 | Source / Destination 的 EffectiveCell 分开；source 的镜像 / 保真依赖 root。 | SDS.Vanilla/规则 §九 | — | 代码审阅 |
-| S12a | 无 `priorityGetter`（`ClosestThingReachable`）：Postfix 型适配器只做「补候选 vs 原版 best」的二选一比较，不重排区域候选、不跨 Region / Global。 | SDS.Vanilla/规则 §九 | — | 代码审阅 |
-| S12b | 有 `priorityGetter`（`ClosestThing_Regionwise_ReachablePrioritized`）：同样只做二选一比较；比较键 = `priorityGetter → effectiveDistance → tieBreaker`。 | SDS.Vanilla/规则 §九 | — | 代码审阅 |
+| S12 | Postfix 型适配器只做「补候选 vs 原版 best」的二选一比较，不重排区域候选、不跨 Region / Global；无 `priorityGetter`（`ClosestThingReachable`）直接二选一，有 `priorityGetter`（`ClosestThing_Regionwise_ReachablePrioritized`）比较键 = `priorityGetter → effectiveDistance → tieBreaker`（S12a / S12b 已并入）。 | SDS.Vanilla/规则 §九 | — | 代码审阅 |
 | W17 | 适配器只做 Intent → Query 转译和只读委托查询；`SDS_WithdrawPlan` 由 `Decide(query)` 生成；不得自行选端点、决定可用数量、直读 `preservedOwner`、创建事务或预留。 | SDS.ThirdModCompat/规则 | — | `CheckCompatSurface.ps1`：调用链 / 入口 |
 | E8 | 登记在案的模块，其顶层 `public` 类型只允许声明在该模块登记的公开面文件里；登记表以实现侧脚本为唯一权威，未登记即泄漏。 | 模块规则 §五 | `CheckAssemblyBoundaries.ps1` | 脚本 §4.5 |
 | E9 | 公开面文件只做契约声明与转发，不承载领域决策；控制流只允许出现在对外准入门 `SDS_API`。 | 模块规则 §五 | `CheckAssemblyBoundaries.ps1` | 脚本 §4.8 |
-| E10 | 模块间公共 API 变更（公开面清单 diff 非空）一律 L2；清单 diff 为空为 L1；对外五轴契约与 `Version` 为 L3。 | 设计原则 §三 | — | `DumpPublicSurface.ps1 -Check` |
 | W54 | 镜像真身位置（隐藏金库）永远不是取货点：镜像寻路、携带与存入执行器在任何情况下都不得按真身坐标走位；无可用端点时按目标不可达结束 Job（fail-closed）；不在端口范围内的取货一律拒绝；镜像不得经 `ThingOwner` 进入小人所属 owner（背包 / 装备 / 衣物），第三方搬运（含 PUAH）的候选与派活一律排除镜像，卸货清单中的镜像引用按品类键映射回背包真身。 | SDS.Vanilla/规则 §十 | SDS_JobTargets.cs | `CheckRuleIds.ps1`：ID/锚点存在 |
 | W55 | 设置「最高优先级」开启时，超维空间在所有可存实物的搬运判定中视为最高优先级储存：`ListerHaulables.ShouldBeHaulable` 对「已 spawn、非镜像、未禁止、无在途产出标记、可存入且本图有可用端点」的实物返回 true；`SDS_DepositService` 的存入竞争同时忽略「已在最优储存」拒绝；`SDS_DestinationResolver.TryDecideCore` 的存入决议不再与原版目的地比较优先级，直接采用超维端点。功能性目的地与 owner 型容器内容物不在覆盖内；镜像仍按 W52/W53/W54 处理，设置关闭时零行为变化。 | SDS.Vanilla/规则 §十 | Patch_Mirrors.cs | `CheckRuleIds.ps1`：ID/锚点存在 |
 | W56 | 取用夹取（= min(需求, 可用量)）只有一处实现：`SDS_Availability.ClampTakeToAvailable(int wanted, long available)`；任一非正即 0（表示本次不取）。所有取用入口（Job 物化 / 装载单趟 / 编成差额 / 手动输出 / 交易与发射 / 兼容适配器）必须调用它；可用量本身只来自 `GetAvailableCount`（W22）或 `GetTradableCount`（R15），不得自算、不得内联同式。 | SDS.Rules/规则 §一 | SDS_Availability.cs | `CheckRuleIds.ps1`：ID/锚点存在；`TripCountTests`：夹取语义 |
@@ -89,6 +110,7 @@
 | W64 | 自建 `SDS_DepositToGrid` 的预留阶段只预留、不清洗：`targetQueueA` / `countQueue` / `targetA` 在派活时定型，`TryMakePreToilReservations` 不得删改队列；失效 / 被抢的目标由 `StartNextPickup` 跳过并记失败冷却；单目标预留失败不得让非排队 Job 启动失败（不得触发原版 `TryMakePreToilReservations returned false` 警告）；端点失效由首个 Toil 按不可完成结束。 | SDS.Vanilla/规则 §十 | SDS_Destinations.cs | `CheckRuleIds.ps1`：ID/锚点存在 |
 | W65 | 镜像的品类键只由创建时登记的「镜像 → 键」反向索引提供；`SDS_Rules.TryGetStockKey` 对镜像先查索引，不得按当前 `RequiresPreservedStorage` 从实例字段反推通道；`TryTakeMirror` / W19 / W58 / W60 共用这一入口；非镜像路径不变。 | SDS.Rules/规则 §一 | `SDS_RulesImpl.cs` | `CheckRuleIds.ps1`：ID/锚点存在 |
 | W66 | 不可销毁一律保真：`ThingDef.destroyable` 为 false 的物品走保真通道，先于四类默认虚拟与 W33 缩减判定；虚拟通道的必要条件是「可销毁」，不可销毁物入虚拟会在取出 / 原版消费时造成账实重复；判据不追溯已存在的虚拟键。 | SDS.Rules/规则 §二 | `SDS_StockRules.cs` | `CheckRuleIds.ps1`：ID/锚点存在；`CheckRuleSingleSource.ps1`：唯一标记 |
+| W67 | 镜像只能经清单级阀门退出原版清单：①交易（本地商人 / 轨道 / 远程聚落与商队 / 赠送）在 `TradeDeal.Reset` 之后、展示物注入之前剥离；②通讯信标 / 轨道发射在 `TradeUtility.AllLaunchableThingsForTrade` 返回处剥离；③远征队编成在 `CaravanFormingUtility.AllReachableColonyItems` 返回处剥离；④运输舱 / 传送门装载复用 ③ 的同一清单（`TransporterUtility.AllSendableItems`），不另设挂点。四个场景共用 `SDS_MirrorValve` 的唯一判据与唯一剥离实现；判据只看 `SDS_MirrorRegistry.IsMirror` 登记身份（含自定义 `thingClass` 回退的实物类镜像），不得按 `ISDS_ProxyThing` 类型、`PlayerSellableNow` 谓词或代理实例字段判断；交易剥离后仅删除「确实移除过镜像且两侧皆空」的行。 | SDS.Vanilla/规则 §十 | SDS_MirrorBehavior.cs | `CheckRuleIds.ps1`：ID/锚点存在；`CheckRuleSingleSource.ps1`：唯一标记 |
 
 ## 唯一实现登记（机器校验）
 
@@ -103,7 +125,7 @@
 | W22 | SDS.Rules/SDS_Availability.cs | 可用量 = total − reserved |
 | W23 | SDS.Vanilla/TradeTransport/SDS_Trade.cs | 交易成交按行校验（预算唯一来源） |
 | W24 | SDS.Vanilla/TradeTransport/SDS_Trade.cs | 保真只从同一分组桶摘真身 |
-| W25 | SDS.Vanilla/TradeTransport/SDS_CaravanTransport.cs | 编成差额（装载差额见 W38–W48 装载链） |
+| W25 | SDS.Vanilla/TradeTransport/SDS_CaravanTransport.cs | 编成差额 + 校验范围（含 W28；装载差额见 W38–W48 装载链） |
 | W62 | SDS.Vanilla/Endpoints/SDS_SelfDepositFold.cs | 通用自存折叠判定 |
 | W63 | SDS.Vanilla/Jobs/SDS_CellOnlyDestinationFold.cs | cell-only 落点改写与登记 |
 | W30 | SDS.Vanilla/Jobs/SDS_JobTargets.cs | 直接消费 Job 的物化取量（逃生门 + 瓶喂缺口） |
@@ -121,6 +143,7 @@
 | W56 | SDS.Rules/SDS_Availability.cs | 取用夹取 |
 | W57 | SDS.Vanilla/Jobs/SDS_Destinations.cs | 手动存入唯一决议（手动 = forced） |
 | W66 | SDS.Rules/SDS_StockRules.cs | 不可销毁一律保真（虚拟通道前提） |
+| W67 | SDS.Vanilla/Mirrors/SDS_MirrorBehavior.cs | 四个清单阀门：交易 / 发射 / 编成 / 装载共用同一判据与剥离实现 |
 
 ## 维护脚本
 

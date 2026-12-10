@@ -147,13 +147,13 @@ $callRules = @(
     @{ Label = 'W1 单扣账点'
        Symbols = @('TryDebitVirtual')
        Allowed = @('SDS.Core\SDS_Ledger.cs', 'SDS.Rules\SDS_WithdrawTransaction.cs') },
-    @{ Label = 'W5/W54 镜像取货入口'
+    @{ Label = 'W30/W54 镜像取货入口'
        Symbols = @('TryTakeMirror\(', 'TakeIntoCarry\(')
        Allowed = @('SDS.Rules\SDS_WithdrawExecutor.cs', 'SDS.Rules\SDS_RulesImpl.cs',
                    'SDS.Rules\SDS.Rules_API.cs', 'SDS.Api\SDS_API.cs',
                    'SDS.Vanilla\Mirrors\SDS_Mirrors.cs', 'SDS.Vanilla\Mirrors\Patch_Mirrors.cs',
                    'SDS.Vanilla\Jobs\SDS_JobTargets.cs') },
-    @{ Label = 'W38-W48 装载链'
+    @{ Label = 'W38-W48 装载链（W39 并入 W48）'
        Symbols = @('MaterializeForCaravan\(', 'ClampLoadTake\(', 'TakePendingLoadKey\(')
        Allowed = @('SDS.Vanilla\TradeTransport\SDS_CaravanTransport.cs',
                    'SDS.Vanilla\TradeTransport\Patch_CaravanTransport.cs',

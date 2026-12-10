@@ -247,7 +247,7 @@ namespace SuperDimensionalStorage
             TryLogLoadDiagnostics();
             if (State != null)
             {
-                State.TrySendIntroNotice();
+                State.TrySendNoticeLetters();
             }
             int now = GenTicks.TicksGame;
             if (now >= nextReservationAuditTick)

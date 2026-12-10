@@ -9,7 +9,7 @@ using Verse.AI.Group;
 namespace SuperDimensionalStorage
 {
     /// <summary>
-    /// 本地 / 远程 / 信标交易的虚拟交付适配器（规则锚点：R16 / W23 / W24）：
+    /// 本地 / 远程 / 信标交易的虚拟交付适配器（规则锚点：R1 / W23 / W24）：
     /// 展示物只做 UI；打开清单只注入展示物，不设跨对话框预留；
     /// 成交 / 出发 / 装载时开 Instant 事务（Execute + Deliver），关闭 / 取消只解除展示物引用。
     /// </summary>
@@ -151,6 +151,14 @@ namespace SuperDimensionalStorage
         {
             if (deal == null)
             {
+                return;
+            }
+            // W67 阀门①：交易清单先按镜像登记身份剥离；仍残留镜像即 fail-closed，不注入展示物。
+            if (!SDS_MirrorValve.StripTradeDeal(deal))
+            {
+                SDS_Diag.Fail("交易清单仍含镜像（已跳过本次注入）",
+                    SDS_Diag.Ctx(null, TradeSession.playerNegotiator, null, null,
+                        "tradeables=" + deal.AllTradeables.Count));
                 return;
             }
             ITrader trader;
@@ -837,7 +845,7 @@ namespace SuperDimensionalStorage
                         {
                             continue;
                         }
-                        if (!TradeUtility.PlayerSellableNow(t, null))
+                        if (SDS_MirrorValve.Blocks(t) || !TradeUtility.PlayerSellableNow(t, null))
                         {
                             continue;
                         }

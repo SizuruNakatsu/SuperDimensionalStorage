@@ -30,15 +30,15 @@
 | `Patch_SDS_MirrorAbsorbWithComps` | `ThingWithComps.TryAbsorbStack` | Consumption | Projection | SDS.Vanilla/Rules §11; SDS.Vanilla/Rules §10 | W20 | Same as above (WithComps subclass) |
 | `Patch_SDS_MirrorSpawnSetup` | `Thing.SpawnSetup` | Seeing/Search | Projection | SDS.Vanilla/Rules §10 | — | After a mirror spawns, it is registered into the mirror index |
 | `Patch_SDS_MirrorNotStudiable` | `StudyManager.UpdateStudiableCache` | Seeing/Search | Projection | SDS.Vanilla/Rules §11 | W36 | Mirrors are not registered into the vanilla studiable cache, so work assignment does not treat the hidden vault as a study target |
-| `Patch_SDS_MirrorTakeOnSplitOff` | `Thing.SplitOff` | Consumption | Projection | SDS.Vanilla/Rules §10 | W5 | When a mirror is SplitOff, the true body is taken from the ledger (covers mirrors that fell back to vanilla classes) |
-| `Patch_SDS_MirrorCarry` | `Pawn_CarryTracker.TryStartCarry(Thing)` | Consumption | Projection | SDS.Vanilla/Rules §10 | W5 | Single-parameter overload: taking a mirror → the true body enters the hand |
-| `Patch_SDS_MirrorCarryCounted` | `Pawn_CarryTracker.TryStartCarry(Thing,int,bool)` | Consumption | Projection | SDS.Vanilla/Rules §10 | W5 | Counted overload: taking a mirror → the true body enters the hand and the actual count is returned |
+| `Patch_SDS_MirrorTakeOnSplitOff` | `Thing.SplitOff` | Consumption | Projection | SDS.Vanilla/Rules §10 | W30 | When a mirror is SplitOff, the true body is taken from the ledger (covers mirrors that fell back to vanilla classes) |
+| `Patch_SDS_MirrorCarry` | `Pawn_CarryTracker.TryStartCarry(Thing)` | Consumption | Projection | SDS.Vanilla/Rules §10 | W30 | Single-parameter overload: taking a mirror → the true body enters the hand |
+| `Patch_SDS_MirrorCarryCounted` | `Pawn_CarryTracker.TryStartCarry(Thing,int,bool)` | Consumption | Projection | SDS.Vanilla/Rules §10 | W30 | Counted overload: taking a mirror → the true body enters the hand and the actual count is returned |
 | `Patch_SDS_MirrorNoDamage` | `Thing.TakeDamage` | Consumption | Projection | SDS.Vanilla/Rules §11 | — | Mirrors are immune to damage |
 | `Patch_SDS_VaultPreApplyDamage` | `Thing.PreApplyDamage` | Consumption | Projection | SDS.Vanilla/Rules §11 | — | Vaults are immune to damage (does not block legitimate Destroy) |
 | `Patch_SDS_MirrorNoFire` | `FireUtility.TryAttachFire` | Consumption | Projection | SDS.Vanilla/Rules §11 | — | Mirrors / vaults do not catch fire |
-| `Patch_SDS_MirrorNoDeSpawn` | `Thing.DeSpawn` | Consumption | Projection | SDS.Vanilla/Rules §10 | W18 | Mirrors refuse DeSpawn unless Unmarked |
-| `Patch_SDS_MirrorNoDeSpawnWithComps` | `ThingWithComps.DeSpawn` | Consumption | Projection | SDS.Vanilla/Rules §10 | W18 | Same as above (WithComps subclass) |
-| `Patch_SDS_MapDeinitAllowMirrorDespawn` | `MapDeiniter.Deinit` | Consumption | Projection | SDS.Vanilla/Rules §10 | W18 | Temporarily allows mirror DeSpawn during map unloading; also calls `EvacuateForStructureChange` before `Deinit` to evacuate this map's projections |
+| `Patch_SDS_MirrorNoDeSpawn` | `Thing.DeSpawn` | Consumption | Projection | SDS.Vanilla/Rules §10 | W19 | Mirrors refuse DeSpawn unless Unmarked |
+| `Patch_SDS_MirrorNoDeSpawnWithComps` | `ThingWithComps.DeSpawn` | Consumption | Projection | SDS.Vanilla/Rules §10 | W19 | Same as above (WithComps subclass) |
+| `Patch_SDS_MapDeinitAllowMirrorDespawn` | `MapDeiniter.Deinit` | Consumption | Projection | SDS.Vanilla/Rules §10 | W19 | Temporarily allows mirror DeSpawn during map unloading; also calls `EvacuateForStructureChange` before `Deinit` to evacuate this map's projections |
 | `Patch_SDS_MirrorDestroyConsume` | `Thing.Destroy` | Consumption | Projection | SDS.Vanilla/Rules §10 | W19 | External mirror destruction: enters a single close-out transaction, debits the whole stack per the current `stackCount`, then closes out the Job / Unmarks / allows it; within the transaction a repeated `Destroy` of the same mirror is intercepted, while other mirrors only settle the ledger without ending the Job; roll back if `Destroy` did not take effect / threw (including average HP / rot); internal cleanup Unmarks first and bypasses this check |
 | `Patch_SDS_MirrorDestroyConsumeWithComps` | `ThingWithComps.Destroy` | Consumption | Projection | SDS.Vanilla/Rules §10 | W19 | Same as above (WithComps subclass); deducts only once when nested with `Thing.Destroy` |
 | `Patch_SDS_MirrorReserveNonExclusiveCanReserve` | `ReservationManager.CanReserve` | Consumption | Projection | SDS.Vanilla/Rules §10 | W61 | Reservation conflicts on mirror targets are always ignored; **returns false when G is off** (candidate-stage filtering, preventing Job infinite loops); non-mirrors unchanged |
@@ -67,7 +67,7 @@
 
 | Patch class | Node | Layer | Reason | Authority | Rules | Function |
 |---|---|---|---|---|---|---|
-| `Patch_SDS_ProjectionTake` | `ThingOwner.Take(Thing,int)` | Consumption | Projection | SDS.Rules/Rules §1 | W2, W5 | Takes on the projection owner are redirected to `SDS_TakeService` |
+| `Patch_SDS_ProjectionTake` | `ThingOwner.Take(Thing,int)` | Consumption | Projection | SDS.Rules/Rules §1 | W2, W30 | Takes on the projection owner are redirected to `SDS_TakeService` |
 | `Patch_SDS_ProjectionTryDropCounted` | `ThingOwner.TryDrop(...,int,...)` | Consumption | Projection | SDS.Rules/Rules §1 | — | Counted drops on the projection owner are redirected to the ledger |
 | `Patch_SDS_ProjectionTryDropAll` | `ThingOwner.TryDrop(...)` | Consumption | Projection | SDS.Rules/Rules §1 | — | Whole-stack drops on the projection owner are redirected to the ledger |
 | `Patch_SDS_ProjectionTryTransfer` | `ThingOwner.TryTransferToContainer` | Consumption | Projection | SDS.Rules/Rules §1 | — | Transfers on the projection owner are redirected to the ledger |
@@ -85,29 +85,28 @@
 
 | Patch class | Node | Layer | Reason | Authority | Rules | Function |
 |---|---|---|---|---|---|---|
-| `Patch_SDS_ClosestGlobal` | `GenClosest.ClosestThing_Global` | Seeing/Search | Projection | SDS.Vanilla/Interfaces §4.6 | S2, S4 | Mirror distance is folded to the nearest access point; ties prefer the mirror |
-| `Patch_SDS_ClosestGlobalReachable` | `GenClosest.ClosestThing_Global_Reachable` | Seeing/Search | Projection | SDS.Vanilla/Interfaces §4.6 | S2, S4 | Same as above + reachability delegated to the `CanReach` patch |
-| `Patch_SDS_ClosestReachable` | `GenClosest.ClosestThingReachable` | Seeing/Search | Projection | SDS.Vanilla/Interfaces §4.6 | S9, S12a | Appends mirror candidates at the exit; the Postfix cannot distinguish Region / Global, so it picks between Global semantics and the vanilla best |
-| `Patch_SDS_ClosestRegionwisePrioritized` | `GenClosest.ClosestThing_Regionwise_ReachablePrioritized` | Seeing/Search | Projection | SDS.Vanilla/Interfaces §4.6 | S12b | Appends mirror candidates when a priority is given |
+| `Patch_SDS_ClosestGlobal` | `GenClosest.ClosestThing_Global` | Seeing/Search | Projection | SDS.Vanilla/Interfaces §4.6 | R2, S4 | Mirror distance is folded to the nearest access point; ties prefer the mirror |
+| `Patch_SDS_ClosestGlobalReachable` | `GenClosest.ClosestThing_Global_Reachable` | Seeing/Search | Projection | SDS.Vanilla/Interfaces §4.6 | R2, S4 | Same as above + reachability delegated to the `CanReach` patch |
+| `Patch_SDS_ClosestReachable` | `GenClosest.ClosestThingReachable` | Seeing/Search | Projection | SDS.Vanilla/Interfaces §4.6 | S9, S12 | Appends mirror candidates at the exit; the Postfix cannot distinguish Region / Global, so it picks between Global semantics and the vanilla best |
+| `Patch_SDS_ClosestRegionwisePrioritized` | `GenClosest.ClosestThing_Regionwise_ReachablePrioritized` | Seeing/Search | Projection | SDS.Vanilla/Interfaces §4.6 | S12 | Appends mirror candidates when a priority is given |
 | `Patch_SDS_ReachabilityMirror` | `Reachability.CanReach(IntVec3,LocalTargetInfo,PathEndMode,TraverseParms)` | Seeing/Search | Projection | SDS.Vanilla/Interfaces §4.6 | S10 | A mirror is reachable iff any access point is reachable |
 | `Patch_SDS_StealValueIgnoresHiddenGrid` | `StealAIUtility.GetValue` | Seeing/Search | Projection | SDS.Vanilla/Rules §10 | S15 | The steal value of mirrors / vaults reads as 0 (companion: `HaulableEverOrMinifiable` adds no mirror candidates), so raid AI does not treat projections as stealable goods |
 | `Patch_SDS_MirrorTargetGoto` | `Toils_Goto.GotoThing` | Consumption | Projection | SDS.Vanilla/Interfaces §4.6 | S10 | When pathing to a mirror, the destination is switched to the access point |
-| `Patch_SDS_JobMirrorTargets` | `Pawn_JobTracker.StartJob` | Consumption | Projection | SDS.Vanilla/Rules §10 | W5, W30 | By default Hand does not materialize; only escape-hatch Jobs explicitly registered as `SpawnedTarget` (bottle feeding) materialize during job assignment; the Postfix releases this Job's reservations on mirrors |
+| `Patch_SDS_JobMirrorTargets` | `Pawn_JobTracker.StartJob` | Consumption | Projection | SDS.Vanilla/Rules §10 | W30 | By default Hand does not materialize; only escape-hatch Jobs explicitly registered as `SpawnedTarget` (bottle feeding) materialize during job assignment; the Postfix releases this Job's reservations on mirrors |
 | `Patch_SDS_HaulCountIntent` | `Toils_Haul.ErrorCheckForCarry` | Consumption | Rule | SDS.Vanilla/Rules §10 | W58 | When a mirror target has `job.count ≤ 0`, it is topped up according to the Job's reservation intent (`Reservation.StackCount`); without a reservation it stays 1 |
 | `Patch_SDS_WearConsumeSeam` | `JobDriver_Wear.Notify_Starting` | Consumption | Rule | SDS.Vanilla/Rules §10 | W59 | Before wearing, swaps the mirror target for 1 true body |
 | `Patch_SDS_EquipConsumeSeam` | `JobDriver_Equip.Notify_Starting` | Consumption | Rule | SDS.Vanilla/Rules §10 | W59 | Before equipping, swaps the mirror target for 1 true body |
 | `Patch_SDS_UseItemConsumeSeam` | `JobDriver_UseItem.Notify_Starting` | Consumption | Rule | SDS.Vanilla/Rules §10 | W59 | Before using an item, swaps the mirror target for 1 true body (including research-bench drivers) |
 | `Patch_SDS_IngestConsumeSeam` | `JobDriver_Ingest.Notify_Starting` | Consumption | Rule | SDS.Vanilla/Rules §10 | W59 | Non-tool users only: before ingesting, swaps the mirror target for `max(1, job.count)` true bodies |
-| `Patch_SDS_NoWearMirror` | `Pawn_ApparelTracker.Wear` | Consumption | Projection | SDS.Vanilla/Rules §11 | W5 | Mirrors can never enter `wornApparel` (final gate, kept) |
+| `Patch_SDS_NoWearMirror` | `Pawn_ApparelTracker.Wear` | Consumption | Projection | SDS.Vanilla/Rules §11 | W30 | Mirrors can never enter `wornApparel` (final gate, kept) |
 | `Patch_SDS_ReclaimJobTargets` | `Pawn_JobTracker.CleanupCurrentJob` | Consumption | Rule | SDS.Rules/Rules §1 | W27 | Transitional: when a Job fails / is interrupted, returns the Job targets and carried items; on success, discards the registration (Core/DesignDecisions §2 item 13); in the target architecture this merges into transaction rollback |
 | `Patch_SDS_MirrorIsInStorage` | `StoreUtility.IsInAnyStorage` | Seeing/Search | Projection | SDS.Vanilla/Interfaces §4.1 | — | Mirrors count as "in storage" |
 | `Patch_SDS_MirrorIsInValidStorage` | `StoreUtility.IsInValidStorage` | Seeing/Search | Projection | SDS.Vanilla/Interfaces §4.1 | — | Mirrors count as "in valid storage" (hopper loading) |
 | `Patch_SDS_MirrorStoragePriority` | `StoreUtility.CurrentStoragePriorityOf` | Seeing/Search | Projection | SDS.Vanilla/Interfaces §4.1 | — | Mirror priority comes from the global single source of truth |
 | `Patch_SDS_MirrorHaulDestination` | `StoreUtility.CurrentHaulDestinationOf` | Seeing/Search | Projection | SDS.Vanilla/Interfaces §4.1 | — | Mirror → the per-map stockpile proxy; on exception, the vanilla destination is kept |
-| `Patch_SDS_MirrorNotSellable` | `TradeUtility.PlayerSellableNow` | Manifests/Settlement | Projection | SDS.Vanilla/Interfaces §4.7 | — | Mirrors cannot be sold |
-| `Patch_SDS_MirrorNotLaunchable` | `TradeUtility.AllLaunchableThingsForTrade` | Manifests/Settlement | Projection | SDS.Vanilla/Interfaces §4.7 | — | Mirrors are excluded from the launch manifest |
+| `Patch_SDS_MirrorNotLaunchable` | `TradeUtility.AllLaunchableThingsForTrade` | Manifests/Settlement | Projection | SDS.Vanilla/Interfaces §4.7 | W67 | Valve ②: strips mirrors from the launch manifest (`SDS_MirrorValve`) |
 | `Patch_SDS_StartCarryAlreadyCarried` | `Toils_Haul.StartCarryThing` | Consumption | Rule | SDS.Vanilla/Rules §10 | W62 | No duplicate hauling when the target is already carried; the cell-only self-deposit fold credits the ledger immediately after pickup, falling back to dropping in place on failure |
-| `Patch_SDS_MirrorNotCaravanItem` | `CaravanFormingUtility.AllReachableColonyItems` | Manifests/Settlement | Projection | SDS.Vanilla/Interfaces §4.8 | — | Mirrors are stripped from the original caravan formation / loading manifest |
+| `Patch_SDS_MirrorNotCaravanItem` | `CaravanFormingUtility.AllReachableColonyItems` | Manifests/Settlement | Projection | SDS.Vanilla/Interfaces §4.8 | W67 | Valve ③④: strips mirrors from the caravan formation / loading manifest (`SDS_MirrorValve`) |
 | `Patch_SDS_PreservedBillIngredients` | `WorkGiver_DoBill.TryFindBestBillIngredients` | Job assignment | Rule | SDS.Vanilla/Interfaces §4.9 | S17 / W51 | After vanilla fails, first tries virtual mirrors, then preserved true bodies as fallback (single slot); for multi-slot recipes, finally materializes the preserved shortfall onto the workbench interaction cell and re-runs the vanilla search in the same tick (W51, no new hook points); medical candidates first reuse the vanilla medical-care-category criterion |
 | `Patch_SDS_MedicalIngredientGate` | `WorkGiver_DoBill.IsUsableIngredient` | Job assignment | Rule | SDS.Vanilla/Rules §10 | S17 | Medicine candidates for medical bills (`Bill_Medical`) uniformly pass the vanilla medical-care-category criterion; covers the `IHaulSource` recursion branch |
 | `Patch_SDS_VirtualFixedIngredients` | `WorkGiver_DoBill.TryFindBestFixedIngredients` | Job assignment | Rule | SDS.Vanilla/Rules §10 | — | Virtual fallback after fixed ingredients fail |
@@ -140,6 +139,7 @@
 | `SDS_WithdrawPlan` / `SDS_WithdrawMode` | Plan and mode | Hand / Container / SpawnedTarget / VirtualHandoff |
 | `SDS_WithdrawQuery` | Read-only query | key / qty / preserved; available counts uniformly go through `SDS_Availability`; creates no transactions |
 | `SDS_WithdrawDeliveryPolicyDef` | Delivery policy config | Def table; default `Hand` (no materialization); third parties may append; mode validated at load; jobDef / driver resolved lazily on first use |
+| `SDS_NoticeLetterDef` | Save-entered notice letter config | Def table; `Defs/SDS_NoticeLetters.xml` provides the first-save operation guide and update notice; the update letter re-pops once per save via `repeatKey`, and changing the value makes it pop again |
 | `JobDriver_SDS_WithdrawForJob` | Job target adapter (**target architecture, not yet implemented**) | consumes Jobs directly with the default Hand; explicit `SpawnedTarget` serves only as the escape hatch (currently bottle feeding); rewrites the necessary target fields per mode. The current implementation is still `JobDriver_SDS_WithdrawFromGrid` / `JobDriver_SDS_WithdrawPreservedForBill` |
 | `SDS_GameComponent_Grid` reservation pool | Logical reservations | `GetAvailableCount = total − reserved`; multi-key atomic (validate all first, then write together) |
 | `SDS_ReclaimRegistry` | Sole reclaim owner (Vanilla, C1) | returns go through `SDS_Rules.ReturnThing` (on failure, fall back to Ground / PawnInventory); `SDS_ReclaimPolicy` (JobTarget / ProtectedOutput); the `sdsReclaim` node, inspection, and load audit all live in Vanilla |
@@ -195,7 +195,7 @@
 
 | Patch class | Node | Layer | Reason | Authority | Rules | Function |
 |---|---|---|---|---|---|---|
-| `Patch_SDS_TradeDealReset` | `TradeDeal.Reset` | Manifests/Settlement | Projection | SDS.Vanilla/Interfaces §4.7 | R16 | Clears leftover display things and injects ledger categories |
+| `Patch_SDS_TradeDealReset` | `TradeDeal.Reset` | Manifests/Settlement | Projection | SDS.Vanilla/Interfaces §4.7 | R1, W67 | Valve ①: strips mirror rows first, then clears leftover display things and injects ledger categories |
 | `Patch_SDS_TradeDealValidate` | `TradeDeal.TryExecute` | Manifests/Settlement | Rule | SDS.Vanilla/Rules §10 | W23 | Snapshot validation before the deal executes; a shortfall blocks the whole deal |
 | `Patch_SDS_TradeableResolveTrade` | `Tradeable.ResolveTrade` | Manifests/Settlement | Rule | SDS.Vanilla/Rules §10 | W24 | The sole choke point for sale settlement: swaps display things for true bodies and hands them back to vanilla (one path for local / orbital / remote / gifting, no per-trader-type patches) |
 | `Patch_SDS_DialogTradeClose` | `Dialog_Trade.Close` | Manifests/Settlement | Projection | SDS.Vanilla/Interfaces §4.7 | — | Releases display thing references (does not destroy) |
@@ -280,7 +280,7 @@
 
 | Patch class | Node | Layer | Reason | Authority | Rules | Function |
 |---|---|---|---|---|---|---|
-| `Patch_SDS_PlaySettingsButton` | `PlaySettings.DoPlaySettingsGlobalControls` | Boundary | Rule | SDS.Vanilla/Rules §10 | — | The "Hyperdimensional" entry button at the bottom right (toggles the right-side sidebar) |
+| `Patch_SDS_PlaySettingsButton` | `PlaySettings.DoPlaySettingsGlobalControls` | Boundary | Rule | SDS.Vanilla/Rules §10 | — | The "Hyperdimensional" icon entry at the bottom right (toggles the right-side sidebar): the icon is loaded at startup per the `TexButton` convention, and drawing uniformly goes through `WidgetRow.ButtonIcon` |
 | `Patch_SDS_Hotkeys` | `WindowStack.HandleEventsHighPriority` | Boundary | Rule | SDS.Vanilla/Rules §10 | — | Input routing: settings-page key capture, C toggles the sidebar, Q withdraws when rows are selected, middle-click confirms in the withdraw dialog. Yielding is uniformly decided by `SDS_Hotkeys.MustYieldHotkey`: build mode / a same-key gizmo on screen (vanilla reuses `Designator_Cancel` for canceling growing zones / canceling construction / clearing prioritized work) / `Targeter` target selection / focused text input / input-absorbing windows / search boxes — if any condition hits, the event is not consumed |
 
 ## 10. Dynamic patches (no `[HarmonyPatch]` attributes)
@@ -347,8 +347,8 @@
 | `Patch_SDS_MirrorNoDamage` | `Thing.TakeDamage` | Guard | both | false | — | — |
 | `Patch_SDS_VaultPreApplyDamage` | `Thing.PreApplyDamage` | Guard | vault | false | — | — |
 | `Patch_SDS_MirrorNoFire` | `FireUtility.TryAttachFire` | Guard | both | false | — | — |
-| `Patch_SDS_MirrorNoDeSpawn` | `Thing.DeSpawn` | Guard | mirror | false | `AllowDeSpawn` / `ProgramState != Playing` | W18 |
-| `Patch_SDS_MirrorNoDeSpawnWithComps` | `ThingWithComps.DeSpawn` | Guard | mirror | false | `AllowDeSpawn` / `ProgramState != Playing` | W18 |
+| `Patch_SDS_MirrorNoDeSpawn` | `Thing.DeSpawn` | Guard | mirror | false | `AllowDeSpawn` / `ProgramState != Playing` | W19 |
+| `Patch_SDS_MirrorNoDeSpawnWithComps` | `ThingWithComps.DeSpawn` | Guard | mirror | false | `AllowDeSpawn` / `ProgramState != Playing` | W19 |
 | `Patch_SDS_MirrorNoRealtimeDraw` | `Thing.DynamicDrawPhaseAt` | Guard | mirror | false | `SDS_MirrorRegistry.Any` fast path | — |
 | `Patch_SDS_MirrorNoMeshPrint` | `Thing.Print` | Guard | mirror | false | `Any` fast path | — |
 | `Patch_SDS_MirrorNoMeshPrintWithComps` | `ThingWithComps.Print` | Guard | mirror | false | `Any` fast path | — |
@@ -363,10 +363,10 @@
 | `Patch_SDS_ObserverIgnoresHiddenGrid` | `PawnObserver.PossibleToObserve[Thing]` | Guard | both | false | — | — |
 | `Patch_SDS_TantrumIgnoresHiddenGrid` | `TantrumMentalStateUtility.CanSmash` | Guard | both | false | — | — |
 | `Patch_SDS_FireSpreeIgnoresHiddenGrid` | `JobGiver_FireStartingSpree.TryFindRandomIgniteTarget` | Guard | both | postfix | — | — |
-| `Patch_SDS_ProjectionTake` | `ThingOwner.Take[Thing,int]` | Projection owner | mirror | translate | — | W2, W5 |
-| `Patch_SDS_ProjectionTryDropCounted` | `ThingOwner.TryDrop[Thing,IntVec3,Map,ThingPlaceMode,int,ref Thing,Action,Predicate]` | Projection owner | mirror | translate | — | W5 |
-| `Patch_SDS_ProjectionTryDropAll` | `ThingOwner.TryDrop[Thing,IntVec3,Map,ThingPlaceMode,ref Thing,Action,Predicate,bool]` | Projection owner | mirror | translate | — | W5 |
-| `Patch_SDS_ProjectionTryTransfer` | `ThingOwner.TryTransferToContainer[Thing,ThingOwner,int,ref Thing,bool]` | Projection owner | mirror | translate | — | W5 |
+| `Patch_SDS_ProjectionTake` | `ThingOwner.Take[Thing,int]` | Projection owner | mirror | translate | — | W2, W30 |
+| `Patch_SDS_ProjectionTryDropCounted` | `ThingOwner.TryDrop[Thing,IntVec3,Map,ThingPlaceMode,int,ref Thing,Action,Predicate]` | Projection owner | mirror | translate | — | W30 |
+| `Patch_SDS_ProjectionTryDropAll` | `ThingOwner.TryDrop[Thing,IntVec3,Map,ThingPlaceMode,ref Thing,Action,Predicate,bool]` | Projection owner | mirror | translate | — | W30 |
+| `Patch_SDS_ProjectionTryTransfer` | `ThingOwner.TryTransferToContainer[Thing,ThingOwner,int,ref Thing,bool]` | Projection owner | mirror | translate | — | W30 |
 | `Patch_SDS_EndpointTransferReturn` | `ThingOwner.TryTransferToContainer[Thing,ThingOwner,int,ref Thing,bool]` | Projection owner | mirror | translate | — | — |
 | `Patch_SDS_ProjectionClear` | `ThingOwner.Clear` | Projection owner | mirror | translate | — | — |
 | `Patch_SDS_ProjectionClearAndDestroy` | `ThingOwner.ClearAndDestroyContents` | Projection owner | mirror | translate | — | — |
@@ -381,7 +381,7 @@
 
 | Patch class | TargetKey | Action | Reason | Rules |
 |---|---|---|---|---|
-| `Patch_SDS_MapDeinitAllowMirrorDespawn` | `MapDeiniter.Deinit` | allow | The map-unload window needs a temporary DeSpawn allowance; a stateful allowance, not a simple predicate | W18 |
+| `Patch_SDS_MapDeinitAllowMirrorDespawn` | `MapDeiniter.Deinit` | allow | The map-unload window needs a temporary DeSpawn allowance; a stateful allowance, not a simple predicate | W19 |
 | `Patch_SDS_MirrorNotHaulable` | `ListerHaulables.ShouldBeHaulable` | suppress | Enumeration suppression, not returning an empty value; same kind as `NotMergeable` | — |
 | `Patch_SDS_MirrorNotMergeable` | `ListerMergeables.ShouldBeMergeable` | suppress | Enumeration suppression, not returning an empty value; merge semantics in W20 | W20 |
 
@@ -409,7 +409,7 @@
 | `SDS_Search.cs` | 6 |
 | `SDS_ReturnAndReclaim.cs` | 0 |
 | `SDS_JobTargets.cs` | 4 |
-| `SDS_MirrorBehavior.cs` | 7 |
+| `SDS_MirrorBehavior.cs` | 6 |
 | `SDS_StartCarryDepositFold.cs` | 1 |
 | `SDS_PreservedBill.cs` | 3 |
 | `SDS_VirtualBillFallback.cs` | 1 |
@@ -428,18 +428,18 @@
 | `SDS_HaulCountIntent.cs` | 1 |
 | `SDS_MirrorConsumeSeams.cs` | 4 |
 | `SDS_MirrorReservations.cs` | 2 |
-| **Total (attribute patches)** | **113** |
+| **Total (attribute patches)** | **112** |
 | Registry entries (19 guards + 10 projection owners, see §11) | 29 |
-| **Total (patch points)** | **142** |
+| **Total (patch points)** | **141** |
 | Dynamic patches (Pick Up And Haul / Combat Extended / UF Light Industries Furniture / Manipulator Beam Emitter / Milira Expanded - Future Technology / CeleTech Shuttle Extension / ProjectE — all in `SDS_ModCompat*.cs`: files split by responsibility within one directory, one per third party) | 7 groups (multi-target) |
 
 > The public API (`SDS_API`) is a code facade, not a Harmony patch, and is not counted in the table above; its contract is in [PublicAPI.en.md](PublicAPI.en.md). Phases 1–4 (the See/Read/Find/Store/Take facades + adapter migration) and the phase-5 thin adapters for Manipulator Beam Emitter / CeleTech Shuttle Extension are implemented; phase 6 has not started.
 
-> Source measurements are authoritative: attribute classes **113** + registry entries **29** = patch points **142** (reconciled by the checker on 2026-11-16; the attribute count covers both `[HarmonyPatch(...)]` and `[HarmonyPatch]`+`TargetMethod()` forms).
-> Source measurement: TargetMethod text keys deduplicated to **139** (see the §11 acceptance criteria; the difference comes from multiple classes hooking the same method).
+> Source measurements are authoritative: attribute classes **112** + registry entries **29** = patch points **141** (reconciled by the checker on 2026-11-16; the attribute count covers both `[HarmonyPatch(...)]` and `[HarmonyPatch]`+`TargetMethod()` forms).
+> Source measurement: TargetMethod text keys deduplicated to **138** (see the §11 acceptance criteria; the difference comes from multiple classes hooking the same method).
 > `Patch_SDS_JobGiverHaul` **is still present**: it handles supplementary dispatch when vanilla `JobGiver_Haul` returns null — a different division of labor from `HaulToStorageJob`.
 > `Patch_SDS_JobReportHaulToContainer` is the 5th UI-side patch (`HaulToContainer.GetReport` override that does not call the base class).
 > `JobDriver_SDS_WithdrawForJob` is the **target-architecture name**, not yet implemented; the current drivers are `JobDriver_SDS_WithdrawFromGrid` / `JobDriver_SDS_WithdrawPreservedForBill`.
-> The take trunk's new classes (`SDS_WithdrawResolver` / `SDS_WithdrawTransaction` / `SDS_WithdrawExecutor`) are not Harmony patches and are not counted in the 142.
+> The take trunk's new classes (`SDS_WithdrawResolver` / `SDS_WithdrawTransaction` / `SDS_WithdrawExecutor`) are not Harmony patches and are not counted in the 141.
 
 All attribute patches compile; `SDS_Mod.ApplyHarmonyPatches` wraps each class in try/catch, so a single failure does not affect the other patches.

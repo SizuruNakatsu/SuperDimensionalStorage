@@ -140,7 +140,7 @@ All dynamic patches live inside the single `SDS.ThirdModCompat` assembly; IDs ma
 | Script | Content | When it runs |
 |---|---|---|
 | `CheckRuleIds.ps1` | rule IDs and code anchors | before every L2 change commit |
-| `CheckRuleSingleSource.ps1` | sole rule implementation: every `// RULE:<ID>` marker must appear exactly once and land in its registered file; Vanilla / Compat must not duplicate the `min(…, available)` / `total − reserved` formulas; the key primitives of the distributed rules (W1 / W5+W54 / W38–W48) may be called only from their registered files; Compat must not reach directly into Core / Ledger / Vanilla | before changing any rule implementation / any L2 change |
+| `CheckRuleSingleSource.ps1` | sole rule implementation: every `// RULE:<ID>` marker must appear exactly once and land in its registered file; Vanilla / Compat must not duplicate the `min(…, available)` / `total − reserved` formulas; the key primitives of the distributed rules (W1 / W30+W54 / W38–W48) may be called only from their registered files; Compat must not reach directly into Core / Ledger / Vanilla | before changing any rule implementation / any L2 change |
 | `CheckPatchInventory.ps1` | per-assembly reconciliation; Vanilla 112; whitelist of third-party adapter dynamic hook points | after any patch / hook point change |
 | `CheckCompatSurface.ps1` | only Api / Contracts / Diag allowed; Core / Vanilla forbidden; adapters must not call `SDS_Diag.Fail` | after any compat layer / bridge surface change |
 | `CheckAssemblyBoundaries.ps1` | assembly reference graph + type-level whitelist + independence rules + `InternalsVisibleTo` + `SDS_Host.Install` / `SDS_Config.Current` write points | after any assembly reference / public-surface change |
@@ -167,6 +167,7 @@ All dynamic patches live inside the single `SDS.ThirdModCompat` assembly; IDs ma
 | [PatchInventory.en.md](PatchInventory.en.md) | 112 feature patches + 29 registry entries + dynamic patch registry (read by `CheckPatchInventory.ps1`) | when changing patches |
 | [PublicAPI.en.md](PublicAPI.en.md) | the five-axes contracts, caller contexts, the bridge derivation table (read by `CheckCompatSurface.ps1`) | when changing the Api / adapters |
 | [DiagnosticsCoverage.en.md](DiagnosticsCoverage.en.md) | diagnostics capability reconciliation and metrics (reconciled by `CheckPatchInventory.ps1`) | when changing logging / patches |
+| [PerformanceOptimizationStrategy.en.md](PerformanceOptimizationStrategy.en.md) | implemented performance mechanisms, cache / tick budgets, and the concrete data of the R1–R14 / W1–W16 invariants | when changing the read side / caches / transaction implementations |
 | `SDS.*/README.en.md` | the module one-pager (positioning / dependencies / artifacts / reading order) | when maintaining that module |
 | `SDS.*/Interfaces.en.md` | consumed surface (external members relied on and their guarantees) + vanilla / third-party contact surface + signature index (pointing at `*_API.cs`) | when maintaining that module |
 | `SDS.*/Rules.en.md` | the module's checkable rules + rule bodies (authoritative) | when maintaining that module |

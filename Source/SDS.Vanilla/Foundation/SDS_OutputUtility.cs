@@ -68,6 +68,15 @@ namespace SuperDimensionalStorage
             }
         }
 
+        /// <summary>
+        /// W48 读档恢复：为单行造一个新的虚拟展示物。静默品质、不进入 displayCache，
+        /// 避免同键多行共享 stackCount；身份仍由 displayKeys 封存。
+        /// </summary>
+        internal static Thing MakeRestoredDisplayThing(SDS_StockKey key)
+        {
+            return MakeDisplayThing(key, true);
+        }
+
         /// <summary>按品类键造一个展示用实物（不动物理存量）；保真品类返回 null。</summary>
         internal static Thing MakeDisplayThing(SDS_StockKey key)
         {

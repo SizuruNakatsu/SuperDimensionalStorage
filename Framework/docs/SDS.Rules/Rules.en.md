@@ -84,6 +84,23 @@ Verification: code review of `ExecuteMirror`; `SDS.Rules.Tests/Core/ReviewRegres
 
 ## 2. Decision Layer Rules (P4)
 
+### 2.0 Channel Adjudication Order (Navigation)
+
+> This table only locks the actual execution order of `SDS_StockRules.RequiresPreservedStorage` and defines no new rules; the canonical sentences of W66 / W35 / W33 are in their own sections, and the B1 criteria are in §12.14. Changing the order is L2.
+
+| Order | Criterion | Conclusion | Rule / Basis |
+|---|---|---|---|
+| 0 | Non-item / incomplete def / `def == null` | does not enter channel adjudication | the `RequiresPreservedStorage` precondition gate |
+| 1 | `ThingDef.destroyable == false` | preserved (short-circuit) | W66 |
+| 2 | the legacy unrebuildable blacklist | preserved | B1 (§12.14) |
+| 3 | `ThingDef.IsStudiable` | preserved | W35 |
+| 4 | the four default-virtual categories | virtual (skips def-level non-key state) | B1 (§12.14) |
+| 5 | def-level non-key state (art / books / single-weapon etc.) | preserved | B1; W33 only decides whether to ignore `CompArt` |
+| 6 | instance-protected / instance non-key state | preserved | B1; W33 only shrinks tinting / style / charging |
+| 7 | external preserved facts (`SDS_PreserveHooks`) | preserved | compat-layer preserved facts |
+
+Supplementary: the criteria are not retroactive to already-existing virtual keys (§12.15); "version" is not a criterion (§12.14).
+
 ### 2.1 W22 External Consumption Only Debits
 
 - Normative sentence: external consumption only debits and never retroactively alters reservations; availability = max(0, physical − reserved), and reservations may temporarily exceed physical. A mirror's external `Destroy` also follows this semantics (W19).
@@ -110,6 +127,15 @@ Verification: code review of `ExecuteMirror`; `SDS.Rules.Tests/Core/ReviewRegres
 - Verification: duplicate-formula scanning via `CheckRuleSingleSource.ps1`; `TripCountTests`.
 
 ### 2.5 R15 / R17 Read-Side Availability
+
+| Measure | Sole entry | Zeroing / exceptions | Rules |
+|---|---|---|---|
+| Production / take availability | `SDS_Availability.GetAvailableCount` | zeroed when G is off or the category is disabled | W22 / R17 |
+| Trading / gifting / launching | `SDS_Availability.GetTradableCount` | zeroed when G is off; category disabling does not zero it | R15 / R17 |
+| External consumption debit | `SDS_Availability.AvailableOf` / `TryConsumeMirror` | only debits, never retroactively alters reservations | W22 / W19 |
+| Take clamping | `SDS_Availability.ClampTakeToAvailable` | 0 if either value is non-positive | W56 |
+
+> This table only navigates the measures; formulas and exceptions are in the W22 / R15 / R17 / W56 rule bodies.
 
 - R15 normative sentence: trading / gifting / launching read "physical stock − transaction reservations" and are not zeroed by category disabling; production / taking is still zeroed when disabled.
 - R17 normative sentence: when G is off (no operational core exists in the world), all read-side availability zeroes out; ledger data is retained, and this does not count as category disabling.
@@ -138,11 +164,10 @@ Verification: code review of `ExecuteMirror`; `SDS.Rules.Tests/Core/ReviewRegres
 
 ## 5. Supplementary Semantics (Migrated from Core Rules §12)
 
-> The numbering below preserves the original Core rules §12 numbering for historical reference; on conflict, this file prevails.
+> The numbering below preserves the original Core rules §12 numbering for historical reference; on conflict, this file prevails. The W1 / W3 / W4 / W6–W16 of 12.18 have been promoted to the registry; the rest remain supplementary semantics without standalone IDs.
 
 ### 12.3 Multiple Trips = Multiple Transactions
-- Each trip opens its own independent transaction; transactions never suspend across trips and are never reused.
-- Weight / CE capacity must be judged before `Begin`; if it cannot fit, fail outright — never open a transaction first and then force items in.
+- See W10; weight / CE capacity must be judged before `Begin` — if it cannot fit, fail outright, never open a transaction first and then force items in.
 
 
 ### 12.4 Ground Materialization While a Job Is Suspended but Not Terminated
@@ -164,7 +189,7 @@ A single thing must never hold all three reservations at once — "mirror reserv
 
 
 ### 12.7 The Write Side While the Global Switch Is Off
-While the global switch is off, `Begin` / `Execute` are always rejected — it is not merely a read-side zeroing.
+See W8 (`Begin` / `Execute` are always rejected; it is not merely a read-side zeroing).
 Deposits (`CanDeposit` / `TryDeposit`) are not constrained by the global switch: G affects only the read side and withdrawal transactions, and already stored data must be retained.
 
 
@@ -175,7 +200,7 @@ Deposits (`CanDeposit` / `TryDeposit`) are not constrained by the global switch:
 
 
 ### 12.9 `ConsumeReservation` Is an Atomic Three Steps
-`ConsumeReservation` completes its three steps atomically in fixed order: debit the ledger first, then consume the reservation; failure must never leave a half-consumed state.
+See W1; `ConsumeReservation` completes its three steps atomically in fixed order: debit the ledger first, then consume the reservation; failure must never leave a half-consumed state.
 
 
 ### 12.11 The Ladder for `TryAdd` Failure After `SplitOff`
@@ -206,10 +231,10 @@ When an endpoint and a vanilla candidate tie, the endpoint wins — this is an *
 ### 12.17 The Read Pipeline (0–6) and the Read-Only Boundary
 - 0 `ReadVersions` snapshot (Map / Stock / Endpoint / Position / StorageSettings / Preserved); 1 `Enumerate(kind)` thin adapters, never unified; 2 `PureProjection` pure functions (Source: valid cells / valid distance / candidate types; Destination: valid cells / `Accepts` / priority / capacity); 3 `ReachabilityProjection`, key = map + root + traverseParms + reachVersion, TTL 30; 4 `Filter` strictly in vanilla order; 5 `Rank` conditional ordering keys; 6 `Freeze` read-only result + version snapshot — no reservation, no debit, no materialization.
 - Field grouping: `Scope` (map / root / actor / faction), `Query` (kind / def / ThingRequest / filter / group / quantity / preserved), `Projection` (scope / peMode / traverseParms / maxDistance), `Policy` (validator / priorityGetter / tieBreaker); `priorityGetter` is read once per candidate and cached in Rank only, never called in Filter.
-- **R1 reads are read-only**: no changes to stock, reservations, or entity ownership relations, and no writes to the trade registration table / preserved bucket mapping; a validator writing `JobFailReason` / diagnostics does not count as breaking read-only. A read session ends at Freeze; execution re-checking is a consumer contract — on re-check failure, fall back to "re-resolution"; the executor must never re-pick the source or the delivery mode.
+- **R1 reads are read-only**: no changes to stock, reservations, or entity ownership relations, and no writes to the trade registration table / preserved bucket mapping; trade registration is done only by `BuildTradePreservedDisplays`; a validator writing `JobFailReason` / diagnostics does not count as breaking read-only. A read session ends at Freeze; execution re-checking is a consumer contract — on re-check failure, fall back to "re-resolution"; the executor must never re-pick the source or the delivery mode.
 
 
-### 12.18 Transaction Invariants (W1 / W3 / W4 / W6–W16, still in force)
+### 12.18 Transaction Invariants (W1 / W3 / W4 / W6–W16, promoted to the registry)
 - W1 A transaction has exactly one debit point, and the same quantity is debited exactly once; a Job may consist of multiple transactions, each with its own reservation, debit, and rollback.
 - W3 The delivery mode is fixed at `Begin` and must not switch during execution; all transaction entry points (`Begin` / `BeginJobAdopt` / `SDS_API` withdrawal) always reject `VirtualHandoff`; the enum exists only for historical compatibility.
 - W4 Failure rolls back only the not-yet-delivered quantity; never duplicate, never lose.

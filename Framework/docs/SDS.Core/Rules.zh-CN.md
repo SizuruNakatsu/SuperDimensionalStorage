@@ -106,7 +106,7 @@ Scribe_Collections.Look(ref preservedScratch, "preservedThings", LookMode.Deep);
 | E1 | 《DiagnosticsCoverage.zh-CN.md》§二·M | `SDS_Core.RegisterAll` 0 项清理 + `SDS_Rules.RegisterAll` 5 项清理 | 见Rules.zh-CN.md 九 |
 | E2 | 《DiagnosticsCoverage.zh-CN.md》§二·M | 调用 `SDS_Diag.Assert*`（实现位于 Diag） | `AvailableWithinTotal` / `TransactionStage` / `TransactionTerminal` |
 
-## 十二、补充口径（仍有效、无独立规则 ID）
+## 十二、补充口径（仍有效；R1–R14 已升格登记）
 
 > 本节只保留账本侧补充口径；流程 / 判定类 12.3–12.25、12.28、12.32、12.33 已迁至 `SDS.Rules/Rules.zh-CN.md` §五，本节不再复述。
 
@@ -132,8 +132,8 @@ Scribe_Collections.Look(ref preservedScratch, "preservedThings", LookMode.Deep);
 ### 12.16 目的地候选与排序（实现已迁 SDS.Rules）
 候选枚举、排序与平局口径的规则正文已随 `SDS_EndpointResolver` 迁至 `SDS.Rules/Rules.zh-CN.md`；Core 只保留结构事实与端点版本时钟。
 
-### 12.26 读侧不变量 R1–R14（仍适用）
-- R1 读只读；R2 同候选 + 同投影 = 同有效格 / 距离 / 存储状态；R3 排序键条件化（priority → distance → tieBreaker → thingIDNumber）；R4 排序距离用最近访问点、不掺可达，走位另取最近可达点；R5 源可达 = 任一访问点，目的地可达 = 格 / 落脚格，不得互换；R6 `Available = Total − Reserved`，key 级只是闸门，Execute 消费预留；R7 Total 读账本 / `preservedOwner` 存活真身，不读镜像 `stackCount`；R8 快照版本化，`CanReach` / `ReservationVersion` 不进快照；R9 快照不是预留，执行前事务复检；R10 候选按 `Thing` 引用去重；R11 holder 读深度必须显式（单层 `GetDirectlyHeldThings` vs 递归 `GetChildHolders`）；R12 存档只存可验证状态，读档首 tick 审计、不按 def 重建；R13 `Unresolved` 默认保留、供给归零、不自动删除；数量与 vitals（HP / 腐烂）一起保留，def 回来自动恢复；唯一例外是玩家在库存面板二次确认后的显式「清除」（`SDS_Core.ClearUnresolved`），该操作永久删除条目与 vitals 且不可撤销，读档 / 巡检等自动路径不得调用；R14 展示聚合键永不进入读路径，行 → 真实键唯一解析 `TryNormalizeRowKey`。
+### 12.26 读侧不变量 R1–R14（已升格登记）
+- R1 读只读（正文见 `SDS.Rules/Rules.zh-CN.md` §12.17）；R2 同候选 + 同投影 = 同有效格 / 距离 / 存储状态；R3 排序键条件化（priority → distance → tieBreaker → thingIDNumber）；R4 排序距离用最近访问点、不掺可达，走位另取最近可达点；R5 源可达 = 任一访问点，目的地可达 = 格 / 落脚格，不得互换；R6 可用量口径唯一在 W22（`Available = Total − Reserved`），key 级只是闸门，Execute 消费预留；R7 Total 读账本 / `preservedOwner` 存活真身，不读镜像 `stackCount`；R8 快照版本化，`CanReach` / `ReservationVersion` 不进快照；R9 快照不是预留，执行前事务复检；R10 候选按 `Thing` 引用去重；R11 holder 读深度必须显式（单层 `GetDirectlyHeldThings` vs 递归 `GetChildHolders`）；R12 存档只存可验证状态（事务见 W14 / 预留见 W16），读档首 tick 审计、不按 def 重建；R13 `Unresolved` 默认保留、供给归零、不自动删除；数量与 vitals（HP / 腐烂）一起保留，def 回来自动恢复；唯一例外是玩家在库存面板二次确认后的显式「清除」（`SDS_Core.ClearUnresolved`），该操作永久删除条目与 vitals 且不可撤销，读档 / 巡检等自动路径不得调用；R14 展示聚合键永不进入读路径，行 → 真实键唯一解析 `TryNormalizeRowKey`。
 
 ### 12.27 同一真身单一所有者（写入与读档）
 - 同一真身同一时刻只能有一个所有者：`preservedOwner` / 端点 `inputBuffer` / 地图 / 容器四者互斥。

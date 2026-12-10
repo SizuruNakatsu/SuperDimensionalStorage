@@ -34,7 +34,7 @@ Principle 3: This mod pursues only process uniqueness and logic uniqueness, not 
 | **L2** | Adding or modifying rule IDs / canonical sentences; **inter-module public API changes** (`*_API.cs` members added/removed or signatures changed, public whitelist changed — i.e., the inventory diff is non-empty); new runtime static caches; patch hook points added or removed; changing the transaction state machine or the count measure | AI executes, **produces the impact list first**, a human reviews |
 | **L3** | Modifying this document's three principles / corollaries / document division of labor / the tier table of this section; deleting rule IDs; modifying the save structure (`ExposeData` / `Scribe`); modifying the external `SDS_API` five-axes contract or `Version` | A human decides; the AI only provides impact scope and evidence |
 
-**E10 Criterion artifacts (added 2026-11-12)**
+**E4 Criterion artifacts (merged from former E10)**
 
 Additions, removals, and signature changes of inter-module public APIs are always handled as L2; "external" refers only to the `SDS_API` five axes and `Version`, and that layer is L3. Tiering accepts only artifacts, never subjective descriptions: an empty diff from `DumpPublicSurface.ps1 -Check` is L1, a non-empty diff is L2. The inventory's coverage follows the implementation-side registry (currently `SDS.Core` / `SDS.Diag` / `SDS.Api`); for unregistered modules, changes to the public whitelist (`CheckAssemblyBoundaries.ps1` §4) are judged equivalently.
 

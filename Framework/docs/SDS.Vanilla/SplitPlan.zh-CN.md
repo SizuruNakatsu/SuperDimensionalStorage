@@ -97,7 +97,7 @@ csproj 为 SDK 风格通配编译（无显式 Compile 项），子目录自动�
 | 事项 | 状态 |
 |---|---|
 | 4 处重复实现收编 Core（按 def 找可取出键、def 级可用量聚合、CategoryKeyOf 分身、不可重建黑名单分身） | 已完成：`SDS_Rules.TryFindWithdrawableKey` / `GetAvailableCountForDef` / `CategoryKeyOf` / `IsLegacyUnrebuildableDef` 为唯一实现，Vanilla 只转发 |
-| 周期性结构对账、首次进档通知信 | 已完成：`SDS_GameComponent_Grid.SweepRegistries` + `SDS_Rules.ReconcileStructures`（250 tick 静默安全网），`SDS_VanillaState.TrySendIntroNotice` |
+| 周期性结构对账、首次进档通知信 | 已完成：`SDS_GameComponent_Grid.SweepRegistries` + `SDS_Rules.ReconcileStructures`（250 tick 静默安全网），`SDS_VanillaState.TrySendNoticeLetters` |
 | 库存变化后的服装优化 / 财富重算提醒 | 已完成：`SDS_GameComponent_Grid.TickStockNudges`（服装 600 tick / 财富 300 tick 去抖） |
 
 本方案不新增规则；目录重组与文件拆小都不改变 `SDS.Vanilla` 的公开面。

@@ -10,7 +10,7 @@ namespace SuperDimensionalStorage
     // W59：消费点物化（唯一实现）
     //
     // 默认交付形态改为 Hand 后，直接消费型 driver 会拿着“镜像目标”走到自己的消费入口
-    // （穿 / 装备 / 使用 / 进食），这些入口不接受镜像（W54 / W18 / 衣物最终闸）。
+    // （穿 / 装备 / 使用 / 进食），这些入口不接受镜像（W54 / W19 / 衣物最终闸）。
     // 本文件在原版 driver 的 Notify_Starting 之前把镜像目标换成真身：
     //   1. 复用统一取货（TryTakeMirror）与端点访问点落点；
     //   2. 只处理镜像目标；非镜像零行为变化；
@@ -19,7 +19,7 @@ namespace SuperDimensionalStorage
     // 镜像预留的释放统一由 Patch_SDS_JobMirrorTargets 的 Postfix 按 Job 扫全部预留收口，
     // 这里不重复 Release。
     //
-    // 不在这里改原版 Wear / AddEquipment / Destroy 的入口，也不改 W18 / W54 的守卫。
+    // 不在这里改原版 Wear / AddEquipment / Destroy 的入口，也不改 W19 / W54 的守卫。
     // ════════════════════════════════════════════════════════════════════════════════════════
 
     internal static class SDS_MirrorConsumeSeam

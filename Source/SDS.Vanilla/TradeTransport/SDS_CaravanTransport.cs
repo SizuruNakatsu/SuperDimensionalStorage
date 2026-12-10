@@ -9,7 +9,7 @@ using Verse.AI.Group;
 
 namespace SuperDimensionalStorage
 {
-    // 规则锚点（编成 / 车运共用）：W25 / W28 / W39；装载 / 运输链（W38 / W40 / W42–W48）见
+    // 规则锚点（编成 / 车运共用）：W25（含 W28）；装载 / 运输链（W38 / W40 / W42–W48，W39 已并入 W48）见
     // SDS_TransportVirtual.cs、Patch_TransportLoad.cs、JobDriver_SDS_CaravanJob.cs、SDS_VanillaState.cs。
     // 唯一取货 / 回充实现仍在 Core；本文件只提供原版派活适配与执行期事实。
 
@@ -304,7 +304,7 @@ namespace SuperDimensionalStorage
                 }
             }
             // 回退只服务于「展示物身份丢失」的恢复：AnyThing 必须是本 Mod 展示物。
-            // 地上实物（缩装家具 / 尸体 / 基因包等保真类 def）不是超维行，交回原版（W28），
+            // 地上实物（缩装家具 / 尸体 / 基因包等保真类 def）不是超维行，交回原版（W25），
             // 不得把它的品类键当成超维身份去解析保真桶（否则账本无匹配桶时会误判歧义并归零整行）。
             if (allowFallback && virtualKey == null && preservedBucket == null && t.AnyThing != null)
             {

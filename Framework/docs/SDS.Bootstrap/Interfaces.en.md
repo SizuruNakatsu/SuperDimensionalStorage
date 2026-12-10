@@ -37,7 +37,6 @@ Settings page entries (field definitions and defaults / ranges live in Contracts
 | Checkbox | `highestStoragePriority` | On change, `SDS_Rules.NotifyEndpointChanged()` + `SDS_Vanilla.ApplyStoragePriorityToEndpoints()`; when enabled, also turns off `allowPriorityOutflow` |
 | Checkbox | `allowPriorityOutflow` | First check pops a confirmation dialog first; after confirmation it is set to true and `highestStoragePriority` is turned off (if it was originally on, priorities are refreshed in sync); cancelling keeps it off |
 | Checkbox | `forceWeaponApparelVirtual` | First check reverts to `false` and pops a confirmation dialog; after confirmation it is set to true, and in game calls `SDS_Rules.ConvertPreservedGearToVirtual()` |
-| Checkbox | `entryButtonAsIcon` | No side effects; Vanilla reads `SDS_Config.EntryButtonAsIcon` live on every draw (default `false` = text button) |
 | Hotkey section | Vanilla `KeyPrefs` (Open / Output / Use) | Set / clear / restore-default all delegate to `SDS_Vanilla` |
 | Button | `ResetToDefaults()` | Immediately `SDS_SettingsApplier.ApplyPowerAndPriority` + `RefreshWealth` |
 

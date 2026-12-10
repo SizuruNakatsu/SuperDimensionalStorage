@@ -2,7 +2,7 @@
 
 > 定位：只记录**当前代码已落地**的性能机制与对应落点，作为后续维护索引；不定义玩法规则，不复述历史优化过程。
 > 上位约束：《DesignPrinciples.zh-CN.md》准则三（流程唯一、逻辑唯一）决定本 Mod 只有一份 tick 驱动与一套失效时钟；性能机制按模块归属维护。
-> 快照：2026-12-07。路径相对仓库根目录。
+> 快照：2026-12-09。路径相对仓库根目录。
 
 ---
 
@@ -40,7 +40,7 @@
 |---|---|---|---|
 | 每 tick | 全局唯一驱动器：账本 Tick → 状态 Tick → 提醒 → 巡检 | `GameComponentTick` | `SDS_GameComponent_Grid.cs` |
 | 每 tick（O(1)） | 读档镜像 Job 重映射 / 装载行恢复 / Offer 桥 | pending 为 false 直接返回；Offer 表空直接返回 | `SDS_VanillaState.cs`、`SDS_OfferBridge.cs` |
-| 每 tick（O(1)） | 首次进档通知 | `introNoticeShown` 先判 | `SDS_VanillaState.cs` |
+| 每 300 tick（O(1)） | 进档通知（首档操作指南 + 更新说明） | `noticeLettersDone` 先判；计数器未到点直接返回；两封都处理完即永久早退 | `SDS_VanillaState.cs` |
 | 每 tick（O(1)） | 端点缓冲兜底腾空 | 缓冲为空立即返回 | `SDS_EndpointUtility.cs` |
 | 10 tick | 核心可用性轮询（全局开关 G 真值源） | 变化才 `RegisterFact` | `SDS_Buildings.cs` |
 | 30 tick | 镜像同步实际上限；库存提醒；资源条最小间隔；读档重试；Milira 提示 | 各自 `next*Tick` 门 | `SDS_Mirrors.cs`、`SDS_GameComponent_Grid.cs`、`SDS_Exposure.cs`、`SDS_VanillaState.cs` |
@@ -131,3 +131,42 @@
 4. **共享单源不得内联复制**：单图可用核心、配料探针、端点设置同步、镜像有效性、保真去重只允许调用 §二 的入口。
 5. **公开契约不按仓内调用量删除**：`Snapshot(int max)` / `SDS_API` 适配器桥即使仓内无调用，仍属对外契约。
 6. **进程级常量不进 `ResetAll`**：反射探针、Provider 实例；按 Map / 实物引用 / 存档变化的缓存必须登记。
+
+---
+
+## 七、读侧 / 事务不变量的落地数据（R1–R14 / W1–W16）
+
+> 本节只登记这些不变量的**具体落点、护栏与校验证据**；规范句与权威文档见《RuleIndex.zh-CN.md》，本节不复述规则正文（准则三）。
+
+| ID | 约束要点 | 代码落点 | 失效 / 上限 / 护栏 | 校验证据 |
+|---|---|---|---|---|
+| R1 | 读只读；交易登记唯一写点 | `SDS_Trade.cs`、`SDS_Search.cs`、`SDS_Exposure.cs` | 读会话止于 Freeze；写侧只在展示物构建与执行器 | 代码审阅 |
+| R2 | 同候选 + 同投影 = 同结果 | `SDS_Search.cs`（`SDS_SearchRanker`）、`SDS_AccessPoints.cs` | 同一投影函数；候选按 `Thing` 引用 | 代码审阅 |
+| R3 | 排序键条件化 | `SDS_Search.cs`（`SDS_SearchRanker`） | `priorityGetter` 每候选只读一次并缓存 | 代码审阅 |
+| R4 | 距离用最近访问点 | `SDS_AccessPoints.cs` | `TryGetNearestReachableAccess` 唯一实现 | 代码审阅 |
+| R5 | 源 / 目的地可达分离 | `SDS_AccessPoints.cs`、`SDS_Search.cs` | 源可达 ≠ 目的地可达；`CanReachViaAccess` 唯一入口 | 代码审阅 |
+| R6 | 可用量口径 | `SDS_Availability.cs`（W22） | `GetAvailableCount` / `GetTradableCount`；结果夹 0 | 自检 `AssertAvailableWithinTotal` |
+| R7 | Total 读账本 / 存活真身 | `SDS_Ledger.cs`、`SDS_Exposure.cs` | `EnsurePreservedIndex` 按引用 + thingID 去重 | `LedgerTests` |
+| R8 | 快照版本化 | `SDS_ReadVersionsCapture.cs`、Contracts `SDS_ReadVersions` | tick / mirror / endpoint / stock 判失效；60 tick 兜底 | `ContractTests` |
+| R9 | 快照不是预留 | `SDS_WithdrawTransaction.cs` | 执行前事务复检 | `TransactionTests` |
+| R10 | 候选按 `Thing` 引用去重 | `SDS_Search.cs` | 同一镜像多入口只比较一次 | 代码审阅 |
+| R11 | holder 读深度显式 | `SDS_Ledger.cs`、`SDS_Exposure.cs` | `SDS_PreservedHolder` 单层；递归只走 `GetChildHolders` | `LedgerStructureTests` |
+| R12 | 存档只存可验证状态 | `SDS_Ledger.cs`、`SDS_VanillaState.cs` | 读档首 tick 审计；不按 def 重建 | `LedgerStructureTests` |
+| R13 | 未解析默认保留 | `SDS_Ledger.cs`、`SDS_StockData.cs` | 供给归零、vitals 保留；清除只经 `SDS_Core.ClearUnresolved` | `LedgerTests` / `MigrationTests` |
+| R14 | 展示聚合键不进读路径 | `SDS_OutputUtility.cs`、`SDS_TransportVirtual.cs` | `TryNormalizeRowKey` 唯一解析 | 代码审阅 |
+| W1 | 单扣账点 | `SDS_WithdrawTransaction.cs`、`SDS_Ledger.cs` | `CheckRuleSingleSource.ps1` 的 W1 调用图 | `TransactionTests` |
+| W3 | 交付模式固定 | `SDS_WithdrawTransaction.cs` | `Begin` 后不切换；拒绝 `VirtualHandoff` | `TransactionTests` |
+| W4 | 失败只回滚未交付 | `SDS_WithdrawTransaction.cs`（`Rollback`） | 精确到件；不复制、不丢失 | `ReturnTests` |
+| W6 | 搜索层只读 | `SDS_Search.cs` | 不物化、不扣账 | 代码审阅 |
+| W7 | 结算走事务 | `SDS_Trade.cs`、`SDS_CaravanTransport.cs`、`SDS_TransportVirtual.cs` | 不建跨对话框预留 | 代码审阅 |
+| W8 | G 关闭拒绝写 | `SDS_WithdrawTransaction.cs`、`SDS_RulesImpl.cs` | G 门；存入不受限 | `TransactionTests` |
+| W9 | 交付形态由原版契约决定 | `SDS_JobTargets.cs`、`SDS_Mirrors.cs` | 默认 Hand；`SpawnedTarget` 仅逃生门 | `TripCountTests` |
+| W10 | 多 key 全有或全无 | `SDS_WithdrawTransaction.cs` | 多趟 = 多事务；容量不足不硬塞 | `TransactionTests` |
+| W11 | 多 key 预留原子 | `SDS_Ledger.cs`、`SDS_WithdrawTransaction.cs` | 先全部校验再统一写入 | `ReservationTests` |
+| W12 | 扣账走预留感知执行器 | `SDS_WithdrawExecutor.cs` | 禁止零散 `TryWithdraw`；外部消费例外 | `CheckRuleSingleSource.ps1` 的 W1 调用图 |
+| W13 | 地面物化精确引用 | `SDS_WithdrawTransaction.cs`、`SDS_Mirrors.cs` | 回滚精确到件 | `ReturnTests` |
+| W14 | 事务对象不落盘 | `SDS_VanillaState.cs`、`SDS_Ledger.cs` | `jobLoadID` 重建；`AuditReservations` 回收 | `LedgerStructureTests` |
+| W15 | 作用域 `Begin` 时固定 | `SDS_WithdrawTransaction.cs` | Instant / Job；Session 已并入 Instant | 代码审阅 |
+| W16 | 存档只存可验证预留 | `SDS_Ledger.cs` | plan 读档重建；保真真身由私有 owner 落盘 | `LedgerStructureTests` |
+
+**维护约束**：新增 / 修改上述任一不变量时，先改《RuleIndex.zh-CN.md》与权威文档的规范句，再同步本表落点；本表不得新增第二套判据。

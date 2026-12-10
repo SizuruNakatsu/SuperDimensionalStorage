@@ -10,7 +10,7 @@
 > Lightweight digital-storage mod for RimWorld 1.7.
 > All Hyperdimensional Space Cores, Hyperdimensional Space Anchors, colonists carrying a Hyperdimensional Space Chip (and their mechanoids) **share one single ultra-large-capacity Hyperdimensional Space** — virtual stock is fully visible, readable, findable, takeable and storable for vanilla systems, with no manual materialization.
 
-- **Version**: v3.3.2 (2026-12) · full history: [Changelog (English)](Framework/docs/CHANGELOG.en.md) / [更新日志 (中文)](Framework/docs/CHANGELOG.zh-CN.md)
+- **Version**: v3.3.3 (2026-12) · full history: [Changelog (English)](Framework/docs/CHANGELOG.en.md) / [更新日志 (中文)](Framework/docs/CHANGELOG.zh-CN.md)
 - **Game**: RimWorld 1.7 (.NET 10 runtime)
 - **Dependency**: [Harmony](https://steamcommunity.com/sharedfiles/filedetails/?id=2009463077)
 - **Author**: 中津静流 (Sizuru) · Art: PSIONIC海豹
@@ -21,7 +21,7 @@
 
 The author's role: requirements definition, architecture design, acceptance criteria, in-game testing and bug root-cause analysis. Quality does not rely on trusting a person — it is backed by verifiable mechanisms:
 
-- **268 xUnit unit tests**: ledger conservation, save/load round-trips, transaction rollback, migration, identity dedup and other core invariants are pinned by tests;
+- **271 xUnit unit tests**: ledger conservation, save/load round-trips, transaction rollback, migration, identity dedup and other core invariants are pinned by tests;
 - **In-game self-check system**: startup reports patch install counts (A/B), 11 host-interface injection states and adapter application status; runtime reports cover ledger invariants and availability consistency;
 - **Independent per-patch degradation**: every Harmony patch and third-party adapter runs in its own try/catch — a failure degrades only that feature and logs it, never breaking vanilla behavior or the rest of the mod.
 
@@ -42,7 +42,7 @@ Storage mods traditionally suffer from missing features, redundant features, bug
 - **Virtual channel**: rebuildable items (resources, products, food, chunks) are recorded as counts + stack-average state; defs explicitly marked non-destroyable always take the preserved channel instead;
 - **Preserved channel**: unrebuildable things (corpses, minified buildings, quality/color/art/charged gear, studiable items) keep the true body, returned as-is.
 
-**Gameplay entry**: build a **Hyperdimensional Space Core** (linkable with Anchors and Stabilizers), unlock via research, or implant a **Hyperdimensional Space Chip** into a colonist. A "Hyperdimensional" toggle sits in the bottom-right play settings — a text button by default, switchable to a picture in the mod settings.
+**Gameplay entry**: build a **Hyperdimensional Space Core** (linkable with Anchors and Stabilizers), unlock via research, or implant a **Hyperdimensional Space Chip** into a colonist. The "Hyperdimensional" entry in the bottom-right play settings is a permanent icon button (avoids conflicts with third-party UI mods). The mod delivers an operation-guide letter on first save entry and an update-notice letter after each version update (both blue letters, non-pausing).
 
 ### Compatibility
 
@@ -182,7 +182,7 @@ Detailed evidence via email is the only official fast-feedback channel. The `[�
 > RimWorld 1.7 轻量化数字化存储 MOD。
 > 所有超维空间核心、超维空间锚点、携带超维空间芯片的殖民者（及其机械体）**共享同一个超大容量超维空间**——虚拟物资对原版机制完全可见、可读、可取、可存，无需手动实物化。
 
-- **当前版本**：v3.3.2（2026-12），完整版本历史见 [更新日志 (中文)](Framework/docs/CHANGELOG.zh-CN.md) / [Changelog (English)](Framework/docs/CHANGELOG.en.md)
+- **当前版本**：v3.3.3（2026-12），完整版本历史见 [更新日志 (中文)](Framework/docs/CHANGELOG.zh-CN.md) / [Changelog (English)](Framework/docs/CHANGELOG.en.md)
 - **游戏版本**：RimWorld 1.7（.NET 10 运行时）
 - **前置依赖**：[Harmony](https://steamcommunity.com/sharedfiles/filedetails/?id=2009463077)
 - **作者**：中津静流（Sizuru）　美术：PSIONIC海豹
@@ -193,7 +193,7 @@ Detailed evidence via email is the only official fast-feedback channel. The `[�
 
 作者承担的角色是：需求定义、架构设计、验收标准制定、游戏内实测与 bug 根因定位。代码质量的保障不依赖对作者个人的信任，而依赖以下可验证的机制：
 
-- **268 个 xUnit 单元测试**：账本守恒、存读档往返、事务回滚、迁移、身份去重等核心不变量全部有测试固化；
+- **271 个 xUnit 单元测试**：账本守恒、存读档往返、事务回滚、迁移、身份去重等核心不变量全部有测试固化；
 - **游戏内自检系统**：启动时输出补丁安装数（A/B）、11 个宿主接口注入状态、适配器应用状态；运行期可生成账本不变量与可用量一致性报告；
 - **全补丁独立降级**：每个 Harmony 补丁、每个第三方适配器独立 try/catch，失败只降级对应功能并写入日志，不影响原版行为与本 MOD 其他功能。
 
@@ -214,7 +214,7 @@ Detailed evidence via email is the only official fast-feedback channel. The `[�
 - **虚拟通道**：可重建物品（原材料、制成品、食物、块堆）只记数量与堆平均状态；def 显式定义为不可销毁的物品一律走保真通道；
 - **保真通道**：不可重建物（尸体、缩装建筑、带品质/颜色/艺术/充能的装备、研究进度物）封存真身，原样取出。
 
-**玩法入口**：建造「超维空间核心」（可附连锚点与稳固装置）、研究解锁、殖民者植入「超维空间芯片」后随身可用。右下角播放设置提供「超维」入口——默认文字按钮，可在 MOD 设置中切换为图片。
+**玩法入口**：建造「超维空间核心」（可附连锚点与稳固装置）、研究解锁、殖民者植入「超维空间芯片」后随身可用。右下角播放设置的「超维」入口已永久替换为图标按钮，避免与第三方 UI MOD 冲突。首次进档会收到操作指南信，版本更新后会收到一次更新说明信（均为蓝信、不暂停游戏）。
 
 ### 兼容性
 

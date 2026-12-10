@@ -41,7 +41,7 @@ public static class SDS_Vanilla
 internal static class SDS_PatchInstallerImpl { /* 实现，不构成对外面 */ }
 ```
 
-`SDS_GameComponent_Grid.GameComponentTick` 的运行期职责（按源码顺序）：账本 Tick（`SDS_Ledger.Tick`，每 tick；内部每 250 tick 做一次保真 owner 巡检）→ Vanilla 状态 Tick（`SDS_VanillaState.Tick`：镜像同步 30 tick 节流、W60 首个 Tick 尝试后按 30 tick 重试、W48 30 tick 重试、250 tick 清废弃地图缓存；W60 在 `FinalizeInit` 另有一次立即重映射）→ 读档诊断（`TryLogLoadDiagnostics`，地图就绪后一次）→ 首档通知（`TrySendIntroNotice`，每档一次）→ **预留终老审计（250 tick，调 `SDS_Core.AuditReservations`）** → 回收账本巡检（250 tick，`SDS_ReclaimRegistry.Sweep`）→ 30 tick 块（地图签名检测 `CheckMapSignature` + 库存变化提醒 `TickStockNudges`）→ 结构对账（`SweepRegistries`，每 tick 入口、内部 250 tick 门，末尾校正端点优先级）。库存提醒自身再去抖：财富重算 300 tick、服装提醒 600 tick。读档后的首次预留审计在 `FinalizeInit`（地图 spawn 之后）完成，账本 `ExposeData` 不判活。
+`SDS_GameComponent_Grid.GameComponentTick` 的运行期职责（按源码顺序）：账本 Tick（`SDS_Ledger.Tick`，每 tick；内部每 250 tick 做一次保真 owner 巡检）→ Vanilla 状态 Tick（`SDS_VanillaState.Tick`：镜像同步 30 tick 节流、W60 首个 Tick 尝试后按 30 tick 重试、W48 30 tick 重试、250 tick 清废弃地图缓存；W60 在 `FinalizeInit` 另有一次立即重映射）→ 读档诊断（`TryLogLoadDiagnostics`，地图就绪后一次）→ 进档通知（`TrySendNoticeLetters`，每 300 tick 检查一次：首档操作指南 + 更新说明各每档一次）→ **预留终老审计（250 tick，调 `SDS_Core.AuditReservations`）** → 回收账本巡检（250 tick，`SDS_ReclaimRegistry.Sweep`）→ 30 tick 块（地图签名检测 `CheckMapSignature` + 库存变化提醒 `TickStockNudges`）→ 结构对账（`SweepRegistries`，每 tick 入口、内部 250 tick 门，末尾校正端点优先级）。库存提醒自身再去抖：财富重算 300 tick、服装提醒 600 tick。读档后的首次预留审计在 `FinalizeInit`（地图 spawn 之后）完成，账本 `ExposeData` 不判活。
 
 ### 1.2 宿主实现
 
@@ -124,6 +124,7 @@ internal class Comp_SDS_DrawExtraOverlay : ThingComp { public CompProperties_SDS
 | `depositFilter` | `ThingFilter` | `depositFilter` | `Deep` | 全局唯一存入筛选；读档后用原回调重建 |
 | `coreStoragePriority` | `int` | `coreStoragePriority` | `Value` | 新档默认 `Important`；旧档缺省 -1 回退 `SDS_Config.CoreStoragePriority` |
 | `introNoticeShown` | `bool` | `introNoticeShown` | `Value` | 首档操作指南信只发一次 |
+| `updateNoticeKey` | `string` | `updateNoticeKey` | `Value` | 更新说明信上次弹过的 `repeatKey`；旧档缺省 `null` 会弹一次 |
 | `sidebarUI` | `SDS_SidebarUIState` | `sidebarUI` | `Deep` | 侧边栏折叠 / 滚动 / 选中行 |
 | `mirrorScratch` | `List<Thing>` | `sdsMirrors` | `Reference` | 只作读档迁移；读后销毁并按账本重建 |
 | `transportLoadScratch` | `List<SDS_TransportLoadSave>` | `transportLoadRequests` | `Deep` | W48：纯展示物装载行按「容器 thingID + 行号 + 品类键 + 欠量」落盘，读档后重建 |
@@ -145,7 +146,7 @@ internal class Comp_SDS_DrawExtraOverlay : ThingComp { public CompProperties_SDS
 | 结构 DTO | `SDS_StructureFact`、`SDS_StructureKind` | 核心 / 锚点 / 稳固装置登记 |
 | 宿主接口 | `ISDS_Port`、`ISDS_PortProvider`、`ISDS_DepositFilter`、`ISDS_PrioritySource`、`ISDS_DeliverySink`、`ISDS_MirrorQuery`、`ISDS_MirrorPhysical`、`ISDS_MedicalCarePolicy`、`ISDS_ReclaimWorld`、`ISDS_DisplayQuery`、`ISDS_DepositJobs`、`ISDS_TransportLoadSink`、`SDS_HostSlots`、`SDS_MedicalGate` | 实现或调用；`SDS_HostSlots` 是 `SDS_Vanilla.CreateHostSlots()` 的返回 DTO；医药门经 `SDS_MedicalGate` 取值 |
 | DefOf | `SDS_JobDefOf`（`DepositToGrid` 等）、`SDS_HediffDefOf`（`ChipA` / `ChipB`） | Job 与芯片判定 |
-| 设置 | `SDS_Settings`（只读）、`SDS_Config`（`Current` / `Clamp` / 容量 / 电力 / 优先级 / 分流开关）、`SDS_WithdrawDeliveryPolicyDef` | 运行期读取 |
+| 设置 | `SDS_Settings`（只读）、`SDS_Config`（`Current` / `Clamp` / 容量 / 电力 / 优先级 / 分流开关）、`SDS_WithdrawDeliveryPolicyDef`、`SDS_NoticeLetterDef` | 运行期读取 |
 | 诊断 / 注册 | `SDS_Host`、`SDS_StaticState`、`SDS_SelfCheck`、`SDS_Diag`、`SDS_CompatGates`（装载注入闸门） | 注入、清理、自检、日志、兼容闸门消费 |
 
 `SDS_JobDefOf` / `SDS_HediffDefOf` 由 Contracts 提供；`SDS_KeyBindingDefOf` 属本模块内部实现。
@@ -212,7 +213,7 @@ SDS_GameComponent_Grid.ExposeData → SDS_Ledger.ExposeData（Core 节点）
 | 自动搬运入库 | `WorkGiver_Haul.JobOnThing` → `HaulAIUtility.HaulToStorageJob`；`JobGiver_Haul.TryGiveJob`；产物 / 机会搬运 → `HaulToCellStorageJob` / `HaulToContainerJob` | Postfix 低优先级调 `SDS_DepositService`，端点赢过原版最佳目的地才改派 `SDS_DepositToGrid`；否则保留原版 Job | `SDS_DestinationResolver` + `SDS_DepositService` | 4.5 |
 | 手动存入 | 右键「存入超维空间」、小人「存入背包」gizmo、第三方玩家 UI | 统一走 `SDS_DepositService.TryResolveManualDeposit`（`forced` + `AcceptsForManual`）；即时或 Job 只是交付方式不同 | `SDS_DepositService` / `SDS_ChipManualDeposit` | 4.5 / 4.7 |
 | 交付执行 | `JobDriver_SDS_DepositToGrid` → 端点 `inputBuffer` → `SDS_Rules.TryDeposit` | 入缓冲后同 tick 数字化；失败落地并退避；不跨 tick 吞货 | `SDS_EndpointBuffer` / `SDS_EndpointUtility` | 4.1 / 4.5 |
-| 从超维取物参与作业 | `GenClosest` 四适配器、`Reachability.CanReach`、`Toils_Goto.GotoThing`、`Pawn_JobTracker.StartJob`、`Toils_Haul.ErrorCheckForCarry`、四个 `JobDriver_*.Notify_Starting`、`Thing.SplitOff` / `TryAbsorbStack` / `ThingOwner.TryAdd` | 搜索 / 可达把镜像折算到访问点；Job 目标默认 Hand 不物化，消费点（W59）、数量缺失（W58）、拆分 / 携带 / 吸收（W5 / W20）、容器接收（W2）时换真身 | `SDS_SearchCore` / `SDS_AccessPointResolver` / `SDS_JobTargetAdapter` / `SDS_MirrorConsumeSeam` / `SDS_MirrorPhysicalOps` | 4.6 / 4.9 |
+| 从超维取物参与作业 | `GenClosest` 四适配器、`Reachability.CanReach`、`Toils_Goto.GotoThing`、`Pawn_JobTracker.StartJob`、`Toils_Haul.ErrorCheckForCarry`、四个 `JobDriver_*.Notify_Starting`、`Thing.SplitOff` / `TryAbsorbStack` / `ThingOwner.TryAdd` | 搜索 / 可达把镜像折算到访问点；Job 目标默认 Hand 不物化，消费点（W59）、数量缺失（W58）、拆分 / 携带 / 吸收（W30 / W20）、容器接收（W2）时换真身 | `SDS_SearchCore` / `SDS_AccessPointResolver` / `SDS_JobTargetAdapter` / `SDS_MirrorConsumeSeam` / `SDS_MirrorPhysicalOps` | 4.6 / 4.9 |
 | 运输舱 / 传送门装载 | `Dialog_LoadTransporters` / `Dialog_EnterPortal` / `TransporterUtility.AllSendableItems` / `LoadTransportersJobUtility` / `EnterPortalUtility` / `SubtractFromToLoadList` | 对话框注入展示物行；`HasJob` 登记同 tick 快照、`JobOn` 消费快照并改派 `SDS_WithdrawFromGrid`；取到手上后交回原版 `HaulToTransporter` / `HaulToPortal` | `SDS_TransportVirtual` + `JobDriver_SDS_WithdrawFromGrid` | 4.8 |
 | 远行队编成 | `Dialog_FormCaravan` 四个阶段 + `LordMaker.MakeNewLord` | 注入展示物行；出发前数量快照校验；正式组队时按身份把展示物换成真身 | `SDS_CaravanVirtual` | 4.8 |
 | 交易 / 发射 / 远程买卖 | `TradeDeal.Reset` / `TryExecute` / `Tradeable.ResolveTrade` / `Dialog_Trade.Close` / `TradeUtility` 信标两入口 / 聚落与商队买卖 | 注入展示物；成交前只读校验；交收时展示物换等量真身；信标发射从账本补缺口；远程买入直接入账 | `SDS_TradeVirtual` / `SDS_BeaconDisplay` / `SDS_RemoteTrade` | 4.13 |
@@ -281,7 +282,7 @@ SDS_GameComponent_Grid.ExposeData → SDS_Ledger.ExposeData（Core 节点）
 - **原版机制**：`GenClosest.ClosestThing_Global`、`ClosestThing_Global_Reachable`、`ClosestThingReachable`（先区域 BFS，必要时全局）、`ClosestThing_Regionwise_ReachablePrioritized`（区域 + 优先级）是四类对外重载。
 - **接在哪**：镜像按真实 def spawn 在金库格，区域 BFS 只会扫到金库所在区域，而镜像的实际交互位置是端点访问点。两个 Global 重载由 `Patch_SDS_ClosestGlobal` / `Patch_SDS_ClosestGlobalReachable` 做 Prefix 完整重算；两个区域重载由 `Patch_SDS_ClosestReachable` / `Patch_SDS_ClosestRegionwisePrioritized` 做 Postfix 补镜像候选；可达性由 `Patch_SDS_ReachabilityMirror` 改写为「任一访问点可达」。距离折算所需的访问点集合由 `SDS_AccessPoints.cs` 提供：镜像的排序距离走最近访问点，非镜像仍走原版 `PositionHeld` 距离（`SDS_Search.cs`、`SDS_AccessPoints.cs`）。
 - **边界**：Postfix 无法区分 Region / Global 阶段，按 Global 语义与原版 best 二选一，属于有意偏差；`RegionwiseBFSWorker` 不单独打补丁。
-- **规则**：S2 / S4 / S9 / S10 / S12a / S12b 六条正文见 [Rules.zh-CN.md](Rules.zh-CN.md) §九。
+- **规则**：S4 / S9 / S10 / S12 四条正文见 [Rules.zh-CN.md](Rules.zh-CN.md) §九；R2 见 `SDS.Core/Rules.zh-CN.md` §12.26。
 - **`lookInHaulSources`**：只覆盖区域阶段，且只读单层直接内容；全局回退不传该参数，避免把子树计入候选。
 - **非玩家取用门（S18）**：设置开启时，`TryReplaceWithMirror`、`FindGlobal` 的 `lookInHaulSources` 分支、`Patch_SDS_ReachabilityMirror` 与 `SDS_AccessPointResolver.TryGetNearestReachableAccess` 对已知非玩家 Pawn 直接跳过；未知 actor 保持原版口径。
 - **区域成员判定**：`ThingFromRegionListerReachable` 只回答「是否属于该区域」，`Touch` 恒真，不承担可达性与距离过滤。
@@ -294,7 +295,7 @@ SDS_GameComponent_Grid.ExposeData → SDS_Ledger.ExposeData（Core 节点）
 
 - **原版机制**：`FloatMenuOptionProvider` 为右键菜单提供选项；`ITab` 绘制选中物的检视页；`Dialog_Trade`、`Dialog_FormCaravan`、`Dialog_LoadTransporters`、`Dialog_EnterPortal` 各自构建 `Tradeable` / `TransferableOneWay` 清单。
 - **接在哪**：虚拟库存只在账本中、保真真身不 spawn，界面必须用展示物让玩家「看得到、选得了、算质量」，同时不替换原版对话框流程。`SDS_ITab_DepositFilter.cs`、`Window_SuperSpace.cs`、`Window_SDS_OutputDialog.cs` 分别提供存入筛选页、侧边栏、输出 / 使用 / 安装对话框；`SDS_UI.cs` 提供输出 / 安装入口、只读清单缓存与工作文案；`SDS_Use.cs` 在「使用」命令里镜像 `FloatMenuMakerMap.GetProviderOptions` 的单目标分支，只读取 `FloatMenuOption.action == null` 与 `Label`，不自己构造使用 Job。
-- **挂点清单**：`FloatMenuMakerMap.GetOptions`（只追加「存入超维空间」一条，不改写原菜单，`SDS_Implants.cs`）、`Pawn.GetGizmos`（追加「存入背包」gizmo）、`PlaySettings.DoPlaySettingsGlobalControls`（播放设置「超维」入口：默认文字按钮，`SDS_Config.EntryButtonAsIcon` 为真且 `Textures/SuperDimensionalStorage/UI/buttonUI.png` 可加载时改画图标，缺图回退文字；快捷键与功能不变）、`WindowStack.HandleEventsHighPriority`（热键：C 开关 / Q 输出 / E 使用 / 中键确认）、`RecipeWorkerCounter.CountProducts`（清单产物计数）、`Alert_NeedWarmClothes.FreeWarmClothesSetsCount`（寒冷预警）、`JobDriver.GetReport` 与 `JobDriver_HaulToContainer.GetReport`（当前工作文案）。全部为 Postfix / 单点 Prefix，异常静默。
+- **挂点清单**：`FloatMenuMakerMap.GetOptions`（只追加「存入超维空间」一条，不改写原菜单，`SDS_Implants.cs`）、`Pawn.GetGizmos`（追加「存入背包」gizmo）、`PlaySettings.DoPlaySettingsGlobalControls`（播放设置「超维」图标入口：图标按 `TexButton` 口径启动时加载，绘制统一走 `WidgetRow.ButtonIcon`；快捷键与功能不变）、`WindowStack.HandleEventsHighPriority`（热键：C 开关 / Q 输出 / E 使用 / 中键确认）、`RecipeWorkerCounter.CountProducts`（清单产物计数）、`Alert_NeedWarmClothes.FreeWarmClothesSetsCount`（寒冷预警）、`JobDriver.GetReport` 与 `JobDriver_HaulToContainer.GetReport`（当前工作文案）。全部为 Postfix / 单点 Prefix，异常静默。
 - **热键口径**：仅在 `Playing`、有当前地图、非世界视图、无搜索框 / 输入窗口时响应；建造模式、Gizmo 热键、Targeter 瞄准、焦点控件会让位。设置页捕获只写 `KeyPrefs` A 槽并清空 B 槽。
 - **边界**：交易 / 编成 / 装载对话框只注入展示物行，不新建窗口类；侧边栏「使用」复用 `Window_SuperSpace`，不另开窗口。
 - **provider 排除表**：共 33 类排除项；`WorkGivers` 必须排除（否则穿衣会被判成存回），`FromThing` 必须纳入；使用类 provider 优先排序。
@@ -306,13 +307,14 @@ SDS_GameComponent_Grid.ExposeData → SDS_Ledger.ExposeData（Core 节点）
 
 - **原版机制**：`TransferableOneWay` 是远行队编成与运输舱 / 传送门装载共用的行结构，携带 `things`、`CountToTransfer` 与 `TransferAsOne` 分组；交易使用 `Tradeable`。对话框每次重建清单。
 - **接在哪**：账本条目和保真真身不能作为原版清单里的真实可搬物，必须注入展示物行，并在出发 / 装载时用真身替换、读档时按身份与欠量重建行。
+- **编成 / 装载镜像阀门（W67）**：`CaravanFormingUtility.AllReachableColonyItems` 的 Postfix 调 `SDS_MirrorValve.RemoveMirrors`；`TransporterUtility.AllSendableItems` 复用该清单，不另设挂点。
 - **编成挂点**：`Dialog_FormCaravan.CalculateAndRecacheTransferables`（前缀清理上一轮展示物）、`AddItemsToTransferables`（Postfix 注入虚拟 + 保真桶展示物）、`TryFormAndSendCaravan`（出发瞬间 `AnyVirtualNeeded` + `ValidateQuantities` 校验，失败拒绝出发）、`DebugTryFormCaravanInstantly`（含超维行时拒绝调试瞬间编成）、`PostClose`（非选路线阶段清理）、`LordMaker.MakeNewLord`（`LordJob_FormAndSendCaravan` 时按身份把展示物换成真身）（`Patch_CaravanTransport.cs`、`SDS_CaravanTransport.cs`）。
 - **编成差额（W25 编成腿）**：`deficit = CountToTransfer − RealCount`，`RealCount` 只累加 `holdingOwner == null` 且非展示物的实物；`have = GetAvailableCount(虚拟键) + GetAvailableCount(保真键)`，`have < deficit` 即拒绝。物化先进编成成员背包（自身端口可用时），收不下的再落端点并登记受保护输出。
 - **装载挂点**：`TransporterUtility.AllSendableItems`（任务穿梭机 `CompShuttle.requiredItems` 点名品类，虚拟 + 保真桶，保真排除缩装）、`Dialog_LoadTransporters.AddItemsToTransferables`（受 `SDS_CompatGates.AllowsTransportLoadInjection` 闸门）、`Dialog_EnterPortal.AddItemsToTransferables`、`LoadTransportersJobUtility.HasJobOnTransporter` / `JobOnTransporter`、`EnterPortalUtility.HasJobOnPortal` / `JobOnPortal`、`CompTransporter.SubtractFromToLoadList`、`MapPortal.SubtractFromToLoadList`（`Patch_TransportLoad.cs`、`SDS_TransportVirtual.cs`）。
 - **装载流程**：`HasJob` 选行并登记同 tick 快照（虚拟键 / 保真 plan / 端点）→ `JobOn` 只消费快照并生成 `SDS_WithdrawFromGrid`（A = 取物点，B = 容器）→ 驱动器首 toil 预留 → 走到访问点 → 物化到 `carryTracker` → 交回原版 `HaulToTransporter` / `HaulToPortal` 带着货走到舱 / 门并投入。`JobOn` 在快照缺失时不重新求值（含 `FindThingToLoad`），原样保留原版结果并一次性 `Warn`；下一次 `HasJob` 会重新生成快照（W42）。
 - **装载差额（W25 装载腿）**：`deficit = CountToTransfer − 在途量`；在途量只统计原版 `HaulToTransporter` / `HaulToPortal` 且能映射到本行的 Job（本 Mod 自己的待派活不计入）。单趟夹取 `ClampLoadTake` = `ClampCarry(deficit, MaxStackSpaceEver)` 再 `ClampTakeToAvailable`（可用量只经 `SDS_Availability`）；携带上限 ≤ 0 时返回 0、本趟不派活；保真分支再受展示物可代表单位 `max(1, display.stackCount)` 上限。
 - **装舱记账（W40）**：`SubtractFromToLoadList` Prefix 按「真身 → 原版装载行」定位唯一行：① 行内已含该真身；② 展示物登记桶包含该真身；③ 封存键相等且该行无登记桶（同键多行返回 null，交原版）。命中后把真身放回该行 `things`，扣数 / 移除行 / 完成消息仍由原版执行；运输舱、传送门与穿梭机共用同一身份规则。
-- **存档面**：装载行欠量快照写入 `SDS_VanillaState.transportLoadScratch`（节点 `transportLoadRequests`，`LookMode.Deep`）；只有「整行都是展示物且无桶或同属一桶」的纯展示物行会被记录，展示物引用不跨存档（《ModuleInterfaces.zh-CN.md》4.1）。读档后先立即尝试一次 W48 行恢复，其后 250 tick 内每 30 tick 重试：优先复用原 `rowIndex` 的空行，其次任一空行，最后新建行；`ForceTo(units)`。驱动器若发现运行期计划为空且账本仍有保真预留，则按 W47 从容器内唯一桶重建计划；找不到唯一桶或不足额即 fail-closed。
+- **存档面**：装载行欠量快照写入 `SDS_VanillaState.transportLoadScratch`（节点 `transportLoadRequests`，`LookMode.Deep`）；只有「整行都是展示物且无桶或同属一桶」的纯展示物行会被记录，展示物引用不跨存档（《ModuleInterfaces.zh-CN.md》4.1）。读档后先立即尝试一次 W48 行恢复，其后 250 tick 内每 30 tick 重试：优先复用原 `rowIndex` 的空行，其次任一空行，最后新建行；展示物按行新建，保真桶在同一容器内按行独占（跨容器各自一份）；`ForceTo(units)`。驱动器若发现运行期计划为空且账本仍有保真预留，则按 W47 从容器内唯一桶重建计划；找不到唯一桶或不足额即 fail-closed。
 - **边界**：第三方自建装载清单走 W50 注入桥，见 §5.1。
 
 ### 4.9 物化语义：CompRottable / ThingOwner / Thing.SplitOff（原 §九）
@@ -329,10 +331,10 @@ SDS_GameComponent_Grid.ExposeData → SDS_Ledger.ExposeData（Core 节点）
 
 - **原版机制**：`GameComponent` 每个 `Game` 构造一次，随存档 `ExposeData`、读档后 `FinalizeInit`、每 tick `GameComponentTick`。本模块自 2026-11-16 起不再有 `MapComponent`（旧受保护输出壳已退役），所有存档状态集中在唯一的 `SDS_GameComponent_Grid`（《ModuleInterfaces.zh-CN.md》4.1、4.4）。
 - **接在哪**：账本必须挂在 `Game` 上而不是 Mod 静态字段，才能随存档保存、读档恢复、换档清理。`SDS_GameComponent_Grid` 构造顺序固定为 `SDS_StaticState.ResetAll()` → `SDS_Core.CreateLedger()` → `new SDS_VanillaState()` → 设置 `Instance` → `SDS_Core.Attach(Ledger)`（`SDS_GameComponent_Grid.cs`）。
-- **ExposeData 节点**：`Ledger.ExposeData()`（Core 账本节点）+ `State.ExposeData()`（本模块 7 个节点）+ `sdsReclaim`（组件级回收账本，`Deep`）。储蓄时先 `SDS_ReclaimRegistry.ExportTo` 到中转列表再写；`PostLoadInit` 立即 `ImportFrom`，审计推到 `FinalizeInit`。不兜底重建账本、不重挂 `SDS_Core`。
+- **ExposeData 节点**：`Ledger.ExposeData()`（Core 账本节点）+ `State.ExposeData()`（本模块 8 个节点）+ `sdsReclaim`（组件级回收账本，`Deep`）。储蓄时先 `SDS_ReclaimRegistry.ExportTo` 到中转列表再写；`PostLoadInit` 立即 `ImportFrom`，审计推到 `FinalizeInit`。不兜底重建账本、不重挂 `SDS_Core`。
 - **FinalizeInit 顺序**：`State.CleanupLoadedMirrors()`（地图 spawn 后销毁旧镜像）→ `BeginMirrorJobTargetRemap()`（W60）→ `TryRemapMirrorJobTargetsImmediately()`（立即同步重建 + 重映射；因 `Game.FinalizeInit` 早于 `ProgramState = Playing`，该调用经 `LongEventHandler.ExecuteWhenFinished` 在加载完成回调执行，确保首个 Pawn tick 之前完成；`Playing` 时直接执行；失败保留到 Tick）→ `BeginTransportLoadRestore()`（W48）→ `TryRestoreTransportLoadRowsImmediately()`（立即尝试一次 W48 行恢复，供 W47 解析容器桶）→ `SDS_TransportVirtual.RebindLoadedDisplayKeys()`（给容器行内持久化展示物补封存）→ 小人背包 / 手持重复副本修剪 + 穿戴保真告警 → `sdsReclaim` 兜底再导入 → `SDS_ReclaimRegistry.AuditRestored()` → `SDS_Core.AuditReservations(ReclaimOwnerAlive)` → 置载入诊断 pending / 记录地图签名 → `SDS_OutputCommand.SyncForbiddenToPreserved()` → 输出一次载入诊断。
-- **Tick 顺序**：见 §1.1；核心是「账本 → 状态 → 读档诊断 → 首档通知 → 预留审计 / 回收巡检（250）→ 地图签名 + 库存提醒（30）→ 结构对账（250，末尾校正端点优先级）」。
-- **读档诊断 / 首档通知**：`TryLogLoadDiagnostics` 在地图就绪后跑一次 B 类报数（开发者模式再跑完整只读自检）；`TrySendIntroNotice` 每档一次 `PositiveEvent`，随 `introNoticeShown` 保存。
+- **Tick 顺序**：见 §1.1；核心是「账本 → 状态 → 读档诊断 → 进档通知 → 预留审计 / 回收巡检（250）→ 地图签名 + 库存提醒（30）→ 结构对账（250，末尾校正端点优先级）」。
+- **读档诊断 / 进档通知**：`TryLogLoadDiagnostics` 在地图就绪后跑一次 B 类报数（开发者模式再跑完整只读自检）；`TrySendNoticeLetters` 每 300 tick 检查一次（首次 tick 立即检查，`noticeLettersDone` 后永久早退），读取 `Defs/SDS_NoticeLetters.xml`：首档操作指南每档一次（`introNoticeShown`），更新说明按 `repeatKey` 每档一次（`updateNoticeKey`），两封均为 `PositiveEvent` 蓝信、不暂停。标题 / 正文的中文在 Defs，英文在 `Languages/English/DefInjected/SDS_NoticeLetterDef`。
 - **Holder 边界**：`SDS_GameComponent_Grid` 不实现 `IThingHolder`，保真真身由 Core 私有 owner 持有；`Map.GetChildHolders` 只遍历 `map.components`，因此移除 `IThingHolder` 对 Map 级枚举无影响（《ModuleInterfaces.zh-CN.md》4.1）。
 - **旧档壳已退役（2026-11-16）**：`MapComponent_SDS_ProtectedOutputs` 与 `sdsProtectedOutputs` 只服务 2.4（2026-10-26 21:54）之前的档，已按 [CompatibilityRetirement.zh-CN.md](CompatibilityRetirement.zh-CN.md) 删除；旧档该节点不再读取，新档只写 `sdsReclaim`。
 - **回收账本（C1/C8）**：`SDS_ReclaimRegistry` 与 `sdsReclaim` 节点都在本模块；`SDS_GameComponent_Grid` 是唯一读写点（节点与本账本同级，旧档同名节点走同一读路径）：`PostLoadInit` → `ImportFrom`；`FinalizeInit` 兜底再导入 → `AuditRestored`（Job 目标 / 手上料审计 + 受保护输出巡检）。`FinalizeInit` 与 250 tick 审计以 `SDS_Core.AuditReservations(ReclaimOwnerAlive)` 传判活委托，每 250 tick 调 `SDS_ReclaimRegistry.Sweep`（只巡检受保护输出）。
@@ -360,7 +362,8 @@ SDS_GameComponent_Grid.ExposeData → SDS_Ledger.ExposeData（Core 节点）
 - **原版机制**：`TradeDeal.Reset` 构建 `Tradeable` 清单；`TryExecute` 统一成交；`Tradeable.ResolveTrade` 逐行交收；`Dialog_Trade.Close` 收尾。发射走 `TradeUtility.AllLaunchableThingsForTrade`（读）与 `LaunchThingsOfType`（写）；远程买卖走 `Settlement_TraderTracker` / `Caravan_TraderTracker` 的 `ColonyThingsWillingToBuy` 与 `GiveSoldThingToPlayer`。
 - **挂点**：`TradeDeal.Reset`（Prefix 清理 + Postfix 注入）、`TradeDeal.TryExecute`（Prefix 校验）、`Tradeable.ResolveTrade`（Prefix 低优先级替换）、`Dialog_Trade.Close`（Postfix 清理）、`TradeUtility.AllLaunchableThingsForTrade`（Postfix 追加）、`TradeUtility.LaunchThingsOfType`（Prefix 扣缺口）、`Settlement_TraderTracker` / `Caravan_TraderTracker` 的 `ColonyThingsWillingToBuy`（Postfix 追加）与 `GiveSoldThingToPlayer`（Prefix 入账）（`Patch_Trade.cs`）。
 - **清单注入**：虚拟腿遍历 `Snapshot(0)`，跳过 `key.preserved`，要求 `GetTradableCount > 0` 且 `PlayerSellableNow`，`stackCount = ClampTakeToAvailable(int.MaxValue, available)`，再按 `room = int.MaxValue − 已持有` 夹一次；保真腿按 `SDS_PreservedBuckets.Build(..., tradeGrouping:true, tradableBudget:true)` 每桶一个展示物，缩装单独成桶。只有交易面板的 `BuildTradePreservedDisplays` 会写展示物 / 桶登记表；信标的 `BuildPreservedDisplays` 只读构建。
-- **成交校验（读侧，R15 / R16）**：只遍历 `ActionToDo == PlayerSells` 的行，按原版消费顺序逐件消费 `thingsColony`；预算来自 `GetTradableCount`（total − reserved，禁用不过滤），保真行额外用 `SDS_PreservedBuckets.TakePlan` 做可行性试算。任一行不足 → 弹「库存已变化」并取消整笔交易；校验不预留、不扣账。
+- **镜像阀门（W67）**：`SDS_TradeVirtual.Inject` 在任何门控与展示物注入之前调用 `SDS_MirrorValve.StripTradeDeal`：按 `SDS_MirrorRegistry.IsMirror` 从每行 `thingsColony` 剥离镜像，仅删除「确实移除过镜像且两侧皆空」的行；剥离后仍有镜像则 fail-closed 跳过本次注入。信标 / 编成 / 装载共用同一 `SDS_MirrorValve` 的枚举与 List 剥离实现；不再保留 `PlayerSellableNow` 谓词补丁。
+- **成交校验（读侧，R15 / R1）**：只遍历 `ActionToDo == PlayerSells` 的行，按原版消费顺序逐件消费 `thingsColony`；预算来自 `GetTradableCount`（total − reserved，禁用不过滤），保真行额外用 `SDS_PreservedBuckets.TakePlan` 做可行性试算。任一行不足 → 弹「库存已变化」并取消整笔交易；校验不预留、不扣账。
 - **交收（写侧）**：`ResolveTrade` 只在本行确实消费了展示物时才替换：按原版顺序把展示物换成等量真身——虚拟走 `SDS_Rules.TryWithdraw`（`SpawnedTarget` 事务），保真按登记桶 `TakePlan` 后 `TryWithdrawPreservedExact`。替换异常时把已取出的真身按通道回滚并跳过该行，绝不把展示物交给商人。
 - **信标发射**：读侧仅在 `trader == null`、本图有通电通讯信标且本图暴露账本时追加虚拟与保真展示物（保真排除缩装）；写侧 `LaunchThingsOfType` 在地图实物不足时从账本扣 `debt − onMap`，扣到多少减多少。带 `TradeShip` 的调用不进入该扣账分支。
 - **远程买入**：要求芯片 B、玩家阵营、跨图科技 `SDS_AdvancedPrecisionSuperStorage` 完成、`SDS_Rules.Available`。买入货 `SplitOff` → `PreTraded` → `SDS_Rules.TryDeposit`（`SDS_DirectDepositPort`）；成功则抑制原版交付，失败恢复拆分并把货交回原版。

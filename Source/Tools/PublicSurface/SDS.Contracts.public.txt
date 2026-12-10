@@ -28,6 +28,7 @@
 [type] SDS_HostSlots :: public sealed class SDS_HostSlots
 [type] SDS_JobDefOf :: public static class SDS_JobDefOf
 [type] SDS_MedicalGate :: public static class SDS_MedicalGate
+[type] SDS_NoticeLetterDef :: public class SDS_NoticeLetterDef : Def
 [type] SDS_PreserveHooks :: public static class SDS_PreserveHooks
 [type] SDS_ReadVersions :: public struct SDS_ReadVersions
 [type] SDS_ReclaimOutcome :: public enum SDS_ReclaimOutcome
@@ -128,7 +129,6 @@ SDS_Config :: public const string ArrayDefName = "SDS_BuildingCapacityArray";
 SDS_Config :: public const string CoreDefName = "SDS_BuildingCore";
 SDS_Config :: public const string PortDefName = "SDS_BuildingPort";
 SDS_Config :: public static bool AllowPriorityOutflow
-SDS_Config :: public static bool EntryButtonAsIcon
 SDS_Config :: public static bool ExcludeGridFromWealth
 SDS_Config :: public static bool ForceWeaponApparelVirtual
 SDS_Config :: public static bool IgnorePriorityMode
@@ -198,6 +198,9 @@ SDS_JobDefOf :: public static JobDef DepositToGrid
 SDS_JobDefOf :: public static JobDef WithdrawForTransportLoad
 SDS_JobDefOf :: public static JobDef WithdrawPreservedForBill
 SDS_MedicalGate :: public static bool Allows(Thing billGiver, ThingDef def)
+SDS_NoticeLetterDef :: public string letterText;
+SDS_NoticeLetterDef :: public string letterTitle;
+SDS_NoticeLetterDef :: public string repeatKey;
 SDS_PreserveHooks :: public static bool Register(Func<Thing, bool> probe)
 SDS_PreserveHooks :: public static bool RequiresPreserved(Thing thing)
 SDS_PreserveHooks :: public static int Count
@@ -222,7 +225,6 @@ SDS_Reservation :: public Pawn pawn;
 SDS_Reservation :: public SDS_StockKey key;
 SDS_Reservation :: public void ExposeData()
 SDS_Settings :: public bool allowPriorityOutflow;
-SDS_Settings :: public bool entryButtonAsIcon;
 SDS_Settings :: public bool excludeGridFromWealth;
 SDS_Settings :: public bool forceWeaponApparelVirtual;
 SDS_Settings :: public bool highestStoragePriority;

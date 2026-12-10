@@ -4,10 +4,6 @@
     <SDS.Status.Online>online</SDS.Status.Online>
     <SDS.Status.Offline>offline</SDS.Status.Offline>
 
-    <!-- First-entry operation guide notice letter shown on the right. -->
-    <SDS.IntroNotice.Label>Super Storage: Operation Guide</SDS.IntroNotice.Label>
-    <SDS.IntroNotice.Text>Research "Super Storage Basics" to unlock the Super Dimensional Core and anchor the space; research "Advanced Super Storage" to unlock the Super Dimensional Anchor for storing and withdrawing items across the colony; research "Precision Super Storage" to unlock the Super Dimensional Stabilizer and raise the capacity of super dimensional space.&#10;&#10;Research "Precision Super Storage" to unlock the Super Dimensional Basic Chip; once implanted, the colonist and attached mechanoids can access the stored stock at any time while on the map with a Super Dimensional Core. Research "Advanced Precision Super Storage" to unlock the Super Dimensional Advanced Chip; once implanted, the colonist and attached mechanoids can access the stored stock anywhere at any time once the space is anchored, and can draw directly on super dimensional storage when trading with other colonies.&#10;&#10;Click "Super Storage" at the bottom right (default hotkey: C) to open the Super Storage panel. Select an entry to output it (default hotkey: Q) or use it (default hotkey: E); when choosing an amount, confirm with Enter / middle mouse button.&#10;&#10;The mod settings screen lets you customize the mod's freedom, including zero power consumption, immunity to solar flares, increased capacity, and forcing weapons/apparel virtualization.</SDS.IntroNotice.Text>
-
     <SDS.JobReport.Deposit>Storing {0} in superdimensional storage.</SDS.JobReport.Deposit>
     <SDS.JobReport.DepositPartial>Storing {0} in superdimensional storage (inventory full, remainder left on the ground).</SDS.JobReport.DepositPartial>
     <SDS.JobReport.DepositBlocked>Cannot store {0}: the inventory is full.</SDS.JobReport.DepositBlocked>
@@ -85,8 +81,7 @@
     <SDS.GrowthVat.ImplantEmbryoDesc>Take a stored human embryo out of the super dimensional space and put it in the growth vat (about {0}).</SDS.GrowthVat.ImplantEmbryoDesc>
     <SDS.GrowthVat.NoEmbryo>There is no human embryo in the super dimensional space.</SDS.GrowthVat.NoEmbryo>
 
-    <SDS.Window.TitleTip>Open the super storage panel: view stored data, configure the global deposit filter, and output stored goods to buildings or an implanted pawn.</SDS.Window.TitleTip>
-    <SDS.Button.Label>SDS</SDS.Button.Label>
+    <SDS.Window.TitleTip>Open the super storage panel.</SDS.Window.TitleTip>
 
     <!-- SDS.Job.* moved to Languages/English/DefInjected/JobDef/SDS_JobDefs.xml:
          JobDef.reportString is a [MustTranslate] field, so Keyed entries would be dead keys. -->
@@ -131,7 +126,6 @@
     <SDS.Settings.SeparateQuality>Count quality as a separate category</SDS.Settings.SeparateQuality>
     <SDS.Settings.SeparateStuff>Count material as a separate category</SDS.Settings.SeparateStuff>
     <SDS.Settings.SeparateDesc>These two options only change how the category cap is counted.</SDS.Settings.SeparateDesc>
-    <SDS.Settings.EntryButtonAsIcon>Replace the bottom-right button with an icon</SDS.Settings.EntryButtonAsIcon>
     <SDS.Window.OutputRecords>Record (pick which material / quality to output):</SDS.Window.OutputRecords>
 
     <SDS.Settings.Hotkeys>Hotkeys</SDS.Settings.Hotkeys>

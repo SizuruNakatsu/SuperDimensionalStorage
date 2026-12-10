@@ -15,7 +15,7 @@
 | JobDriver / Thing / Comp | 存入 / 取货 / 保真取料驱动、代理物、芯片组件、附加光效 | `SDS_Destinations.cs`、`SDS_CaravanTransport.cs`、`SDS_PreservedBill.cs`、`SDS_Proxies.cs`、`SDS_Implants.cs`、`SDS_Comp_DrawExtraOverlay.cs` |
 | UI / 热键 | 侧边栏、输出对话框、存入筛选 ITab、放置器、播放设置、工作报表 | `SDS_UI.cs`、`Window_SuperSpace.cs`、`Window_SDS_OutputDialog.cs`、`SDS_ITab_DepositFilter.cs`、`SDS_Hotkeys.cs`、`SDS_Use.cs` |
 | 交易 / 编成 / 装载 | 展示物注入、成交校验、出发 / 入舱结算、读档恢复 | `SDS_Trade.cs`、`SDS_CaravanTransport.cs`、`SDS_TransportVirtual.cs`、`Patch_TransportLoad.cs` |
-| 存档壳 | 账本挂载、Vanilla 状态、旧档节点迁移；每 250 tick 结构事实对账、首档操作指南信、库存变化后的服装 / 财富去抖提醒 | `SDS_GameComponent_Grid.cs`、`SDS_VanillaState.cs` |
+| 存档壳 | 账本挂载、Vanilla 状态、旧档节点迁移；每 250 tick 结构事实对账、首档操作指南 / 更新说明信、库存变化后的服装 / 财富去抖提醒 | `SDS_GameComponent_Grid.cs`、`SDS_VanillaState.cs` |
 | 回收账本 | 回收条目（Job 目标 / 手上料 / 受保护输出）、`sdsReclaim` 节点读写、读档审计、250 tick 巡检 | `SDS_ReclaimRegistry.cs`（`Foundation/`）、`SDS_GameComponent_Grid.cs` |
 | 通道分部 | `Mirrors/`（虚拟专属）与 `Preserve/`（保真专属）两向禁引；共享目录为唯一合法桥；虚拟配料兜底与双通道供给桥在共享层 | `Mirrors/`、`Preserve/`、`SDS_VirtualBillFallback.cs`（`Jobs/`）、`SDS_OfferBridge.cs`（`Foundation/`）；检查见 [Rules.zh-CN.md](Rules.zh-CN.md) §十四 |
 

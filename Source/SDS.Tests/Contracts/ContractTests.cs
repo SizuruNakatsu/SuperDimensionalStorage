@@ -224,7 +224,6 @@ namespace SuperDimensionalStorage
             Assert.Contains("Scribe_Values.Look(ref endpointStoragePriority, \"endpointStoragePriority\"", text);
             Assert.Contains("Scribe_Values.Look(ref separateByQuality, \"separateByQuality\"", text);
             Assert.Contains("Scribe_Values.Look(ref separateByStuff, \"separateByStuff\"", text);
-            Assert.Contains("Scribe_Values.Look(ref entryButtonAsIcon, \"entryButtonAsIcon\"", text);
         }
 
         [Fact]
@@ -426,8 +425,7 @@ namespace SuperDimensionalStorage
                 forceWeaponApparelVirtual = true,
                 endpointStoragePriority = (int)StoragePriority.Critical,
                 separateByQuality = false,
-                separateByStuff = false,
-                entryButtonAsIcon = true
+                separateByStuff = false
             };
 
             settings.ResetToDefaults();
@@ -443,7 +441,6 @@ namespace SuperDimensionalStorage
             Assert.Equal((int)StoragePriority.Normal, settings.endpointStoragePriority);
             Assert.True(settings.separateByQuality);
             Assert.True(settings.separateByStuff);
-            Assert.False(settings.entryButtonAsIcon);
         }
 
         // ---------- 基础设施 ----------

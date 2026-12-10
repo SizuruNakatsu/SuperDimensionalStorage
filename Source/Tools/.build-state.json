@@ -1,47 +1,47 @@
 {
-    "globalHash":  "DEB9C2C68766848C8A57C258908CA8140BDD9CB80E1C6B4FA5A8FA708299EE22",
+    "globalHash":  "79723AD75C2E539361763BBB5EC846DBD2C1238C0FFEA66A0F7D26DA4F3D8DC4",
     "modules":  {
                     "SDS.Diag":  {
-                                     "dllHash":  "862A29F895218CAFD3FA64091C8AEC9B1B67F349ED83B03F8DB1013FEF15F6ED",
+                                     "dllHash":  "0A70661AF9D9132631A50E9CBB61CC71D30929A74641D5EE018B45FA2739F267",
                                      "sourceHash":  "69844D78C69E539304EB0D9AC1EBE173AFAF1742732DB0AED128320B675EAA59",
                                      "publicSurfaceHash":  "BE72344A11B3C3D1BC32844B98566F2DADFB3BF470425EC1FC640E0D75609251"
                                  },
                     "SDS.Contracts":  {
-                                          "dllHash":  "35E1FC6EC37258FBE6EAAF90F0D5D8245B44B5467FA285F9D6F6F533DCE9D7A6",
-                                          "sourceHash":  "A8B91CF3804620361E92AB3BC9F38ED8D0ACEAC0F070CCE5EA1411AFAB192FF6",
-                                          "publicSurfaceHash":  "B82C70D02DE23BE9EE0B4CA940EAF991E5F0902A40F71AED393BF270936B79A7"
+                                          "dllHash":  "80E4A721175E33B41415C866E1129228EE23C7BC6A2BCDEF2549220AF5A54ECB",
+                                          "sourceHash":  "420456ABD78E83796DE76BBB9A728F06B7154C1E411419CCB531E08C40D2DDD3",
+                                          "publicSurfaceHash":  "B17895A2BEA0711FC457F2C34D970A84987E863B933D218EB9B1CEB8B17435DB"
                                       },
-                    "SDS.Bootstrap":  {
-                                          "dllHash":  "A2A4910404DD72208C755AD894734C5E9898B7E250283BFFEC0BF9511DA73BEF",
-                                          "sourceHash":  "7E2CF7FD0961DBD74A46E073B09566E279B59E89E78FA9E84A9A08EDEBF66D0F",
-                                          "publicSurfaceHash":  "MISSING"
-                                      },
-                    "SDS.Core":  {
-                                     "dllHash":  "7CA23E4EA39E924C441A08B965F80A2542AA5F5E3F281DB5143A07DB04E30BFB",
-                                     "sourceHash":  "839A26D63ED797AE04BB033121180C70CB6FD7672DD126A54C392D781AC22FD9",
-                                     "publicSurfaceHash":  "BAB76B51A14B706819B7786B0C00B13AC409E7F76B7A186DDAE2ED466FE9C266"
-                                 },
-                    "SDS.ThirdModCompat":  {
-                                               "dllHash":  "57D794D439F2EFFBD1D0C013367F2CCDF04DCD949F20731D0011C3C363303C51",
-                                               "sourceHash":  "B7DB97F9FCB93F2FD2B015DFDD0D3E70E951762C09C470810C59FD4556F07710",
-                                               "publicSurfaceHash":  "MISSING"
-                                           },
-                    "SDS.Rules":  {
-                                      "dllHash":  "1D5B0FBE8F3B9B00E8125F791D5FF09ACB42280E960E706B682CA5320F68F4A4",
-                                      "sourceHash":  "C9F7350BE471490A34404D83BC2F020017650D5A2A9D2505DB76CD0338867BCE",
-                                      "publicSurfaceHash":  "6352DA32236C7A14F4BB8394676D82DC1F0F2A76521DC289B8925ACDCD279EC7"
-                                  },
-                    "SDS.Vanilla":  {
-                                        "dllHash":  "D5D36A75946F1F82CC5D49FCB7771AA6A648B1DBF83B5F90742CDABD5DF4B3DF",
-                                        "sourceHash":  "951934BBF26834F4AFC6E62F0B96872A6B4C0B551E08D2E950AD91AE3FEBB852",
-                                        "publicSurfaceHash":  "CE9DC234F4DB3A314F830EADF14044AA9BDB65BD2DD37ABAA15E15FB04E71475"
-                                    },
                     "SDS.Api":  {
                                     "dllHash":  "1F2A2179779149D08E79F31CADCFDE109599B7AC0C746B511B0D56F46745B84B",
                                     "sourceHash":  "D38B77C551320C3E452A11B7689B19176C0A9679FE70C67B63141D9177C6C29E",
                                     "publicSurfaceHash":  "674692045690C12121AA7B8E6068B4FD8A563DC8F6932E34912A663E1DE5E797"
-                                }
+                                },
+                    "SDS.Core":  {
+                                     "dllHash":  "6448CECA0400A14D91CB52C03715E95E7F8AC8C01C21BDB015435D9984BEC9E1",
+                                     "sourceHash":  "839A26D63ED797AE04BB033121180C70CB6FD7672DD126A54C392D781AC22FD9",
+                                     "publicSurfaceHash":  "BAB76B51A14B706819B7786B0C00B13AC409E7F76B7A186DDAE2ED466FE9C266"
+                                 },
+                    "SDS.Rules":  {
+                                      "dllHash":  "F878A3201A4CD1925DEBBAF6CE01EB027C306351B4F6C42F61FDF68E8DFB375C",
+                                      "sourceHash":  "C9F7350BE471490A34404D83BC2F020017650D5A2A9D2505DB76CD0338867BCE",
+                                      "publicSurfaceHash":  "6352DA32236C7A14F4BB8394676D82DC1F0F2A76521DC289B8925ACDCD279EC7"
+                                  },
+                    "SDS.ThirdModCompat":  {
+                                               "dllHash":  "623BAF44EA244B16410AFF83CFF1AAF23E403BDC0FDACBF0CCD60895095704CA",
+                                               "sourceHash":  "B7DB97F9FCB93F2FD2B015DFDD0D3E70E951762C09C470810C59FD4556F07710",
+                                               "publicSurfaceHash":  "MISSING"
+                                           },
+                    "SDS.Vanilla":  {
+                                        "dllHash":  "1939F362FA8D9A549D96047A89759FAB894E0B472D370E8B19A8C153FD4DD0D1",
+                                        "sourceHash":  "C2121F76A3274155BC5DA14E4A496F197D6EBB710FD4CC4B7BBF762631EE594E",
+                                        "publicSurfaceHash":  "CE9DC234F4DB3A314F830EADF14044AA9BDB65BD2DD37ABAA15E15FB04E71475"
+                                    },
+                    "SDS.Bootstrap":  {
+                                          "dllHash":  "128A119145685F9913A85B2711CBF20260434710613B4B22B2A9239E0394CFCB",
+                                          "sourceHash":  "070408AE912B3A51478F78A7F2C0E7A26EEC49FAC5705ECB54039747AD36B0BB",
+                                          "publicSurfaceHash":  "MISSING"
+                                      }
                 },
     "version":  1,
-    "gameDir":  "E:\\Steam\\steamapps\\common\\RimWorld"
+    "gameDir":  "D:\\RimWorld"
 }

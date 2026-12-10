@@ -27,6 +27,7 @@ Out of scope: it implements no host interface and performs no runtime rule evalu
 
 - Categories and ledger: `SDS_StockKey`, `SDS_StockEntry`, `SDS_StockVitals`, `SDS_Reservation`, `SDS_StockChannel`
 - Transactions and reclaim: `SDS_WithdrawMode`, `SDS_WithdrawQuery`, `SDS_WithdrawPlan`, `SDS_WithdrawEndState`, `SDS_SupplyFailure`, `SDS_ReclaimPolicy`, `SDS_ReclaimOutcome`, `SDS_ReclaimSave`, `SDS_ReturnFallback`, `SDS_WithdrawDeliveryPolicyDef`, `SDS_ReadVersions`
+- Notice letters: `SDS_NoticeLetterDef`
 - Endpoints and structure: `SDS_EndpointOp`, `SDS_EndpointQuery`, `SDS_EndpointDecision`, `SDS_StructureKind`, `SDS_StructureFact`
 - Host and ports: `ISDS_Port`, `ISDS_PortProvider`, `ISDS_DepositFilter`, `ISDS_PrioritySource`, `ISDS_DeliverySink`, `ISDS_MirrorQuery`, `ISDS_MirrorPhysical`, `ISDS_MedicalCarePolicy`, `ISDS_ReclaimWorld`, `ISDS_DisplayQuery`, `ISDS_DepositJobs`, `ISDS_TransportLoadSink`, `ISDS_DiagnosticProvider`, `ISDSCompatAdapter`, `SDS_Host`
 - API boundary: `SDS_ApiCaller`, `SDS_ApiResultCode`, `SDS_ApiStockInfo`

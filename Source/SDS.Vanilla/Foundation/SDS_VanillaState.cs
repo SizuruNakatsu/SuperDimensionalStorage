@@ -31,6 +31,8 @@ namespace SuperDimensionalStorage
         /// <summary>本存档的核心优先级；新档默认「重要」。旧档缺省 -1 = 未设置过，回退 Mod 设置。</summary>
         internal int coreStoragePriority = (int)StoragePriority.Important;
         internal bool introNoticeShown;
+        /// <summary>上次弹过的更新说明信 repeatKey；Defs 里换成新值即再弹一次。</summary>
+        internal string updateNoticeKey;
         internal SDS_SidebarUIState sidebarUI = new SDS_SidebarUIState();
         internal List<Thing> mirrorScratch = new List<Thing>();
         internal List<SDS_TransportLoadSave> transportLoadScratch = new List<SDS_TransportLoadSave>();
@@ -49,6 +51,11 @@ namespace SuperDimensionalStorage
 
         private int filterVersion;
         private int tickCounter;
+        /// <summary>进档通知检查间隔：首次 tick 立即检查一次，之后每 300 tick 复查。</summary>
+        private const int NoticeLetterCheckIntervalTicks = 300;
+        private int noticeLetterCheckCounter;
+        /// <summary>本次运行已处理完两封进档通知；运行期派生，不落盘。</summary>
+        private bool noticeLettersDone;
 
         internal int FilterVersion
         {
@@ -204,6 +211,7 @@ namespace SuperDimensionalStorage
             Scribe_Deep.Look(ref depositFilter, "depositFilter");
             Scribe_Values.Look(ref coreStoragePriority, "coreStoragePriority", -1);
             Scribe_Values.Look(ref introNoticeShown, "introNoticeShown", false);
+            Scribe_Values.Look(ref updateNoticeKey, "updateNoticeKey", null);
             Scribe_Deep.Look(ref sidebarUI, "sidebarUI");
             Scribe_Collections.Look(ref mirrorScratch, "sdsMirrors", LookMode.Reference);
             Scribe_Collections.Look(ref transportLoadScratch, "transportLoadRequests", LookMode.Deep);
@@ -646,6 +654,7 @@ namespace SuperDimensionalStorage
                 return;
             }
             List<SDS_TransportLoadSave> pending = new List<SDS_TransportLoadSave>();
+            Dictionary<int, SDS_TransportVirtual.SDS_TransportLoadRestorePool> restorePools = null;
             for (int i = 0; i < transportLoadScratch.Count; i++)
             {
                 SDS_TransportLoadSave save = transportLoadScratch[i];
@@ -671,15 +680,6 @@ namespace SuperDimensionalStorage
                     ? null
                     : DefDatabase<ThingDef>.GetNamedSilentFail(save.stuffName);
                 SDS_StockKey key = new SDS_StockKey(def, stuff, save.qualityInt, save.preserved);
-                Thing display = SDS_TransportVirtual.TryGetRestoreDisplay(key);
-                if (display == null)
-                {
-                    if (!deadline)
-                    {
-                        pending.Add(save);
-                    }
-                    continue;
-                }
                 List<TransferableOneWay> rows = null;
                 CompTransporter comp = container.TryGetComp<CompTransporter>();
                 if (comp != null)
@@ -700,6 +700,26 @@ namespace SuperDimensionalStorage
                 }
                 if (rows == null)
                 {
+                    continue;
+                }
+                if (restorePools == null)
+                {
+                    restorePools =
+                        new Dictionary<int, SDS_TransportVirtual.SDS_TransportLoadRestorePool>();
+                }
+                if (!restorePools.TryGetValue(save.containerThingID,
+                        out SDS_TransportVirtual.SDS_TransportLoadRestorePool pool))
+                {
+                    pool = new SDS_TransportVirtual.SDS_TransportLoadRestorePool(rows);
+                    restorePools[save.containerThingID] = pool;
+                }
+                Thing display = pool.TryGetRestoreDisplay(key);
+                if (display == null)
+                {
+                    if (!deadline)
+                    {
+                        pending.Add(save);
+                    }
                     continue;
                 }
                 // 行号只用于复用“空行”（读档后被原版清掉 things 的纯超维行），不硬套到真实行。
@@ -760,24 +780,58 @@ namespace SuperDimensionalStorage
             }
         }
 
-        // ---------- 首次进档通知 ----------
+        // ---------- 进档通知 ----------
 
         /// <summary>
-        /// 首次进入存档时发一封基础操作通知信；每档只发一次，随 <see cref="introNoticeShown"/> 保存。
-        /// 地图尚未生成时不发，等地图就绪后的首个 tick；PositiveEvent 不暂停游戏。
+        /// 进档通知信：首档操作指南每档一次（<see cref="introNoticeShown"/>）；
+        /// 更新说明按 Def 的 repeatKey 每档一次（<see cref="updateNoticeKey"/> 保存上次的键）。
+        /// 每 300 tick 检查一次（首次 tick 立即检查）；标题与正文全部来自 Defs/SDS_NoticeLetters.xml；
+        /// 地图未就绪时不发，PositiveEvent 蓝信不暂停。
         /// </summary>
-        internal void TrySendIntroNotice()
+        internal void TrySendNoticeLetters()
         {
-            if (introNoticeShown || Find.Maps == null || Find.Maps.Count == 0
-                || Find.LetterStack == null)
+            if (noticeLettersDone)
             {
                 return;
             }
-            introNoticeShown = true;
-            Find.LetterStack.ReceiveLetter(
-                "SDS.IntroNotice.Label".Translate(),
-                "SDS.IntroNotice.Text".Translate(),
-                LetterDefOf.PositiveEvent);
+            if (noticeLetterCheckCounter > 0)
+            {
+                noticeLetterCheckCounter--;
+                return;
+            }
+            noticeLetterCheckCounter = NoticeLetterCheckIntervalTicks;
+            if (Find.Maps == null || Find.Maps.Count == 0 || Find.LetterStack == null)
+            {
+                return;
+            }
+            if (!introNoticeShown && SendNoticeLetter("SDS_IntroNotice"))
+            {
+                introNoticeShown = true;
+            }
+            SDS_NoticeLetterDef update = DefDatabase<SDS_NoticeLetterDef>.GetNamedSilentFail("SDS_UpdateNotice");
+            bool updateDone = update == null || string.IsNullOrEmpty(update.repeatKey)
+                || update.repeatKey == updateNoticeKey;
+            if (!updateDone && SendNoticeLetter(update))
+            {
+                updateNoticeKey = update.repeatKey;
+                updateDone = true;
+            }
+            noticeLettersDone = introNoticeShown && updateDone;
+        }
+
+        private static bool SendNoticeLetter(string defName)
+        {
+            return SendNoticeLetter(DefDatabase<SDS_NoticeLetterDef>.GetNamedSilentFail(defName));
+        }
+
+        private static bool SendNoticeLetter(SDS_NoticeLetterDef def)
+        {
+            if (def == null)
+            {
+                return false;
+            }
+            Find.LetterStack.ReceiveLetter(def.letterTitle, def.letterText, LetterDefOf.PositiveEvent);
+            return true;
         }
 
         /// <summary>每 tick 驱动镜像同步（30 tick 节流）、保真供给清理（60 tick 节流）；每 250 tick 修剪带地图引用的缓存。</summary>

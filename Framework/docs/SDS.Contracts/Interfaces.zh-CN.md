@@ -59,6 +59,9 @@ public sealed class SDS_ReclaimSave : IExposable
 public class SDS_WithdrawDeliveryPolicyDef : Def
 { public string jobDefName; public string driverType; public SDS_WithdrawMode mode = SDS_WithdrawMode.Hand; }
 
+public class SDS_NoticeLetterDef : Def
+{ public string letterTitle; public string letterText; public string repeatKey; }
+
 public sealed class SDS_WithdrawQuery
 { public SDS_StockKey key; public int quantity; public bool preserved; }
 
@@ -204,7 +207,6 @@ public class SDS_Settings : ModSettings
     public int gridCapacity, capacityPerArray; public float corePower, arrayPower, portPower;
     public bool excludeGridFromWealth, playerFactionOnlyAccess, allowPriorityOutflow, highestStoragePriority, forceWeaponApparelVirtual;
     public int endpointStoragePriority; public bool separateByQuality, separateByStuff;
-    public bool entryButtonAsIcon;
     public override void ExposeData(); public void ResetToDefaults(); public void ClampAll();
 }
 
@@ -212,7 +214,7 @@ public static class SDS_Config
 {
     public static SDS_Settings Current;
     public static int GridCapacity { get; } public static int CapacityPerArray { get; } public static bool SeparateByQuality { get; } public static bool SeparateByStuff { get; }
-    public static bool IgnorePriorityMode { get; } public static bool ForceWeaponApparelVirtual { get; } public static bool ExcludeGridFromWealth { get; } public static bool PlayerFactionOnlyAccess { get; } public static bool AllowPriorityOutflow { get; } public static bool EntryButtonAsIcon { get; } public static StoragePriority CoreStoragePriority { get; }
+    public static bool IgnorePriorityMode { get; } public static bool ForceWeaponApparelVirtual { get; } public static bool ExcludeGridFromWealth { get; } public static bool PlayerFactionOnlyAccess { get; } public static bool AllowPriorityOutflow { get; } public static StoragePriority CoreStoragePriority { get; }
     public static int ClampGridCapacity(int value); public static int ClampCapacityPerArray(int value);
     public static int Clamp(int value, int min, int max); public static float Clamp(float value, float min, float max);
 }
@@ -269,7 +271,7 @@ public class SDS_SidebarUIState : IExposable
 | 原版类型 | 在 Contracts 的位置 | 依赖的原版语义 | 契约边界 |
 |---|---|---|---|
 | `ModSettings` | `SDS_Settings` | 原版设置容器的 `ExposeData` + `Scribe_Values` | 只存数据；设置 UI 归 Bootstrap，Bootstrap 只写数据（《ModuleInterfaces.zh-CN.md》1.3） |
-| `Def` | `SDS_WithdrawDeliveryPolicyDef` | XML 定义、`DefDatabase` 枚举 | 类型在 Contracts，解析器在 Vanilla（`SDS.Vanilla/SDS_JobTargets.cs`），契约不读 Def 库 |
+| `Def` | `SDS_WithdrawDeliveryPolicyDef`、`SDS_NoticeLetterDef` | XML 定义、`DefDatabase` 枚举 | 类型在 Contracts；交付策略解析器在 Vanilla（`SDS.Vanilla/SDS_JobTargets.cs`），通知信读取在 Vanilla（`SDS_VanillaState.TrySendNoticeLetters`）；契约不读 Def 库 |
 | `DefDatabase<T>` | `SDS_JobDefOf`、`SDS_HediffDefOf`、`SDS_StockKey.TryResolve` | `GetNamedSilentFail` 返回 null、不抛异常；`AllDefsListForReading` 由使用方调用 | 每次访问现查，不做静态缓存（《ModuleInterfaces.zh-CN.md》1.3） |
 | `BackCompatibility` | `SDS_StockKey.TryResolve` | 原版 def 改名兼容链 `BackCompatibleDefName` | 兼容链抛异常时回退按原名解析，不影响条目保留 |
 | `IExposable` / `Scribe` | 全部存档 DTO（`SDS_StockKey` / `SDS_StockEntry` / `SDS_Reservation` / `SDS_ReclaimSave` / `SDS_TransportLoadSave` / `SDS_SidebarUIState` / `SDS_Settings`） | `Scribe_Values` / `Scribe_Deep` / `Scribe_References` / `Scribe_Collections` 与 `LookMode`；`PostLoadInit` 兜底 | 节点名与 `LookMode` 属存档锁定清单（《ModuleInterfaces.zh-CN.md》八），不得随手改名 |

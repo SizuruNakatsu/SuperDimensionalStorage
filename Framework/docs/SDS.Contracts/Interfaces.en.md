@@ -59,6 +59,9 @@ public sealed class SDS_ReclaimSave : IExposable
 public class SDS_WithdrawDeliveryPolicyDef : Def
 { public string jobDefName; public string driverType; public SDS_WithdrawMode mode = SDS_WithdrawMode.Hand; }
 
+public class SDS_NoticeLetterDef : Def
+{ public string letterTitle; public string letterText; public string repeatKey; }
+
 public sealed class SDS_WithdrawQuery
 { public SDS_StockKey key; public int quantity; public bool preserved; }
 
@@ -204,7 +207,6 @@ public class SDS_Settings : ModSettings
     public int gridCapacity, capacityPerArray; public float corePower, arrayPower, portPower;
     public bool excludeGridFromWealth, playerFactionOnlyAccess, allowPriorityOutflow, highestStoragePriority, forceWeaponApparelVirtual;
     public int endpointStoragePriority; public bool separateByQuality, separateByStuff;
-    public bool entryButtonAsIcon;
     public override void ExposeData(); public void ResetToDefaults(); public void ClampAll();
 }
 
@@ -212,7 +214,7 @@ public static class SDS_Config
 {
     public static SDS_Settings Current;
     public static int GridCapacity { get; } public static int CapacityPerArray { get; } public static bool SeparateByQuality { get; } public static bool SeparateByStuff { get; }
-    public static bool IgnorePriorityMode { get; } public static bool ForceWeaponApparelVirtual { get; } public static bool ExcludeGridFromWealth { get; } public static bool PlayerFactionOnlyAccess { get; } public static bool AllowPriorityOutflow { get; } public static bool EntryButtonAsIcon { get; } public static StoragePriority CoreStoragePriority { get; }
+    public static bool IgnorePriorityMode { get; } public static bool ForceWeaponApparelVirtual { get; } public static bool ExcludeGridFromWealth { get; } public static bool PlayerFactionOnlyAccess { get; } public static bool AllowPriorityOutflow { get; } public static StoragePriority CoreStoragePriority { get; }
     public static int ClampGridCapacity(int value); public static int ClampCapacityPerArray(int value);
     public static int Clamp(int value, int min, int max); public static float Clamp(float value, float min, float max);
 }
@@ -269,7 +271,7 @@ Types not present in the table are not directly referenced by the corresponding 
 | Vanilla type | Where it appears in Contracts | Vanilla semantics relied upon | Contract boundary |
 |---|---|---|---|
 | `ModSettings` | `SDS_Settings` | The vanilla settings container's `ExposeData` + `Scribe_Values` | Stores data only; the settings UI belongs to Bootstrap, and Bootstrap only writes data (ModuleInterfaces.en.md 1.3) |
-| `Def` | `SDS_WithdrawDeliveryPolicyDef` | XML definitions, `DefDatabase` enumeration | The type is in Contracts, the resolver in Vanilla (`SDS.Vanilla/SDS_JobTargets.cs`); the contract does not read the Def database |
+| `Def` | `SDS_WithdrawDeliveryPolicyDef`, `SDS_NoticeLetterDef` | XML definitions, `DefDatabase` enumeration | The types are in Contracts; the delivery-policy resolver is in Vanilla (`SDS.Vanilla/SDS_JobTargets.cs`), and notice-letter reading is in Vanilla (`SDS_VanillaState.TrySendNoticeLetters`); the contract does not read the Def database |
 | `DefDatabase<T>` | `SDS_JobDefOf`, `SDS_HediffDefOf`, `SDS_StockKey.TryResolve` | `GetNamedSilentFail` returns null without throwing; `AllDefsListForReading` is called by the user | Looked up live on every access, no static caching (ModuleInterfaces.en.md 1.3) |
 | `BackCompatibility` | `SDS_StockKey.TryResolve` | The vanilla def-rename compatibility chain `BackCompatibleDefName` | When the compatibility chain throws, fall back to resolving by the original name; entry retention is unaffected |
 | `IExposable` / `Scribe` | All save DTOs (`SDS_StockKey` / `SDS_StockEntry` / `SDS_Reservation` / `SDS_ReclaimSave` / `SDS_TransportLoadSave` / `SDS_SidebarUIState` / `SDS_Settings`) | `Scribe_Values` / `Scribe_Deep` / `Scribe_References` / `Scribe_Collections` and `LookMode`; `PostLoadInit` as the fallback | Node names and `LookMode` belong to the save-locked inventory (ModuleInterfaces.en.md §8) and must not be renamed casually |

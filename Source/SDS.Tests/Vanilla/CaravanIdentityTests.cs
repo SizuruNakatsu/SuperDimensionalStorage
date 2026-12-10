@@ -150,7 +150,7 @@ namespace SuperDimensionalStorage
             row.things.Add(real);
             row.AdjustTo(1);
 
-            // 纯地图实物行 + 空保真账本：不是超维行，不得报歧义、不得改数量（W28）。
+            // 纯地图实物行 + 空保真账本：不是超维行，不得报歧义、不得改数量（W25）。
             Assert.False(TryScan(env.Ledger, row, out SDS_StockKey virtualKey,
                 out SDS_StockKey preservedKey, out List<Thing> bucket, out bool ambiguous,
                 allowFallback: true));

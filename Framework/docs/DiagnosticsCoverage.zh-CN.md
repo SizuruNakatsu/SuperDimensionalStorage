@@ -22,20 +22,20 @@
 
 | 指标 | 数值 | 说明 |
 |---|---|---|
-| Harmony 补丁类 | 113 | 覆盖原版 API 的特性补丁入口 |
+| Harmony 补丁类 | 112 | 覆盖原版 API 的特性补丁入口 |
 | 注册表条目 | 29 | 守卫 19 + 投影 owner 10（`SDS_MirrorGuardRegistry` / `SDS_ProjectionOwnerBridge`） |
-| 补丁点合计 | 142 | 113 特性类 + 29 注册表条目 |
-| TargetMethod 文本键去重 | 139 | 由 `CheckPatchInventory.ps1 -Report` 输出；文本键，非反射级；与 142 的差额来自多类挂同一方法 |
+| 补丁点合计 | 141 | 112 特性类 + 29 注册表条目 |
+| TargetMethod 文本键去重 | 138 | 由 `CheckPatchInventory.ps1 -Report` 输出；文本键，非反射级；与 141 的差额来自多类挂同一方法 |
 | `catch (Exception)` | 310 | 补丁入口 + 取货 / 镜像 / 保真桥 / 输出安装执行路径护栏（含执行器异常回滚、保真取出异常整笔回滚、镜像物理转换、容量提示、实转入账后的销毁异常） + 落点格 WorkGiver 运行期挂点 + 整备取量 Provider 护栏 + 第三方自建装载清单注入 + 销毁回充 / 接管预留异常 + 兼容注入闸门 + VC载具框架车辆货舱装载 / 守门 + 使用命令 provider 枚举 + W58 / W59 / W61 新接缝 + W62 / W63 落点折叠与落格入账 + 读档收集 / 重映射 / 即时时序 / 装载行重建 / 展示物补封存护栏 + W60 镜像 Job 目标收口 + 无效镜像替换换新护栏 |
 | `SDS_Diag.ErrorOnce` | 253 | 异常：消息 + 调用点 + 异常类型（一次性）；含 SDS.Tests / SDS.Core.Tests / SDS.Rules.Tests 的调用点 |
-| `SDS_Diag.Fail`（Error） | 96 | 数据一致性 / 执行期异常：回滚失败、异常回滚失败、外部销毁回滚失败、保真取出异常 / 回滚转移失败、虚拟入账通道不匹配 / 接管账本持有物、虚拟入账不可销毁（W66 前置断言）、扣账 / 预留超上限、镜像转换器缺失 / 预留不足、读档保真入容器失败、镜像物理转换、建镜失败、投影扣账失败、装载读档绑定不足、装载途中读档保真计划重建失败、销毁扣账 / 接管预留失败、入账后销毁异常、所有权回挂失败、编成展示物身份不唯一 / 保真桶无法唯一解析等 |
+| `SDS_Diag.Fail`（Error） | 97 | 数据一致性 / 执行期异常：回滚失败、异常回滚失败、外部销毁回滚失败、保真取出异常 / 回滚转移失败、虚拟入账通道不匹配 / 接管账本持有物、虚拟入账不可销毁（W66 前置断言）、扣账 / 预留超上限、镜像转换器缺失 / 预留不足、读档保真入容器失败、镜像物理转换、建镜失败、投影扣账失败、装载读档绑定不足、装载途中读档保真计划重建失败、销毁扣账 / 接管预留失败、入账后销毁异常、所有权回挂失败、编成展示物身份不唯一 / 保真桶无法唯一解析、交易清单仍含镜像（W67 后置断言）等 |
 | `SDS_Diag.Warn`（Warning） | 32 | 一次性自愈：巡检移除内容失效真身、扣账超出账面、预留消费不足、金库登记自愈、旧档字段补齐、读档输入缓冲残留清理、保真桥回库失败、读档清理失效保真实物（尸体无内层小人 / 缩装无内层物，原版判定会空引用）、读档清理保真重复副本（按 thingID 去重）、读档发现保真真身仍在穿戴 / 装备槽（只告警）、装载派活快照缺失（运输舱 / 传送门两处调用）、回收时实物已被消耗、镜像取货点不在端点范围内（W54）、镜像 Job 目标失效收口（运行期移除 / 读档键失效两处，先结束 / 出队）、入账回滚时账面已空 / 不足（外部消费抢先）、运行期重复入库 / 同 ID 回充冲突 / 读档待恢复重复副本、读档归一化腐坏进度孤儿值（复位 -1）等；每个 reason 全程只记一次。2026-11-16：保真 / 虚拟供给 offer 的落点与回库告警收敛到 `SDS_OfferBridge.RollbackOrWarn` 单点，调用点 −2 |
 | 普通工作日志（Message） | **0** | 闸门拒绝 / 决议让出 / 没库存 / 不可达 / 背包满：**不输出** |
 | 一次性统计输出 | 8 类 | 补丁数、第三方挂点、可用性、端点数量、保真清理条数、使用命令 provider 来源、落点格 WorkGiver 挂点数、强制虚拟化转换件数（见 §三） |
 
 > 统计口径（2026-10-28）：`超维存储/Source/**/*.cs`，排除 `obj` / `bin`，只计非注释行；`SDS_Diag.*` 只计调用点，不计定义。由 `CheckPatchInventory.ps1` §一 计数对账校验。
 >
-> 与 `SDS.Diag/Interfaces.zh-CN.md` §二 的区别：本表含 `SDS.Tests` / `SDS.Core.Tests` / `SDS.Rules.Tests` 的调用点；接口 §二 的 92 / 34 / 139（Core + Vanilla 的 Fail / Warn / ErrorOnce）为生产代码、排除测试与 Diag 自身。两者口径不同，不构成冲突。
+> 与 `SDS.Diag/Interfaces.zh-CN.md` §二 的区别：本表含 `SDS.Tests` / `SDS.Core.Tests` / `SDS.Rules.Tests` 的调用点；接口 §二 的 93 / 34 / 139（Core + Vanilla 的 Fail / Warn / ErrorOnce）为生产代码、排除测试与 Diag 自身。两者口径不同，不构成冲突。
 
 ### 为什么取消普通工作日志
 
@@ -158,6 +158,7 @@
 | 入口 | 现状 | reason |
 |---|---|---|
 | 交易交付 | ✅ 原有 | 可用量竞态已有 `ErrorOnce`；UI 展示过滤不记日志 |
+| 交易 / 发射 / 编成 / 装载镜像阀门（W67） | ⏸ 正常剥离静默；✅ 后置断言 | 正常剥离镜像行 / 清单项不写日志；交易剥离后仍有镜像 → `交易清单仍含镜像（已跳过本次注入）`（`SDS_Diag.Fail`，fail-closed 不注入展示物） |
 | 编成 / 运输舱 / 传送门注入 | ✅ | `编成/取货物化失败`、`编成/保真无可用计划`、`编成/保真物化失败`、`编成/虚拟回滚失败`、`编成/保真回滚失败` |
 | 装载 JobDriver | ✅ | `装载/取货物化失败`、`装载/交付目标失效`、`装载/装舱身份绑定失败`（装舱归一抛异常，`SDS_Diag.ErrorOnce`，交回原版） |
 | 装载派活选行（W38，`TrySelectLoadRow`） | ⏸ 有意静默 | 行不可服务（桶已取空 / 全被其它 Job 计划 / 该键可用量 0 / 无取物点）属于正常回退：跳过该行继续扫下一行，不写日志；禁止把"不可服务"判成 HasJob=true（否则原版报 `yielded no actual job`） |
@@ -169,7 +170,7 @@
 | 装载途中读档身份重建（W47） | ✅ 一次性 | 预留键可用 → 重建计划成功属正常路径，不写日志；重建不出计划 → 交回既有 `装载/取货物化失败`（`SDS_Diag.Fail`），不另设 reason |
 | 装载行读档恢复（W48） | ✅ 一次性 | 传送门纯超维行被原版丢弃后按欠量重建属正常恢复，不写日志；绑定不足仍走 `装载/读档绑定不足`（`SDS_Diag.Fail`，600 tick 节流） |
 | 在途物化标记（W49） | ⏸ 有意静默 | 回充 / 落地时撤销标记属正常收尾；撤销后该实物回到自动入库 / 自动取用范围，不写日志。原版搬运 Job 自身失败后的落地由标记寿命兜底（已知边界） |
-| 装载行读档重建（`transportLoadRequests`） | ✅ 一次性 | 找不到容器 / 行已被清空 → 跳过（原版清单已不存在，属正常）。**保真行绑不到任何桶** → `装载/读档绑定不足`（`SDS_Diag.Fail`，600 tick 节流；W39） |
+| 装载行读档重建（`transportLoadRequests`） | ✅ 一次性 | 找不到容器 / 行已被清空 → 跳过（原版清单已不存在，属正常）。**保真行绑不到任何桶** → `装载/读档绑定不足`（`SDS_Diag.Fail`，600 tick 节流；W48） |
 | 展示物身份解析（`KeyOfDisplay`） | ⏸ 有意静默 | 有桶 → 桶键；无桶 → 工厂封存的键；两者都无 → 按虚拟投影 `FromThing` 兜底。兜底只在"绕过工厂自造展示物"时出现，不刷日志（避免每帧噪音）；若日后出现，应修工厂而不是加日志 |
 | ProjectE 等价交换 瞬时转化（`SDS_ModCompat_EquivalentExchange`） | ✅ 护栏 + A/B 报告 | 展示物换真身 / 保真摘行属正常翻译，不写日志；`ProjectE 等价交换 兼容（瞬时转化前置）失败`、`（瞬时转化回充）失败`、`（区域转化过滤）失败`（ErrorOnce）；挂点缺失由 `SDS_CompatPatchReport` 走统一 Warning；挂点应用统一走 `SDS_CompatTools.TryPatch`（`TryAccept` prefix 显式 `Priority.High`，其余 `Low`），应用异常 reason 为 `第三方兼容挂点应用失败（已跳过）：挂点名` |
 | 联合轻工家具拓展-UF Light Industries Furniture 全自动打印机（`SDS_ModCompat_UFRecipes`） | ✅ 护栏 + A/B 报告 | 只补**保真通道**（尸体 / 缩装 / 基因）到打印机容器；虚拟品类交给它自己的原版拉料。取不出来属正常回退，不写日志；异常记 `联合轻工家具拓展-UF Light Industries Furniture 兼容（全自动保真供料）失败`（ErrorOnce）；挂点缺失走统一 Warning |
@@ -244,13 +245,13 @@
 
 | 入口 | 现状 | 说明 |
 |---|---|---|
-| `SDS_StaticState.ResetAll` | ⏸ 正常流程 | **E1**：新档 / 读档的**唯一**清理入口（由 `SDS_GameComponent_Grid` 构造函数调用）。**规则**：任何「跨存档不应保留」的静态缓存必须在这里登记，禁止各入口零散清理；进程级常量（反射 `FieldInfo`、Provider 实例）不得放进来。开发者模式启动时输出一行清理项数（当前静态 17 项 = Core 0 + Rules 4 + Vanilla 13；已启用适配器另有动态 2 项：CE / Milira）。 |
+| `SDS_StaticState.ResetAll` | ⏸ 正常流程 | **E1**：新档 / 读档的**唯一**清理入口（由 `SDS_GameComponent_Grid` 构造函数调用）。**规则**：任何「跨存档不应保留」的静态缓存必须在这里登记，禁止各入口零散清理；进程级常量（反射 `FieldInfo`、Provider 实例）不得放进来。开发者模式启动时输出一行清理项数（当前静态 24 项 = Core 0 + Rules 5 + Vanilla 19；已启用适配器另有动态 2 项：CE / Milira，合计 26 项）。 |
 | 登记清单（2026-10-27 补齐） | ⏸ | **按 ID / 绝对 tick 的短时缓存**（同进程换档时 ID 重叠 + `TicksGame` 回退 → 旧 `until` 可能远超新档当前 tick，造成长期误判）：`SDS_ModCompat_CE`（换弹冷却 / 优先级）、`SDS_ModCompat_MiliraExpanded`（设备补料节流）、`SDS_ProducedThingMarker`（刚物化实物的来源排除标记）、`SDS_DepositDispatchLedger`（在途 + 失败退避，键为 `pawnID<<32|thingID`）。**按 Map / 实物引用的缓存**（只解除引用，绝不销毁实物）：`SDS_MirrorHaulDestination`（每图仓库代理）、`SDS_Exposure`（资源条刷新缓存 + 复用缓冲）、`SDS_ReadOnlyUI`（清单计数缓存，含旧 Grid 与 `List<Thing>`）、`SDS_ImplantUtility.ResetChipCache`（芯片等级缓存，与 `NotifyChipStateChanged` 共用实现）。`Building_SDS_Vault` 的 `vaults` 与 W37 的 `noAnchorSince` 经 `SDS_MirrorService.Reset` → `ResetStatics` 清理，同属第 1 项。 |
 | 有意不登记 | ⏸ | `SDS_ModCompat_MiliraExpanded.canStoreCache`：键是 `ThingDef`、跨存档稳定，不属于「不应保留」，所以不放进 `ResetAll`；但 W33 起其值依赖「武器/装备强制虚拟化」开关，开关变化时必须调用 `SDS_ModCompat_MiliraExpanded.ClearStoreCache()`（`SDS_Mod.ApplySettings` 与确认回调已接入）。W51 的 `Patch_SDS_PreservedBillIngredients.rerunning`（重入守卫，调用内 `try/finally` 必复位）与 `findBillIngredients`（进程级反射 `MethodInfo`）同属不放 `ResetAll` 的进程级常量 / 瞬时量。 |
 | 展示物缓存（`displayCache` / `displayKeys` / `bucketDisplayCache`） | ⏸ | `SDS_OutputUtility.ResetDisplayCaches` 只清引用，**绝不销毁**展示物（与既有纪律一致）。 |
 | `SDS_Invariants`（开发期断言） | ✅ 仅 DEBUG 构建 + 开发者模式 | **E2**：`Available ∈ [0, Total]`——**不**断言 `Available == Total − Reserved`：外部销毁后 `Reserved > Total` 合法，此时可用量夹 0；事务必须处于 `Reserved` 才能 Execute；`Delivered / RolledBack` 后不得再推进。只记 `Error`，不抛异常。 |
 | `SDS_SelfCheck.RunLedgerChecks`（开发者菜单「超维存储 → 自检：账本 / 预留 / 镜像」；开发者模式读档后首个 tick 自动跑一次） | ✅ 手动 / 自动（DevMode） | 只读校验：虚拟 / 保真的可用量 = `max(0, total − reserved)`；登记过的镜像必须仍是本图存活实物（不校验数量——镜像同步有节流窗口）；W35 逐件跟踪型必须被判为保真；W37 金库必须存活且属于本图、金库格不得属于 Zone / 外来 SlotGroup、锚点不得引用已销毁 / 他图对象。输出 `自检 完成：检查 N 项，失败 M 项`。 |
-| `CheckPatchInventory.ps1`（构建期，非运行时） | 见《ModuleRules.zh-CN.md》十 | 补丁清单 ↔ 源码双向对账：特性类 113 + 注册表 29 = 补丁点 142、动态行（含VC载具框架车辆货舱装载 / 投影 / 守门 3 个挂点）、基线 29 行（19+10，28 个不同 TargetKey）、特例 3；TargetMethod 文本键去重 139。脚本登记不在此重复。 |
+| `CheckPatchInventory.ps1`（构建期，非运行时） | 见《ModuleRules.zh-CN.md》十 | 补丁清单 ↔ 源码双向对账：特性类 112 + 注册表 29 = 补丁点 141、动态行（含VC载具框架车辆货舱装载 / 投影 / 守门 3 个挂点）、基线 29 行（19+10，28 个不同 TargetKey）、特例 3；TargetMethod 文本键去重 138。脚本登记不在此重复。 |
 
 ---
 
@@ -303,7 +304,7 @@
 | 4 | 回滚阶段异常 | `取货/回滚失败（单件，已尝试兜底落地）`（Error，带 index 与 reservation）；兜底也失败再记 `取货/回滚兜底落地失败`；其余件仍按通道回滚 |
 | 5 | 取货执行器抛出异常 | `取货/执行器异常`（Error，异常不外泄） |
 | 6 | 旧存档缺字段 | `存档/旧档字段补齐 字段=…`（一次性 Warning） |
-| 7 | 启动 | `Harmony 补丁类应用完成：A/B = 113/113 个。` + `镜像守卫注册表：A/B = 19/19` + `投影 owner 桥：A/B = 10/10`（全量成功）+ 可用性 + 端点统计 |
+| 7 | 启动 | `Harmony 补丁类应用完成：A/B = 112/112 个。` + `镜像守卫注册表：A/B = 19/19` + `投影 owner 桥：A/B = 10/10`（全量成功）+ 可用性 + 端点统计 |
 | 8 | 输出安装且已有在册蓝图（含任务绑定物） | 旧蓝图被取消，只保留新蓝图；无日志 |
 | 9 | 输出安装建蓝图抛异常 | `输出/安装失败（物资已回滚）`（ErrorOnce）+ 物品回库 + 无半生成蓝图 |
 | 10 | 逆重飞船换图 / 整图卸载 | `镜像/结构撤离`（首条，reason + count）；账本数量不变；新图金库为 spawned、镜像按账本重建；**无** `already spawned` 红字 |
@@ -311,7 +312,7 @@
 | 12 | 建造模式（设计器选中 / Architect 页打开），按 C / Q / E | 原版取消设计器 / 左旋 / 右旋照常；侧栏、输出、使用都不触发 |
 | 13 | `Targeter` 正在选目标、或文本框聚焦时按 C | 不打开侧栏，按键交给原版 |
 | 14 | 无任何原版占用，按 C / Q / E | 侧栏开关 / 输出 / 使用按原逻辑执行 |
-| 15 | 开发者模式启动 / 新档 / 读档 | `[超维存储][状态] 运行期静态状态已清理：E1 登记 18 项。`（静态 18；适配器动态项另计） |
+| 15 | 开发者模式启动 / 新档 / 读档 | `[超维存储][状态] 运行期静态状态已清理：E1 登记 24 项。`（静态 24；适配器动态项另计） |
 | 16 | 同进程换档（存档 A → 更旧的存档 B），B 中同 `thingIDNumber` 的小人 | 不继承 A 的换弹冷却 / 补弹优先级 / 补料节流 / 派活退避；首次 tick 即按 B 的账本重新判定 |
 | 17 | 可安装缩装点「输出」（行内同品质／材质） | 不弹数量框；直接进入原版安装放置器（幽灵预览、Q / E 旋转）；右键或 ESC 取消后库存数量不变、无日志 |
 | 18 | 核心 mini / 搬到新位置 / 拆除（W37） | 旧格释放可建造；金库在新锚点附近；无结构性端点且无可用芯片 Pawn 超过 250 tick 后金库移除；账本 / 财富不变；旋转与 Pawn 行走不搬金库 |

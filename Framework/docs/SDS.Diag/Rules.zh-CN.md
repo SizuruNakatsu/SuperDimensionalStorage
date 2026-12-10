@@ -15,7 +15,7 @@
 | D6 | 断言只记 Error、不抛异常；且仅在开发者模式生效 | `SDS_Invariants.cs:33–45,49–62,66–78` | `SDS.Core.Tests/Core/InvariantTests.Invariants_IllegalStates_DoNotThrow` | 通过 |
 | D7 | `ResetAll` 单项失败继续且返回清理成功数 | `SDS_StaticState.cs:47–68` | `SDS.Tests/Diag/StaticStateTests.ResetAll_CountsSuccesses_AndContinuesAfterException` | 通过 |
 | D8 | `Register` 忽略 null 与重复实例 | `SDS_StaticState.cs:27–41` | `StaticStateTests.Register_IgnoresNullAndDuplicates` | 通过 |
-| D9 | 注册点与项数：Rules 4 / Vanilla 13 / CE 与 Milira 各 1 | `SDS_RulesImpl.cs` 的 `RegisterAll`；`SDS_Vanilla.cs:40–52`；两个适配器 `Apply` 成功后 `Register(this)` | 源码 grep 计数；`VanillaContractTests.Vanilla_RegisterAll_IsIdempotent`；`CompatAdapterTests.CeAndMilira_DeclareStaticCleanup` | 通过 |
+| D9 | 注册点与项数：Rules 5 / Vanilla 19 / CE 与 Milira 各 1（共 26 项） | `SDS_RulesImpl.cs:774–788` 的 `RegisterAll`；`SDS_Vanilla.cs:37–66`；两个适配器 `Apply` 成功后 `Register(this)` | 源码 grep 计数；`VanillaContractTests.Vanilla_RegisterAll_IsIdempotent`；`CompatAdapterTests.CeAndMilira_DeclareStaticCleanup` | 通过 |
 | D10 | 报告只能主线程写且 Bootstrap 读快照 | Hub 内部 `List` 无锁；写侧只有适配器 `Apply`；Bootstrap 主线程直接 `LogAll`（需取数时用 `Snapshot` 深拷贝） | 人工（线程约束）；`CompatReportTests.Hub_SnapshotIsDeepCopy` 验证深拷贝 | 人工 + 测试 |
 | D11 | 报告 DTO 不含 Harmony 类型 | `SDS_CompatReports.cs` 的 DTO 只含基础类型 | `CompatReportTests.ReportDtos_OnlyPrimitiveAndStringListMembers` | 通过 |
 | D12 | 没有 `SDS_Diag.Message` | `SDS_Diag.cs` 无 `public static void Message` | `DiagCallerTests.Diag_HasNoMessageFacade` | 通过 |
@@ -49,7 +49,7 @@
 |---|---|
 | `CheckCompatSurface.ps1` 未实际扫描 `SDS_Diag.Fail` | 《ModuleRules.zh-CN.md》十把它列为兼容面检查项，但脚本中没有该符号规则；当前由两个测试兜底（待补脚本） |
 | Release 剥离无构建级校验 | 目前靠 `[Conditional]` 特性与人工确认，没有脚本或 IL 检查（待补） |
-| 注册项数无脚本对账 | Rules 4 / Vanilla 13 / 适配器 2 由源码计数与测试间接保证，没有独立对账脚本（待补） |
+| 注册项数无脚本对账 | Rules 5 / Vanilla 19 / 适配器 2 由源码计数与测试间接保证，没有独立对账脚本（待补） |
 | 主线程写入无运行时断言 | 依赖《ModuleResponsibilities.zh-CN.md》四的调用约定，Hub 不加锁也不检测线程（待补） |
 
 ## 五、规则正文（权威）
