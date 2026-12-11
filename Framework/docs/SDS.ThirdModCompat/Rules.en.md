@@ -46,10 +46,10 @@
 - Check: `CompatAdapterTests.CeAndMilira_DeclareStaticCleanup`; manually confirm the other 6 adapters have no `ISDSResettable` / `SDS_StaticState.Register`; the startup log shows "static cleanup registered: N".
 - Failure signature: test assertions fail; `SDS_StaticState` gains extra third-party entries.
 
-### R8 Dynamic hook points are not counted in the 112
+### R8 Dynamic hook points are not counted in the 116
 
 - Requirement: no `[HarmonyPatch]` attribute classes may appear in this module; the 9 adapters' hook points all use runtime `harmony.Patch` and are recorded only in the "dynamic patches" section of PatchInventory.en.md.
-- Check: `Tools/CheckPatchInventory.ps1` (Vanilla attribute classes fixed at 112; every `SDS_ModCompat_*.cs` that enables `TryPatch` must have a dynamic registration line); `grep -n "\[HarmonyPatch" SDS.ThirdModCompat` must return 0 lines.
+- Check: `Tools/CheckPatchInventory.ps1` (Vanilla attribute classes fixed at 116; every `SDS_ModCompat_*.cs` that enables `TryPatch` must have a dynamic registration line); `grep -n "\[HarmonyPatch" SDS.ThirdModCompat` must return 0 lines.
 - Failure signature: the script reports `[动态缺行]` / the attribute class count drifts.
 
 ### R9 Exception isolation policy

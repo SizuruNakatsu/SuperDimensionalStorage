@@ -231,6 +231,28 @@ public class SDS_SidebarUIState : IExposable
 
 `SDS_Settings` 的字段默认值与 `SDS_Config` 常量（容量 30 / 10–90，稳固装置 30 / 10–90，耗电 1000 / 0–2000、1000 / 0–2000、10 / 0–100，三个 Def 名）见源码 `SDS_Mod.cs`；本文件只列签名。
 
+### A.9 日志转发门面（SDS_Log）
+
+```csharp
+public interface ISDS_LogSink
+{
+    void Message(string message); void Warning(string message); void WarningOnce(string message, int key);
+    void Error(string message); void ErrorOnce(string message, int key);
+}
+
+public static class SDS_Log
+{
+    public static ISDS_LogSink Sink { get; set; }
+    public static void Message(string message); public static void Warning(string message); public static void WarningOnce(string message, int key);
+    public static void Error(string message); public static void ErrorOnce(string message, int key);
+}
+```
+
+- 本程序集不得出现 `Verse.Log` / `Debug.Log`；所有日志只经本门面转发，唯一 sink 实现是 `SDS.Diag/SDS_LogSink.cs`（`SDS.Diag` 静态构造器在首次访问时注入）。
+- 调用方自带完整行（含 `[超维存储]` 前缀）；`SDS_Log` 只做 `Sink?.X` 一行转发，不加格式、不做去重。
+- sink 未安装前的调用静默丢弃（契约层不反向依赖 Diag）。
+- 校验：`Tools/CheckAssemblyBoundaries.ps1` §11；`DiagCallerTests.LogFacade_OnlyInDiag`。
+
 ## B. 其余 6 个程序集实际消费的类型
 
 | 消费方 | 实际引用的 Contracts 类型（源码全文检索） |
@@ -261,9 +283,9 @@ public class SDS_SidebarUIState : IExposable
 
 ### 一、本程序集与原版的关系
 
-- 补丁数为 0：112 个特性补丁类全在 Vanilla，9 个第三方适配器的动态补丁在 ThirdModCompat（《ModuleRules.zh-CN.md》七、八）。
+- 补丁数为 0：116 个特性补丁类全在 Vanilla，9 个第三方适配器的动态补丁在 ThirdModCompat（《ModuleRules.zh-CN.md》七、八）。
 - 可引用的原版面只有 RimWorld / Verse / UnityEngine 数据类型，不含任何行为入口。
-- 不引用 `SDS_Diag`；缺失与异常只走 `Log.ErrorOnce`（`SDS_CaravanTransport.cs`、`SDS_Implants.cs` 现实现）。
+- 不引用 `SDS_Diag`；缺失与异常只走 `SDS_Log`（`SDS_CaravanTransport.cs`、`SDS_Implants.cs` 现实现）。
 - 本节只解释类型语义，不定义任何玩法规则。
 
 ### 二、契约里出现的原版类型与用途
@@ -338,7 +360,7 @@ public class SDS_SidebarUIState : IExposable
 
 - 纯注册表：`Register(Func<Thing, bool>)`，空或重复注册返回 false；`RequiresPreserved(Thing)` 任一探针为真即要求保真（`SDS_PreserveHooks.cs`）。
 - 消费方：Core 的 `SDS_StockRules.RequiresPreservedStorage(Thing)` 末尾（《ModuleInterfaces.zh-CN.md》1.3；`超维存储/Source/SDS.Core/SDS_StockRules.cs`）。
-- 边界：只登记「该实物必须保真」的事实，不扣账、不派活、不建立第二条写路径；单个探针异常按探针名 `Log.ErrorOnce` 一次后跳过。
+- 边界：只登记「该实物必须保真」的事实，不扣账、不派活、不建立第二条写路径；单个探针异常按探针名 `SDS_Log.ErrorOnce` 一次后跳过。
 - 生命周期：注册项是进程级常量，不登记 `SDS_StaticState`；`Reset` 仅供测试与重载场景（《ModuleInterfaces.zh-CN.md》1.3）。
 
 #### 2.3 `SDS_JobFuelCount`（2026-11-16 已删除）

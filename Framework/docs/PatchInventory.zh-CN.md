@@ -11,7 +11,7 @@
 > - **理由**：`契约`（原版契约硬成本）/ `投影`（投影表示代价）/ `规则`（本 Mod 规则代价）/ `兼容`（第三方兼容代价）。
 > - **权威**：该补丁设计依据在本框架内的落点（`模块/文档 §节`）；`—` = 无域文档（纯表现 / 工程边界）。
 > - **规则**：不变量 ID（R / S / W / E）或 `—`。本清单只引用，不定义规则。
-> - **补丁类**：112 个 `[HarmonyPatch]` 特性类 + 29 个注册表条目 Id（§十一，`SDS_MirrorGuardRegistry` / `SDS_ProjectionOwnerBridge`）；后者不是 C# 类。
+> - **补丁类**：116 个 `[HarmonyPatch]` 特性类 + 29 个注册表条目 Id（§十一，`SDS_MirrorGuardRegistry` / `SDS_ProjectionOwnerBridge`）；后者不是 C# 类。
 >
 > **校验**：`powershell -NoProfile -ExecutionPolicy Bypass -File .\CheckPatchInventory.ps1`
 > 做源码 `[HarmonyPatch(...)]` / `[HarmonyPatch]`+`TargetMethod()` / 两张注册表的 `Id = "Patch_..."` ↔ 本清单双向比对、统计对账、动态补丁登记、元数据合法性、§十一 基线（19 + 10）与 §十二 特例（3）；`-Report` 打印特性类 + 注册表条目与 TargetMethod 文本键去重数，`-Targets` 打印 TargetMethod 描述与方法体。
@@ -90,6 +90,7 @@
 | `Patch_SDS_ClosestReachable` | `GenClosest.ClosestThingReachable` | 看见/搜索 | 投影 | SDS.Vanilla/接口 §4.6 | S9、S12 | 出口补镜像候选；Postfix 无法区分 Region / Global，按 Global 语义与原版 best 二选一 |
 | `Patch_SDS_ClosestRegionwisePrioritized` | `GenClosest.ClosestThing_Regionwise_ReachablePrioritized` | 看见/搜索 | 投影 | SDS.Vanilla/接口 §4.6 | S12 | 带优先级时补镜像候选 |
 | `Patch_SDS_ReachabilityMirror` | `Reachability.CanReach(IntVec3,LocalTargetInfo,PathEndMode,TraverseParms)` | 看见/搜索 | 投影 | SDS.Vanilla/接口 §4.6 | S10 | 镜像可达 = 任一访问点可达 |
+| `Patch_SDS_RegionReachabilityMirror` | `ReachabilityWithinRegion.ThingFromRegionListerReachable` | 看见/搜索 | 投影 | SDS.Vanilla/接口 §4.6 | S10 | 区域搜索候选接受点：镜像同样要求任一访问点可达（含 S18），与 W54 取货判定同口径 |
 | `Patch_SDS_StealValueIgnoresHiddenGrid` | `StealAIUtility.GetValue` | 看见/搜索 | 投影 | SDS.Vanilla/规则 §十 | S15 | 镜像 / 金库的偷窃价值读作 0（配套：`HaulableEverOrMinifiable` 不补镜像候选），避免袭击 AI 把投影当可偷物 |
 | `Patch_SDS_MirrorTargetGoto` | `Toils_Goto.GotoThing` | 消费 | 投影 | SDS.Vanilla/接口 §4.6 | S10 | 走镜像时把寻路目标改到访问点 |
 | `Patch_SDS_JobMirrorTargets` | `Pawn_JobTracker.StartJob` | 消费 | 投影 | SDS.Vanilla/规则 §十 | W30 | 默认 Hand 不物化；只有显式登记为 `SpawnedTarget` 的逃生门 Job（瓶喂）在派活期物化；Postfix 释放本 Job 对镜像的预留 |
@@ -109,6 +110,9 @@
 | `Patch_SDS_MirrorNotCaravanItem` | `CaravanFormingUtility.AllReachableColonyItems` | 清单/结算 | 投影 | SDS.Vanilla/接口 §4.8 | W67 | 阀门③④：编成 / 装载清单剥离镜像（`SDS_MirrorValve`） |
 | `Patch_SDS_PreservedBillIngredients` | `WorkGiver_DoBill.TryFindBestBillIngredients` | 派活 | 规则 | SDS.Vanilla/接口 §4.9 | S17 / W51 | 原版失败后先虚拟镜像、再保真真身兜底（单槽）；多槽配方最后把保真缺口物化到工作台交互格并在同一 tick 重跑原版搜索（W51，无新增挂点）；医疗候选先复用原版医药等级判据 |
 | `Patch_SDS_MedicalIngredientGate` | `WorkGiver_DoBill.IsUsableIngredient` | 派活 | 规则 | SDS.Vanilla/规则 §十 | S17 | 医疗账单（`Bill_Medical`）药品候选统一过原版医药等级判据；覆盖 `IHaulSource` 递归分支 |
+| `Patch_SDS_BillIngredientReachScope` | `WorkGiver_DoBill.TryFindBestBillIngredients` | 派活 | 规则 | SDS.Vanilla/规则 §十 | W68 | 配料搜索作用域内登记当前 Pawn（嵌套按 `__state` 逐层还原），供镜像可达门判定；不改搜索参数 |
+| `Patch_SDS_MirrorIngredientReachGate` | `WorkGiver_DoBill.IsUsableIngredient` | 派活 | 规则 | SDS.Vanilla/规则 §十 | W68 | 该 Pawn 无可达访问点时镜像不进入账单取料候选（覆盖 `IHaulSource` 递归与区域枚举），由原版给出缺料原因；非镜像 / 无作用域放行 |
+| `Patch_SDS_FixedIngredientReachGate` | `WorkGiver_DoBill.TryFindBestFixedIngredients` | 派活 | 规则 | SDS.Vanilla/规则 §十 | W68 | 固定配料计划含镜像且该 Pawn 无可达访问点时按原版缺料处理（只读所选，不改实物） |
 | `Patch_SDS_VirtualFixedIngredients` | `WorkGiver_DoBill.TryFindBestFixedIngredients` | 派活 | 规则 | SDS.Vanilla/规则 §十 | — | 固定配料失败后虚拟兜底 |
 | `Patch_SDS_PreservedBillJob` | `WorkGiver_DoBill.TryStartNewDoBillJob` | 派活 | 规则 | SDS.Vanilla/规则 §十 | — | 纯保真原料 Job 换成端点取货 Job |
 
@@ -128,7 +132,7 @@
 
 ## 三·五、取货统一主干（目标架构）
 
-> 本节为历史迁移规划存档，不是 Harmony 补丁，不改变 141 补丁点的统计；核心 `SDS_WithdrawResolver` / `SDS_WithdrawTransaction` / `SDS_WithdrawExecutor` / `SDS_WithdrawQuery` 已落地；Job 虚拟取出已收进事务，会话事务仍按 Instant 结算。
+> 本节为历史迁移规划存档，不是 Harmony 补丁，不改变 145 补丁点的统计；核心 `SDS_WithdrawResolver` / `SDS_WithdrawTransaction` / `SDS_WithdrawExecutor` / `SDS_WithdrawQuery` 已落地；Job 虚拟取出已收进事务，会话事务仍按 Instant 结算。
 > W1–W16 正文见《SDS.Rules/Rules.zh-CN.md》§五 12.18；W21 / W22 / W27 见同一文件 §一 / §二。
 
 | 新节点 | 角色 | 规则 |
@@ -286,7 +290,7 @@
 ## 十、动态补丁（无 `[HarmonyPatch]` 特性）
 
 > 全部第三方 Mod 适配器集中在 `Source/SDS_ModCompat*.cs`（2026-10-27 按职责拆文件，仍同属一个目录）：`SDS_ModCompat.cs` 只做编排与分发；`SDS_CompatServices.cs` 共用基础设施与只读服务；`SDS_CompatReports.cs` 挂点 A/B 报告；每个第三方一个 `SDS_ModCompat_<名字>.cs`；配方缺料槽位匹配查询移到 `SDS_BillIngredientQuery.cs`。闪耀世界毁灭者适配器已于 2026-11-16 移除（数量缺失改由 W58 统一处理）。
-> 下表按「所在类」索引，不再对应独立文件；不计入 112 的特性补丁统计。
+> 下表按「所在类」索引，不再对应独立文件；不计入 116 的特性补丁统计。
 
 | 所在类 | 节点 | 层 | 理由 | 权威 | 规则 | 作用 |
 |---|---|---|---|---|---|---|
@@ -340,7 +344,7 @@
 > 目标 = `mirror` / `vault` / `both`。
 > 动作按组隔离：守卫 = `false` / `filter` / `postfix` / `recount`；投影 owner = `translate`；特例类 = `allow` / `suppress`（见 §十二）。
 > 权威仍以主表为准；本表只重复「规则」列，便于 diff。`—` 表示无逃生门或无专属规则。
-> 验收：`CheckPatchInventory.ps1` 必须报 `特性类 112 + 注册表 29 = 补丁点 141 / 基线 29 行 / 28 个不同 TargetKey / 特例 3 行`；全量 TargetMethod 文本键去重实测 **138**（由 `-Report` 输出；非反射级）。
+> 验收：`CheckPatchInventory.ps1` 必须报 `特性类 116 + 注册表 29 = 补丁点 145 / 基线 29 行 / 28 个不同 TargetKey / 特例 3 行`；全量 TargetMethod 文本键去重实测 **140**（由 `-Report` 输出；非反射级）。
 
 | 补丁类 | TargetKey | 组 | 目标 | 动作 | 逃生门 / 快路径 | 规则 |
 |---|---|---|---|---|---|---|
@@ -406,7 +410,7 @@
 |---|---|
 | `Patch_Mirrors.cs` | 14 |
 | `SDS_AccessPoints.cs` | 0 |
-| `SDS_Search.cs` | 6 |
+| `SDS_Search.cs` | 7 |
 | `SDS_ReturnAndReclaim.cs` | 0 |
 | `SDS_JobTargets.cs` | 4 |
 | `SDS_MirrorBehavior.cs` | 6 |
@@ -428,18 +432,19 @@
 | `SDS_HaulCountIntent.cs` | 1 |
 | `SDS_MirrorConsumeSeams.cs` | 4 |
 | `SDS_MirrorReservations.cs` | 2 |
-| **合计（特性补丁）** | **112** |
+| `SDS_MirrorReachGate.cs` | 3 |
+| **合计（特性补丁）** | **116** |
 | 注册表条目（守卫 19 + 投影 owner 10，见 §十一） | 29 |
-| **合计（补丁点）** | **141** |
+| **合计（补丁点）** | **145** |
 | 动态补丁（Pick Up And Haul / Combat Extended / 联合轻工家具拓展-UF Light Industries Furniture / 牵引光束搬运器Manipulator Beam Emitter / 米莉拉扩展-未来科技Milira Expanded - Future Technology / 天工模块化穿梭机 CeleTech Shuttle Extension / ProjectE 等价交换，均在 `SDS_ModCompat*.cs`：同目录按职责分文件，每个第三方一个） | 7 组（多目标） |
 
 > 公共 API（`SDS_API`）是代码门面，不是 Harmony 补丁，不计入上表；其契约见 [PublicAPI.zh-CN.md](PublicAPI.zh-CN.md)。阶段 1–4（看/读/找/存/取门面 + 适配器迁移）与阶段 5 的牵引光束搬运器Manipulator Beam Emitter / 天工模块化穿梭机 CeleTech Shuttle Extension 薄适配已实现，阶段 6 未开始。
 
-> 以源码实测为准：特性类 **112** + 注册表条目 **29** = 补丁点 **141**（2026-11-16 校验器对账；特性计数覆盖 `[HarmonyPatch(...)]` 与 `[HarmonyPatch]`+`TargetMethod()` 两种形态）。
-> 源码实测：TargetMethod 文本键去重 **138**（见 §十一 验收；差额来自多类挂同一方法）。
+> 以源码实测为准：特性类 **116** + 注册表条目 **29** = 补丁点 **145**（2026-12-10 校验器对账；特性计数覆盖 `[HarmonyPatch(...)]` 与 `[HarmonyPatch]`+`TargetMethod()` 两种形态）。
+> 源码实测：TargetMethod 文本键去重 **140**（见 §十一 验收；差额来自多类挂同一方法）。
 > `Patch_SDS_JobGiverHaul` **仍在**：它负责原版 `JobGiver_Haul` 返回 null 时的补派，与 `HaulToStorageJob` 分工不同。
 > `Patch_SDS_JobReportHaulToContainer` 是第 5 个 UI 侧补丁（`HaulToContainer.GetReport` 覆写，不调基类）。
 > `JobDriver_SDS_WithdrawForJob` 是**目标架构名称**，当前未落地；现有驱动为 `JobDriver_SDS_WithdrawFromGrid` / `JobDriver_SDS_WithdrawPreservedForBill`。
-> 取货主干的新类（`SDS_WithdrawResolver` / `SDS_WithdrawTransaction` / `SDS_WithdrawExecutor`）不是 Harmony 补丁，不计入 141。
+> 取货主干的新类（`SDS_WithdrawResolver` / `SDS_WithdrawTransaction` / `SDS_WithdrawExecutor`）不是 Harmony 补丁，不计入 145。
 
 所有特性补丁均通过编译；`SDS_Mod.ApplyHarmonyPatches` 逐类 try/catch，单点失败不影响其余补丁。

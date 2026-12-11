@@ -21,9 +21,10 @@ Corollary of Principle 3 for documentation: a given rule may be defined in exact
 ## 3. Hard Constraints
 
 - Old saves must remain readable in new versions; avoiding data loss outranks keeping the format unchanged (W26).
-- All 112 feature patch classes + 29 registry entries must be preserved; patches exist only in Vanilla / ThirdModCompat.
+- All 116 feature patch classes + 29 registry entries must be preserved; patches exist only in Vanilla / ThirdModCompat.
 - Quantity conservation: virtual + preserved + on-map physical things + container physical things are never lost or duplicated.
 - Runtime static caches must be cleaned through the `SDS.Diag` registration system (E1).
+- **Single logging outlet**: `Verse.Log` / `Debug.Log` may be called only by `SDS.Diag`; every other assembly must go through `SDS_Diag` (Contracts holds no Diag reference and forwards via `SDS_Log` → `ISDS_LogSink` → `SDS_LogSinkImpl`). Three gate layers: ① compile-time `Microsoft.CodeAnalysis.BannedApiAnalyzers` + `Source/Tools/BannedSymbols.txt` (`T:Verse.Log` / `T:UnityEngine.Debug`, RS0030 = error, except SDS.Diag and tests); ② source-level `CheckAssemblyBoundaries.ps1` §11; ③ build artifacts: `Tools/IlLogGuard` scans DLL metadata MemberRefs.
 - The compat layer goes only through `SDS.Api` / `SDS.Contracts` / `SDS.Diag` (E6); each third-party entry point has exactly one write-takeover path (E7).
 
 ## 4. Dependency Direction
@@ -104,8 +105,8 @@ Rule bodies have been pushed down; this section keeps only the numbered index fo
 
 ## 7. Patch Ownership
 
-- All 112 feature patch classes live in Vanilla; the 29 registry entries (19 mirror guards + 10 projection owners) live in Vanilla too.
-- The 9 third-party adapters' patches are dynamic `harmony.Patch` calls, all owned by `SDS.ThirdModCompat`; they do not count toward the 112.
+- All 116 feature patch classes live in Vanilla; the 29 registry entries (19 mirror guards + 10 projection owners) live in Vanilla too.
+- The 9 third-party adapters' patches are dynamic `harmony.Patch` calls, all owned by `SDS.ThirdModCompat`; they do not count toward the 116.
 - `SDS_PatchInstallerImpl` scans only the `SDS.Vanilla` assembly.
 - Patch class names stay unchanged; `PatchInventory.en.md` only adds an "owning assembly" column.
 
@@ -141,7 +142,7 @@ All dynamic patches live inside the single `SDS.ThirdModCompat` assembly; IDs ma
 |---|---|---|
 | `CheckRuleIds.ps1` | rule IDs and code anchors | before every L2 change commit |
 | `CheckRuleSingleSource.ps1` | sole rule implementation: every `// RULE:<ID>` marker must appear exactly once and land in its registered file; Vanilla / Compat must not duplicate the `min(…, available)` / `total − reserved` formulas; the key primitives of the distributed rules (W1 / W30+W54 / W38–W48) may be called only from their registered files; Compat must not reach directly into Core / Ledger / Vanilla | before changing any rule implementation / any L2 change |
-| `CheckPatchInventory.ps1` | per-assembly reconciliation; Vanilla 112; whitelist of third-party adapter dynamic hook points | after any patch / hook point change |
+| `CheckPatchInventory.ps1` | per-assembly reconciliation; Vanilla 116; whitelist of third-party adapter dynamic hook points | after any patch / hook point change |
 | `CheckCompatSurface.ps1` | only Api / Contracts / Diag allowed; Core / Vanilla forbidden; adapters must not call `SDS_Diag.Fail` | after any compat layer / bridge surface change |
 | `CheckAssemblyBoundaries.ps1` | assembly reference graph + type-level whitelist + independence rules + `InternalsVisibleTo` + `SDS_Host.Install` / `SDS_Config.Current` write points | after any assembly reference / public-surface change |
 | `DumpPublicSurface.ps1` | public-surface inventory: extracts public types / members from `*_API*.cs`; `-Write` updates the `Tools/PublicSurface/` baseline, `-Check` reconciles against it | after any `*_API*.cs` or public-surface change |
@@ -150,9 +151,10 @@ All dynamic patches live inside the single `SDS.ThirdModCompat` assembly; IDs ma
 
 ## 11. Hard Acceptance Criteria
 
-- Behavior identical: the five-axes manual matrix; the 112 Vanilla patches A/B = 112/112; each third-party adapter A/B'd separately; quantity conservation holds.
+- Behavior identical: the five-axes manual matrix; the 116 Vanilla patches A/B = 116/116; each third-party adapter A/B'd separately; quantity conservation holds.
 - Old saves load: everything on the save lock list (ModuleInterfaces.en.md §8) is restored; unresolved defs are kept; preserved true bodies are not lost; reservation / reclaim / protected-output audits are restored.
 - Structural validation: the module reference graph is one-way; forbidden symbols appear zero times; a new save → read back → save again must keep node names and field names verbatim identical.
+- Logging outlet: compile-time `RS0030 = 0` (no `Verse.Log` / `UnityEngine.Debug` in projects other than SDS.Diag); `IlLogGuard` passes (production DLL metadata contains no `Verse.Log` / `UnityEngine.Debug`).
 
 ## 12. Document Map
 
@@ -164,7 +166,7 @@ All dynamic patches live inside the single `SDS.ThirdModCompat` assembly; IDs ma
 | [ModuleInterfaces.en.md](ModuleInterfaces.en.md) | cross-module shared-contract index, adapter bridge registry, save lock list | when making cross-module changes |
 | [DataFlow.en.md](DataFlow.en.md) | data shapes and flows of the main paths (defines no rules, repeats no fields) | when untangling a chain / changing cross-module data |
 | [RuleIndex.en.md](RuleIndex.en.md) | rule ID ↔ canonical sentence ↔ authoritative doc ↔ code anchor ↔ machine check (registry only; defines no rules) | before changing rules / committing L2 |
-| [PatchInventory.en.md](PatchInventory.en.md) | 112 feature patches + 29 registry entries + dynamic patch registry (read by `CheckPatchInventory.ps1`) | when changing patches |
+| [PatchInventory.en.md](PatchInventory.en.md) | 116 feature patches + 29 registry entries + dynamic patch registry (read by `CheckPatchInventory.ps1`) | when changing patches |
 | [PublicAPI.en.md](PublicAPI.en.md) | the five-axes contracts, caller contexts, the bridge derivation table (read by `CheckCompatSurface.ps1`) | when changing the Api / adapters |
 | [DiagnosticsCoverage.en.md](DiagnosticsCoverage.en.md) | diagnostics capability reconciliation and metrics (reconciled by `CheckPatchInventory.ps1`) | when changing logging / patches |
 | [PerformanceOptimizationStrategy.en.md](PerformanceOptimizationStrategy.en.md) | implemented performance mechanisms, cache / tick budgets, and the concrete data of the R1–R14 / W1–W16 invariants | when changing the read side / caches / transaction implementations |

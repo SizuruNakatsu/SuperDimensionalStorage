@@ -11,9 +11,9 @@
 | 单 Harmony 实例 | 旧 `cagier.superdimensionalstorage` 一个实例传给全部适配器 | Vanilla 固定 `sizuru.sds.vanilla`；适配器各自建实例、ID 与名称一致 |
 | 复扫幂等 | 旧兼容层只在启动时一次性执行，无复扫 | `attempted` 先登记再 `Apply`；目标未装不写 `attempted`，第 6 步可补接管 |
 | 报告改从 Diag 读 | 旧入口直接调 9 个适配器类并 `Hub.Reset()` / `LogAll()` | Bootstrap 只调 `LogAll()`；`Reset()` 不在启动路径调用（`attempted` + `Has(name)` 双闸已防重，属有意取舍） |
-| 设置页副作用自吞异常 | `WriteSettings` 抛异常会让设置窗口关不掉，只能杀进程（旧 400–402） | 保留 try/catch + `Log.Error`（`SDS_Mod.cs` 324–332） |
+| 设置页副作用自吞异常 | `WriteSettings` 抛异常会让设置窗口关不掉，只能杀进程（旧 400–402） | 保留 try/catch + `SDS_Diag.Error`（`SDS_Mod.cs` 324–332） |
 | 主菜单打开设置 | `Instance` 退出存档后不自动置空，可能指向旧组件（旧 450–452） | 统一判 `Current.ProgramState` / `Current.Game` / `Find.Maps` |
-| 耗电写入 | Def 级共享；`CompProperties_Power` 实例被其它 Def 共用时必须跳过 | 保留 `Log.ErrorOnce` 跳过 + `SetUpPowerVars()` 重算场上实例 |
+| 耗电写入 | Def 级共享；`CompProperties_Power` 实例被其它 Def 共用时必须跳过 | 保留 `SDS_Diag.ErrorOnce` 跳过 + `SetUpPowerVars()` 重算场上实例 |
 | 设置应用差异 | 旧 `ApplySettings` 还调 `SDS_GameComponent_Grid.NotifyStructureChanged()` 与米莉拉 `ClearStoreCache()` | 新入口改为 `SDS_Rules.NotifyEndpointChanged()` + `SDS_Vanilla.ApplyStoragePriorityToEndpoints()`；米莉拉缓存已由适配器按 W33 开关自失效；结构变化由 250-tick 对账 + 建筑 Tick 兜底（有意不立即重评） |
 | 「使用」命令报数 | 旧入口 `SDS_UseCommand.ReportProvidersOnce()` | 已恢复：`SDS_Vanilla.ReportUseProvidersOnce()` 由第 7 步调用，输出纳入 / 排除计数与排除表未命中名单 |
 | 游戏内验证 | 旧设计只到「补丁 A/B 日志」层 | 新启动报告末句固定输出「游戏内 A/B 验证待跑」；G3 实机验证未完成 |
@@ -77,6 +77,6 @@
 
 ## 四、待验证
 
-- 实机启动报告的「Vanilla 补丁 A/B = 112/112、宿主 11/11」核对（待补）。
+- 实机启动报告的「Vanilla 补丁 A/B = 116/116、宿主 11/11」核对（待补）。
 
 旧实现自此仅作历史存档，维护本模块无需再读。

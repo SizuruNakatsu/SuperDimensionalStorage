@@ -48,7 +48,7 @@ namespace SuperDimensionalStorage
                 }
                 catch (Exception e)
                 {
-                    Log.ErrorOnce("[超维存储] 保真事实探针执行失败（已跳过）：" + e, 0x5D5F31);
+                    SDS_Log.ErrorOnce("[超维存储] 保真事实探针执行失败（已跳过）：" + e, 0x5D5F31);
                 }
             }
             return false;

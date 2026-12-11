@@ -1,0 +1,2 @@
+T:Verse.Log;日志出口唯一：请改用 SDS_Diag（Contracts 用 SDS_Log）——见《模块规则.md》§三
+T:UnityEngine.Debug;日志出口唯一：请改用 SDS_Diag（Contracts 用 SDS_Log）——见《模块规则.md》§三

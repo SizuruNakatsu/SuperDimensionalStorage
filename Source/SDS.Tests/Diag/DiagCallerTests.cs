@@ -85,13 +85,37 @@ namespace SuperDimensionalStorage
         }
 
         [Fact]
-        public void Diag_HasNoMessageFacade()
+        public void LogFacade_OnlyInDiag()
         {
             string root = SourceRoot();
             Assert.NotNull(root);
-            string diagFile = Path.Combine(root, "SDS.Diag", "SDS_Diag.cs");
-            Assert.True(File.Exists(diagFile));
-            Assert.DoesNotContain("public static void Message", File.ReadAllText(diagFile));
+            string[] modules =
+            {
+                "SDS.Contracts", "SDS.Core", "SDS.Rules", "SDS.Api",
+                "SDS.Vanilla", "SDS.ThirdModCompat", "SDS.Bootstrap"
+            };
+            List<string> offenders = new List<string>();
+            foreach (string module in modules)
+            {
+                string dir = Path.Combine(root, module);
+                if (!Directory.Exists(dir)) { continue; }
+                foreach (string file in Directory.GetFiles(dir, "*.cs", SearchOption.AllDirectories))
+                {
+                    if (file.IndexOf("\\obj\\", StringComparison.Ordinal) >= 0) { continue; }
+                    if (file.IndexOf("\\bin\\", StringComparison.Ordinal) >= 0) { continue; }
+                    foreach (string raw in File.ReadAllLines(file))
+                    {
+                        int comment = raw.IndexOf("//", StringComparison.Ordinal);
+                        string code = comment >= 0 ? raw.Substring(0, comment) : raw;
+                        if (System.Text.RegularExpressions.Regex.IsMatch(code, @"\bLog\."))
+                        {
+                            offenders.Add(file);
+                            break;
+                        }
+                    }
+                }
+            }
+            Assert.Empty(offenders);
         }
     }
 }

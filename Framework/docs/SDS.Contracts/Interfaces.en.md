@@ -231,6 +231,28 @@ public class SDS_SidebarUIState : IExposable
 
 The default field values of `SDS_Settings` and the `SDS_Config` constants (capacity 30 / 10–90, stabilizer 30 / 10–90, power draw 1000 / 0–2000, 1000 / 0–2000, 10 / 0–100, and the three Def names) are in the source `SDS_Mod.cs`; this file lists signatures only.
 
+### A.9 Logging forward facade (SDS_Log)
+
+```csharp
+public interface ISDS_LogSink
+{
+    void Message(string message); void Warning(string message); void WarningOnce(string message, int key);
+    void Error(string message); void ErrorOnce(string message, int key);
+}
+
+public static class SDS_Log
+{
+    public static ISDS_LogSink Sink { get; set; }
+    public static void Message(string message); public static void Warning(string message); public static void WarningOnce(string message, int key);
+    public static void Error(string message); public static void ErrorOnce(string message, int key);
+}
+```
+
+- `Verse.Log` / `Debug.Log` must not appear in this assembly; all logging is forwarded only through this facade, and the sole sink implementation is `SDS.Diag/SDS_LogSink.cs` (the `SDS.Diag` static constructor injects it on first access).
+- Callers supply the complete line (including the `[超维存储]` prefix); `SDS_Log` only does a one-line `Sink?.X` forward, adding no formatting and doing no deduplication.
+- Calls made before the sink is installed are silently dropped (the contract layer does not back-depend on Diag).
+- Verification: `Tools/CheckAssemblyBoundaries.ps1` §11; `DiagCallerTests.LogFacade_OnlyInDiag`.
+
 ## B. Types actually consumed by the other 6 assemblies
 
 | Consumer | Contracts types actually referenced (full-text source search) |
@@ -261,7 +283,7 @@ Types not present in the table are not directly referenced by the corresponding 
 
 ### 1. This assembly's relationship with vanilla
 
-- The patch count is 0: all 112 feature patch classes are in Vanilla, and the dynamic patches of the 9 third-party adapters are in ThirdModCompat (ModuleRules.en.md §7, §8).
+- The patch count is 0: all 116 feature patch classes are in Vanilla, and the dynamic patches of the 9 third-party adapters are in ThirdModCompat (ModuleRules.en.md §7, §8).
 - The referencable vanilla surface is only RimWorld / Verse / UnityEngine data types, with no behavior entry points.
 - It does not reference `SDS_Diag`; missing defs and exceptions go only through `Log.ErrorOnce` (current implementations in `SDS_CaravanTransport.cs`, `SDS_Implants.cs`).
 - This section only explains type semantics and defines no gameplay rules.

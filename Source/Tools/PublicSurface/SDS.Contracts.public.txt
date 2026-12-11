@@ -6,6 +6,7 @@
 [type] ISDS_DepositJobs :: public interface ISDS_DepositJobs
 [type] ISDS_DiagnosticProvider :: public interface ISDS_DiagnosticProvider
 [type] ISDS_DisplayQuery :: public interface ISDS_DisplayQuery
+[type] ISDS_LogSink :: public interface ISDS_LogSink
 [type] ISDS_MedicalCarePolicy :: public interface ISDS_MedicalCarePolicy
 [type] ISDS_MirrorPhysical :: public interface ISDS_MirrorPhysical
 [type] ISDS_MirrorQuery :: public interface ISDS_MirrorQuery
@@ -27,6 +28,7 @@
 [type] SDS_Host :: public static class SDS_Host
 [type] SDS_HostSlots :: public sealed class SDS_HostSlots
 [type] SDS_JobDefOf :: public static class SDS_JobDefOf
+[type] SDS_Log :: public static class SDS_Log
 [type] SDS_MedicalGate :: public static class SDS_MedicalGate
 [type] SDS_NoticeLetterDef :: public class SDS_NoticeLetterDef : Def
 [type] SDS_PreserveHooks :: public static class SDS_PreserveHooks
@@ -62,6 +64,11 @@ ISDS_DiagnosticProvider :: string Name
 ISDS_DiagnosticProvider :: void AppendReport(List<string> lines);
 ISDS_DisplayQuery :: bool IsDisplay(Thing thing);
 ISDS_DisplayQuery :: bool TryGetDisplayKey(Thing thing, out SDS_StockKey key);
+ISDS_LogSink :: void Error(string message);
+ISDS_LogSink :: void ErrorOnce(string message, int key);
+ISDS_LogSink :: void Message(string message);
+ISDS_LogSink :: void Warning(string message);
+ISDS_LogSink :: void WarningOnce(string message, int key);
 ISDS_MedicalCarePolicy :: bool Allows(ThingDef medicine, Thing billGiver);
 ISDS_MirrorPhysical :: bool TryTakePhysical(SDS_StockKey key, Thing mirror, int count, out Thing made);
 ISDS_MirrorPhysical :: bool TryTakeWholePhysical(SDS_StockKey key, Thing mirror, out Thing made);
@@ -197,6 +204,12 @@ SDS_JobDefOf :: public const string WithdrawPreservedForBillName = "SDS_Withdraw
 SDS_JobDefOf :: public static JobDef DepositToGrid
 SDS_JobDefOf :: public static JobDef WithdrawForTransportLoad
 SDS_JobDefOf :: public static JobDef WithdrawPreservedForBill
+SDS_Log :: public static ISDS_LogSink Sink
+SDS_Log :: public static void Error(string message)
+SDS_Log :: public static void ErrorOnce(string message, int key)
+SDS_Log :: public static void Message(string message)
+SDS_Log :: public static void Warning(string message)
+SDS_Log :: public static void WarningOnce(string message, int key)
 SDS_MedicalGate :: public static bool Allows(Thing billGiver, ThingDef def)
 SDS_NoticeLetterDef :: public string letterText;
 SDS_NoticeLetterDef :: public string letterTitle;

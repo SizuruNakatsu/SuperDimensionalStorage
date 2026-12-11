@@ -33,6 +33,11 @@ namespace SuperDimensionalStorage
         private const int ReservationAuditIntervalTicks = 250;
         private int nextReservationAuditTick;
 
+        // W37 / C2：金库落点自愈的唯一周期（每图 600 tick 一次）。
+        // 旋转交互格 / 划存储区不产生库存脏标记，不能只靠库存同步分支。
+        private const int VaultInvariantIntervalTicks = 600;
+        private int nextVaultInvariantTick;
+
         // 回收账本巡检：回收数据与 Job / Lord / 编成事实都在 Vanilla，Core 不再持有。
         private const int ReclaimSweepIntervalTicks = 250;
         private int nextReclaimSweepTick;
@@ -267,6 +272,35 @@ namespace SuperDimensionalStorage
                 TickStockNudges();
             }
             SweepRegistries();
+            if (now >= nextVaultInvariantTick)
+            {
+                nextVaultInvariantTick = now + VaultInvariantIntervalTicks;
+                SweepVaultAccessInvariants();
+            }
+        }
+
+        /// <summary>
+        /// W37 / C2：每 600 tick 对每张图做一次金库落点自愈。
+        /// 旋转核心交互格、在交互格上划存储区、端点增删都不推进任何版本号，
+        /// 因此必须由本巡检提供「定时器」；早退条件与落点优先级在
+        /// `Building_SDS_Vault.EnforceAccessInvariant`（唯一实现）。
+        /// </summary>
+        private static void SweepVaultAccessInvariants()
+        {
+            List<Map> maps = Find.Maps;
+            if (maps == null)
+            {
+                return;
+            }
+            for (int i = 0; i < maps.Count; i++)
+            {
+                Map map = maps[i];
+                if (map == null || map.Disposed)
+                {
+                    continue;
+                }
+                SDS_MirrorService.EnforceVaultAccessInvariant(map);
+            }
         }
 
         /// <summary>

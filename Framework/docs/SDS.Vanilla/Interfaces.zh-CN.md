@@ -186,7 +186,7 @@ internal class Comp_SDS_DrawExtraOverlay : ThingComp { public CompProperties_SDS
 ```text
 Bootstrap → SDS_Host.Install(SDS_HostSlots) → 本模块 9 个宿主实现（进程级，无参构造）
 Bootstrap → SDS_PatchInstaller.Install()
-    ├─ 112 个 [HarmonyPatch] 类（只扫 SDS.Vanilla）
+    ├─ 116 个 [HarmonyPatch] 类（只扫 SDS.Vanilla）
     ├─ SDS_MirrorGuardRegistry（19 条）
     └─ SDS_ProjectionOwnerBridge（10 条）
 
@@ -233,8 +233,8 @@ SDS_GameComponent_Grid.ExposeData → SDS_Ledger.ExposeData（Core 节点）
 - **金库**：`Building_SDS_Vault` 实现 `IHaulDestination` + `IStoreSettingsParent` + `IHaulSource`，`HaulDestinationEnabled=false`、直接内容为空，投影挂在 `GetChildHolders`；这样既是只计数的 `SlotGroup`，又不会在直接内容枚举里重复计库存（`SDS_Buildings.cs`）。
 - **仓库代理口径（W53）**：镜像的存储事实只由每图 `SDS_MirrorHaulDestination` 代理提供——`Patch_SDS_MirrorHaulDestination` 让 `CurrentHaulDestinationOf(镜像)` 返回代理（`Accepts` 恒真、`HaulDestinationEnabled=false`、优先级在 `GetStoreSettings` 中同步存档级值），从而 `IsInAnyStorage` / `IsInValidStorage` 为真、`CurrentStoragePriorityOf` 取存档级优先级。金库自身的 `StorageSettings` 不参与该判定，不得另写一份。
 - **镜像不可存入（W53）**：`SDS_EndpointUtility.IsDepositable` 是唯一判据（非镜像 + `SDS_Rules.CanDeposit`）；端点 `IHaulDestination.Accepts`、`SDS_DepositService` 的派活闸门与手动存入全部经它，镜像一律拒绝。否则 W52 的流出 Job 会被存入竞争改写、端点也会被当成镜像的流出目的地。
-- **镜像落点**：镜像本身不单独选格，位置由隐藏金库提供；`Building_SDS_Vault.FindVaultCell` 只接受「图内、未迷雾、可站立、无建筑、无 `Zone`、无 `SlotGroup`」的格，并在落子前查 `GetMaxItemsAllowedInCell > GetItemCount`，否则 `ScheduleRetry`（`SDS_Buildings.cs`）。
-- **区域例外**：`IsFreeCell` 只排 Zone 与 SlotGroup、不排 Region，因此金库 / 镜像可以落在区域内；区域内落点仍需通过其余校验。
+- **镜像落点**：镜像本身不单独选格，位置由隐藏金库提供；`Building_SDS_Vault.ResolveVaultCell` 是唯一落点实现：建库取核心交互格 → 带芯片殖民者所在地（锚点不参与），只接受 `IsFreeCell`（图内、未迷雾、可站立、无 edifice、无 `Zone`、无 `SlotGroup`）的格，同档取 `thingIDNumber` 最小者，不做径向 / 全图兜底；落子前查 `GetMaxItemsAllowedInCell > GetItemCount`，否则 `ScheduleRetry`。自愈 `EnforceAccessInvariant` 每 600 tick 一次（`includePawnFallback: false`）：只搬向核心交互格；本图无核心、核心格不可用或金库已在核心交互格时保持不动（不跟随带芯片 Pawn），搬迁时 `NotifyVaultRelocated`。`SDS_AccessPointResolver.IsBuildingEndpoint` 目前只有 W52 的 `HasBuildingAccessPoint` 一个消费者；新增「访问格是否来自建筑端口」的判定必须复用它，不得另写类型判断。
+- **区域例外**：`IsFreeCell` 只排 Zone 与 SlotGroup、不排 Region，因此金库 / 镜像可以落在区域内；`IsFreeCell` 只把 edifice 建筑视为占格——管线等非 edifice 建筑不进 `edificeGrid`、不挡人，可站立性已由 `Standable` 判定；区域内落点仍需通过其余校验。
 - **直接内容枚举**：`GetAllThings(lookInHaulSources: true)` 只读 holder 的单层直接内容；`ApparelSource` 把金库当空衣物源，避免投影被当成可穿物。
 - **仓库代理语义**：`Accepts` 恒真、`HaulDestinationEnabled = false`、优先级跟随全局设置、`Position` 恒为 `Map.Center`（仅占位，不参与距离与落点判定）。
 - **端点候选枚举**：`SDS_EndpointProvider.AppendCandidates` 只做「建筑事实 + Pawn 芯片事实」枚举，不在枚举期判 `Operational`；可用性由 Core 的硬门实时判定。建筑列表按 `EndpointVersion` 缓存，Pawn 每 tick 实时扫；自身端口最后加入（`allowSelf` 且本人端口可用），按参考点实时算距离；折叠为自身由 W62 在端点胜出后完成。
@@ -274,7 +274,7 @@ SDS_GameComponent_Grid.ExposeData → SDS_Ledger.ExposeData（Core 节点）
 - **手动存入唯一决议（W57）**：右键「存入超维空间」与「存入背包」共用 `SDS_DepositService.TryResolveManualDeposit`（`SDS_SelfDepositFold.TryResolveManual`：端口 → `AcceptsForManual`）；即时 / Job 只是交付方式不同，判定不得分叉。自动搬运 / 回充只用 `AcceptsForAuto`；新增手动入口必须调用该决议，不得再传 `allowProducedMarked` 字面量。
 - **所有权转移与读档归一化**：入账所有权转移只在 Core 的 `SDS_Ownership.TryTransferTo`；驱动器不再预摘背包。读档时 `SDS_EndpointUtility.PruneLoadedOwnership(ThingOwner, string)` 是唯一清理实现，端点缓冲与小人背包 / 手持共用 `IsPreservedThingId` 判据（由 `SDS_GameComponent_Grid.FinalizeInit` 触发），只移除重复引用，不 Split / Destroy / 改数量。
 - **账单产出**：产出先落在 `carryTracker`，由 `TakeCarriedIntoInventory` 入账；打断后落地，因此「挂起不吐货」不适用。
-- **优先级流出（W52）**：设置开启且「最高优先级」关闭时，`Patch_SDS_MirrorNotHaulable` 不再强制排除镜像；由原版 `ListerHaulables.ShouldBeHaulable` / `StoreUtility.TryFindBestBetterStorageFor` 只在严格更高优先级且允许进入的目的地存在时生成搬运 Job。`SDS_MirrorService` 每 30 tick 刷新镜像 haulable 状态；`SDS_MirrorCarry` 按 `total − reserved` 夹取，目的地格 / 容器与镜像 Job 预留仍走原版。该判据的「当前优先级」由仓库代理（W53）提供；镜像不可存入任何端点（W53），端点不能成为流出目的地。
+- **优先级流出（W52）**：设置开启且「最高优先级」关闭时，`Patch_SDS_MirrorNotHaulable` 不再强制排除镜像；前提是本图存在建筑端口（`SDS_AccessPointResolver.HasBuildingAccessPoint`，仅有 Pawn 端点时不流出——访问格随人移动）且镜像所在格是可用端点访问格；随后由原版 `ListerHaulables.ShouldBeHaulable` / `StoreUtility.TryFindBestBetterStorageFor` 只在严格更高优先级且允许进入的目的地存在时生成搬运 Job。`SDS_MirrorService` 每 30 tick 刷新镜像 haulable 状态；`SDS_MirrorCarry` 按 `total − reserved` 夹取，目的地格 / 容器与镜像 Job 预留仍走原版。该判据的「当前优先级」由仓库代理（W53）提供；镜像不可存入任何端点（W53），端点不能成为流出目的地。
 - **最高优先级（W55）**：同一个 `ShouldBeHaulable` 挂点里，`SDS_DepositService.IsGridAlwaysBetter` 让「原版判定已在最优储存」的可存实物重新进入候选；`AutoOnlyGates` 对同一判据忽略 `IsInValidBestStorage` 拒绝；`SDS_DestinationResolver.TryDecideCore` 的存入决议跳过与原版目的地的优先级比较，直接采用超维端点（随后按 W62 折叠自身）。判据要求已 spawn、非镜像、未禁止、无产出标记、`CanDeposit` 且本图有可用端点；owner 型容器内容物不 spawn，不在覆盖内；设置关闭时零行为变化。
 
 ### 4.6 GenClosest 搜索四适配器（原 §六）
@@ -284,12 +284,12 @@ SDS_GameComponent_Grid.ExposeData → SDS_Ledger.ExposeData（Core 节点）
 - **边界**：Postfix 无法区分 Region / Global 阶段，按 Global 语义与原版 best 二选一，属于有意偏差；`RegionwiseBFSWorker` 不单独打补丁。
 - **规则**：S4 / S9 / S10 / S12 四条正文见 [Rules.zh-CN.md](Rules.zh-CN.md) §九；R2 见 `SDS.Core/Rules.zh-CN.md` §12.26。
 - **`lookInHaulSources`**：只覆盖区域阶段，且只读单层直接内容；全局回退不传该参数，避免把子树计入候选。
-- **非玩家取用门（S18）**：设置开启时，`TryReplaceWithMirror`、`FindGlobal` 的 `lookInHaulSources` 分支、`Patch_SDS_ReachabilityMirror` 与 `SDS_AccessPointResolver.TryGetNearestReachableAccess` 对已知非玩家 Pawn 直接跳过；未知 actor 保持原版口径。
-- **区域成员判定**：`ThingFromRegionListerReachable` 只回答「是否属于该区域」，`Touch` 恒真，不承担可达性与距离过滤。
+- **非玩家取用门（S18）**：设置开启时，`TryReplaceWithMirror`、`FindGlobal` 的 `lookInHaulSources` 分支、`Patch_SDS_ReachabilityMirror`、`Patch_SDS_RegionReachabilityMirror` 与 `SDS_AccessPointResolver.TryGetNearestReachableAccess` 对已知非玩家 Pawn 直接跳过；未知 actor 保持原版口径。
+- **区域成员判定**：`ThingFromRegionListerReachable` 对非镜像只回答「是否属于该区域」（`Touch` 恒真），不承担可达性与距离过滤；镜像由 `Patch_SDS_RegionReachabilityMirror` 转发同一访问点解析器，与 W54 取货判定同口径，距离仍由调用方计算。
 - **候选池口径**：`customGlobalSearchSet` 只取镜像；`singleDef` 覆盖全品类；结果按 `Thing` 去重；未解析到供给的键按 0 计。
 - **访问点集合**：访问点 = 本图所有可用端点（核心、锚点、带芯片小人、机械体）的 `AccessCell` + `AccessMode`，只保留图内格；60 tick 重建，结构 / 芯片变化或 Reset 立即失效。
-- **取货点唯一规则**：`TryGetNearestReachableAccess` 在「自身端口可用且起点就是本人所在格」时直接返回自身端口（距离 0，含可达，不进缓存），否则取最近可达建筑访问点；`TryGetNearestReachable` 只转发这条规则。镜像走位、Job 物化、保真 / 虚拟供给桥（`SDS_OfferBridge.TryGetAccess`）与 `CanReachViaAccess` 共用，不得各自另写。
-- **镜像真身不是取货点（W54）**：`Patch_SDS_MirrorTargetGoto` 对镜像目标解析不到可用端点时按目标不可达结束 Job（不回落到真身坐标）；`SDS_MirrorCarry` 对没有自身端口的小人要求本人位于访问点命中范围（水平距离平方 ≤ 2）才允许取货；存入执行器的取货循环跳过镜像、不按真身坐标走位。`SDS_Transmission` 拒绝镜像进入小人所属 owner（背包 / 装备 / 衣物）——上手只能走 `SDS_MirrorCarry`；PUAH 适配器的候选 / 派活对镜像直接拒绝，卸货清单中的镜像引用按 `SDS_StockKey.SameAs` 映射回背包真身，避免统一决议让出后由 PUAH 自己把货送进核心 / 容器。
+- **取货点唯一规则**：`TryGetNearestReachableAccess` 在「自身端口可用且起点就是本人所在格」时直接返回自身端口（距离 0，含可达，不进缓存），否则取最近可达建筑访问点；`TryGetNearestReachable` 只转发这条规则。镜像走位、Job 物化、保真 / 虚拟供给桥（`SDS_OfferBridge.TryGetAccess`）、全局可达（`CanReachViaAccess`）与区域搜索候选接受点（`Patch_SDS_RegionReachabilityMirror`）共用，不得各自另写。
+- **镜像真身不是取货点（W54）**：`Patch_SDS_MirrorTargetGoto` 对镜像目标解析不到可用端点时按原版「寻路失败」语义结束 Job（`JobCondition.ErroredPather`，不再回落到真身坐标），并按 `SDS_AccessDenyReason`（无可用端点 / 阵营门拒绝 / 访问点不可达 / 解析异常）各记一次 Warn；`SDS_MirrorCarry` 对没有自身端口的小人要求本人位于访问点命中范围（水平距离平方 ≤ 2）才允许取货；存入执行器的取货循环跳过镜像、不按真身坐标走位。`SDS_Transmission` 拒绝镜像进入小人所属 owner（背包 / 装备 / 衣物）——上手只能走 `SDS_MirrorCarry`；PUAH 适配器的候选 / 派活对镜像直接拒绝，卸货清单中的镜像引用按 `SDS_StockKey.SameAs` 映射回背包真身，避免统一决议让出后由 PUAH 自己把货送进核心 / 容器。
 
 ### 4.7 UI 面：FloatMenuOptionProvider / ITab / Dialog（原 §七）
 

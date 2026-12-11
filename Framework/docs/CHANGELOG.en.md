@@ -353,3 +353,9 @@ Release v3.3.3
 1. Hardened the manifest handling during local trading, preventing third parties from modifying the manifest and causing double display of the Hyperdimensional stock.
 2. The bottom-right button is now permanently replaced with an icon, avoiding conflicts with third-party UI MODs.
 3. Added an in-game update log notification mechanism.
+
+Updated: Dec 10, 8:02 PM
+Author: 中津静流
+Release v3.3.4
+1. Foolproof design — the hidden vault (mirror drop point) is now bound to the core interaction cell and no longer defers to surrounding cells with a self-heal mechanism running once every 600 ticks; this prevents errors when using the Hyperdimensional stock after an unknown MOD occupies the core interaction cell.
+2. Boundary fix — search and take conditions are unified following vanilla logic, avoiding the situation in item 1 where an item can be found but is unreachable, which leaves colonists endlessly retrying or waiting; when unreachable, the work is canceled and delayed per vanilla logic.

@@ -60,7 +60,8 @@ namespace SuperDimensionalStorage
             SDS_StaticState.Register(new ResetAction(SDS_PreservedBillDispatch.ResetScratch));
             SDS_StaticState.Register(new ResetAction(SDS_CellOnlyDestinationFold.Reset));
             SDS_StaticState.Register(new ResetAction(SDS_CellOnlyWorkGiverPatches.ResetDiagnostics));
-            // 静态清理登记：当前共 19 项（V4 的 12 项 + V5 的 SDS_ReadOnlyUI + W63 落点登记 + W63 诊断计数 + 端点句柄缓存 + 配料查询 scratch + 保真补料 scratch）。
+            SDS_StaticState.Register(new ResetAction(SDS_MirrorReachGate.Reset));
+            // 静态清理登记：当前共 20 项（V4 的 12 项 + V5 的 SDS_ReadOnlyUI + W63 落点登记 + W63 诊断计数 + 端点句柄缓存 + 配料查询 scratch + 保真补料 scratch + W68 可达门缓存 / 扫描作用域）。
             // §10.2 第 5 步：Vanilla 自检数据提供者（出口在 SDS.Diag）。
             SDS_SelfCheck.Register(new SDS_VanillaDiagnostics());
         }

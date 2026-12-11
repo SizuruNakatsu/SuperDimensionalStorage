@@ -130,11 +130,11 @@ namespace SuperDimensionalStorage
             }
             if (!report.HasFailures)
             {
-                Log.Message("[超维存储] 【" + report.category + "】" + report.modName
+                SDS_Diag.Message("[超维存储] 【" + report.category + "】" + report.modName
                     + "：A/B = " + report.AppliedCount + "/" + total + " 个挂点。");
                 return;
             }
-            Log.Warning("[超维存储] 【" + report.category + "】" + report.modName + "：A/B = "
+            SDS_Diag.Warning("[超维存储] 【" + report.category + "】" + report.modName + "：A/B = "
                 + report.AppliedCount + "/" + total + " 个挂点；失败 " + report.failed.Count
                 + " 个：" + string.Join("，", report.failed.ToArray()) + "。");
         }

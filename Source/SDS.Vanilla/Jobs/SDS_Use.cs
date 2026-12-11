@@ -79,7 +79,7 @@ namespace SuperDimensionalStorage
             {
                 List<FloatMenuOptionProvider> list = EnsureProviders();
                 List<string> missing = MissingExclusionNames();
-                Log.Message("[超维存储] 【使用命令】右键菜单项来源：纳入 " + list.Count
+                SDS_Diag.Message("[超维存储] 【使用命令】右键菜单项来源：纳入 " + list.Count
                     + " 个 provider / 排除表 " + ExcludedProviderNames.Count + " 类（未列出的第三方 provider 默认纳入）"
                     + (missing.Count > 0
                         ? "；排除表未命中 " + missing.Count + " 类：" + string.Join("、", missing)
@@ -322,7 +322,7 @@ namespace SuperDimensionalStorage
             {
                 // 第三方 / 异常 Job 可能没有 JobDef：按「未知使用类」处理，保留落地并撤销在途标记。
                 SDS_Rules.UnmarkProduced(landed);
-                Log.WarningOnce("[超维存储] 【使用命令】创建了无 JobDef 的任务，已按未知使用类处理："
+                SDS_Diag.WarningOnce("[超维存储] 【使用命令】创建了无 JobDef 的任务，已按未知使用类处理："
                     + (landed != null ? landed.LabelShort : "?"), 0x5D5D0011);
                 return true;
             }
@@ -338,7 +338,7 @@ namespace SuperDimensionalStorage
             }
             if (!IsKnownUseJob(created.def))
             {
-                Log.WarningOnce("[超维存储] 【使用命令】未知使用类 JobDef：" + created.def.defName
+                SDS_Diag.WarningOnce("[超维存储] 【使用命令】未知使用类 JobDef：" + created.def.defName
                     + "（已按使用处理；如需排除请更新《用得上.md》§五）", created.def.shortHash);
             }
             return true;

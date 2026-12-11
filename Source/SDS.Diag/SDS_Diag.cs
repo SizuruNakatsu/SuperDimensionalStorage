@@ -29,7 +29,7 @@ namespace SuperDimensionalStorage
 
         /// <summary>同一「消息 + 调用点 + 异常类型」只完整记录一次；第 10 / 100 / 1000 次补一条重复警告。</summary>
         [MethodImpl(MethodImplOptions.NoInlining)]
-        internal static void ErrorOnce(string message, Exception exception)
+        internal static void ErrorOnce(string message, Exception exception = null)
         {
             if (message == null)
             {
@@ -52,6 +52,46 @@ namespace SuperDimensionalStorage
             seen[key] = 1;
             EmitError("[超维存储] " + message + "（调用点：" + caller + "）"
                 + (exception != null ? "\n" + exception : string.Empty));
+        }
+
+        /// <summary>普通信息（Message）：调用方自带完整行；不去重。</summary>
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        internal static void Message(string message)
+        {
+            if (!string.IsNullOrEmpty(message))
+            {
+                EmitInfo(message);
+            }
+        }
+
+        /// <summary>普通警告（Warning）：不去重；需要「每 reason 一次」用 Warn，需要「按 key 一次」用 WarningOnce。</summary>
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        internal static void Warning(string message)
+        {
+            if (!string.IsNullOrEmpty(message))
+            {
+                EmitWarning(message);
+            }
+        }
+
+        /// <summary>按整数键一次性警告（转发 Verse.Log.WarningOnce 语义）。</summary>
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        internal static void WarningOnce(string message, int key)
+        {
+            if (!string.IsNullOrEmpty(message))
+            {
+                EmitWarningOnce(message, key);
+            }
+        }
+
+        /// <summary>普通错误（Error）：不去重；需要一次性用 ErrorOnce。</summary>
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        internal static void Error(string message)
+        {
+            if (!string.IsNullOrEmpty(message))
+            {
+                EmitError(message);
+            }
         }
 
         /// <summary>行为回退（Error 级）：只允许 Core / Vanilla 调用，Compat 不得调用。</summary>
@@ -220,6 +260,30 @@ namespace SuperDimensionalStorage
         private static void EmitInfoCore(string line)
         {
             Log.Message(line);
+        }
+
+        internal static void EmitWarningOnce(string line, int key)
+        {
+            try { EmitWarningOnceCore(line, key); }
+            catch (Exception) { }
+        }
+
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        private static void EmitWarningOnceCore(string line, int key)
+        {
+            Log.WarningOnce(line, key);
+        }
+
+        internal static void EmitErrorOnce(string line, int key)
+        {
+            try { EmitErrorOnceCore(line, key); }
+            catch (Exception) { }
+        }
+
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        private static void EmitErrorOnceCore(string line, int key)
+        {
+            Log.ErrorOnce(line, key);
         }
     }
 }

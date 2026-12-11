@@ -89,7 +89,7 @@ csproj 为 SDK 风格通配编译（无显式 Compile 项），子目录自动�
 2. 构建：`dotnet build -p:GameDir=D:\RimWorld`，0 警告 0 错误；
 3. 5 个校验脚本全部通过：`CheckRuleIds / CheckPatchInventory / CheckCompatSurface / CheckAssemblyBoundaries / DumpPublicSurface -Check`（在 `Source/Tools` 下运行）；
 4. 135 条单测全部通过；
-5. 抽查：`SDS_PatchInstallerImpl` 安装日志仍报 112/112；类型命名空间仍为 `SuperDimensionalStorage`；公开面基线 diff 为空；
+5. 抽查：`SDS_PatchInstallerImpl` 安装日志仍报 116/116；类型命名空间仍为 `SuperDimensionalStorage`；公开面基线 diff 为空；
 6. （若批准第四步）逐个拆千行大文件，每拆一个重复 2–4 步。
 
 ## 七、相关事项状态（2026-11-12）

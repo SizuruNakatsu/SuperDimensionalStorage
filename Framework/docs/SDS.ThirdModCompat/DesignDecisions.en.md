@@ -18,7 +18,7 @@
 | EE dynamic inventory 3 rows | The old PatchInventory registered 3 rows for EE (including the `AddItemsToTransferables` injection gate); the first two rows are `TryPatch` calls and the 3rd is the gate consumption, now backed by `SDS_CompatGates` | Aligned |
 | Report hub migration | The old `SDS_CompatReports.cs` lived in the compat layer; it now belongs to `SDS.Diag`, with writes allowed only on the main thread and Bootstrap reading snapshots | Done |
 | Priority | Hook points uniformly use `Priority.Low`, letting third-party originals run first with adapters as fallback; EE's `TryAccept` Prefix is the exception at `High` | Done |
-| Dynamic patch accounting | Third-party hook points are not counted in Vanilla's 112 attribute patch classes; they are recorded only in the PatchInventory.en.md dynamic section | `CheckPatchInventory.ps1` |
+| Dynamic patch accounting | Third-party hook points are not counted in Vanilla's 116 attribute patch classes; they are recorded only in the PatchInventory.en.md dynamic section | `CheckPatchInventory.ps1` |
 
 ## 2. Old Implementation → New Implementation: Differences and Pitfalls
 
@@ -68,7 +68,7 @@ Old implementation: the old version's return used `SDS_StockKey.FromThing(thing)
 | Core rules must not be polluted | Adapters provide only facts (own counts / externally available counts / per-cycle usage); they do not compute shortfalls, pick endpoints, or debit the ledger | `SDS_ModCompat_MiliraExpanded` calls only `SDS_API.TryPlan*`; `SDS_CompatBillSupply` reuses the vanilla ingredient-selection algorithm |
 | Zero impact when target mods are absent | `IsTargetLoaded` only probes by type name; Bootstrap does not call `Apply` when it fails, creates no Harmony instance, and generates no hook points | `SDS_CompatLoader.Process` (returns directly on `!targetLoaded`) |
 
-- The 112 attribute patch classes are all in `SDS.Vanilla`; this module has no `[HarmonyPatch]` classes. Patch ownership: ModuleRules.en.md 7.
+- The 116 attribute patch classes are all in `SDS.Vanilla`; this module has no `[HarmonyPatch]` classes. Patch ownership: ModuleRules.en.md 7.
 - If third-party translation were written into Core: S16 would gain a second implementation, endpoint ordering would gain third-party special cases, and transactions would gain a second write path — a direct violation of E7.
 - The second purpose of a separate assembly is "mods that are not installed never enter compilation": `SDS.ThirdModCompat.csproj` references only `SDS.Contracts` / `SDS.Diag` / `SDS.Api` and Harmony, with no third-party dlls.
 
@@ -125,7 +125,7 @@ Responsibilities and signatures: section A of Interfaces.en.md and the responsib
    - Approach: `TryPatch` failures only report missing; instantiation / identity read / target detection / `Apply` exceptions during the scan phase are each logged once and processing continues.
    - Rationale: the compat layer is an optional enhancement; one third party's version change must not keep the whole mod from starting; `SDS_Diag.Fail` is forbidden in this module (ModuleRules.en.md 6.6).
    - Cost: features degrade silently; "detected, hook points 0/N" is visible only from the startup report and `SDS_CompatReportHub`.
-5. Dynamic patches are not counted in the 112
+5. Dynamic patches are not counted in the 116
    - Approach: all 9 adapters use runtime `harmony.Patch` and no `[HarmonyPatch]` attribute classes are written.
    - Rationale: `SDS_PatchInstaller` scans only `SDS.Vanilla`; third-party hook points vary with whether target mods are present and cannot enter a fixed baseline (ModuleRules.en.md 7).
    - Cost: the patch inventory cannot see these hook points; they are only readable from each `TryApply`'s hook point names and `SDS_CompatPatchReport`.

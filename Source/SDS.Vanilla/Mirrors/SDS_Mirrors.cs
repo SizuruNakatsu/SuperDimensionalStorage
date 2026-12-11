@@ -829,9 +829,7 @@ namespace SuperDimensionalStorage
                 }
             }
 
-            IntVec3 preferred = PreferredMirrorCell(map, anchorThing, out Thing usedAnchor);
-            Building_SDS_Vault vault = Building_SDS_Vault.EnsureOn(map, preferred, usedAnchor,
-                out cell);
+            Building_SDS_Vault vault = Building_SDS_Vault.EnsureOn(map, anchorThing, out cell);
             if (vault == null || !cell.IsValid)
             {
                 SDS_Diag.Fail("镜像/金库落点不可用", SDS_Diag.Ctx(map, null, null, null,
@@ -841,6 +839,27 @@ namespace SuperDimensionalStorage
                 return false;
             }
             return true;
+        }
+
+        /// <summary>
+        /// W37：金库落点自愈的 600 tick 巡检入口（由 `SDS_GameComponent_Grid` 驱动）。
+        /// 只在本图有镜像时转发给 `Building_SDS_Vault.EnforceAccessInvariant`（空间可用性由那一处判定）；
+        /// 落点优先级与早退条件全部在那一处实现，这里不定义第二套规则。
+        /// </summary>
+        internal static void EnforceVaultAccessInvariant(Map map)
+        {
+            if (!HasAnyMirrorOn(map))
+            {
+                return;
+            }
+            try
+            {
+                Building_SDS_Vault.EnforceAccessInvariant(map);
+            }
+            catch (Exception e)
+            {
+                SDS_Diag.ErrorOnce("金库落点不变量巡检失败（已忽略）", e);
+            }
         }
 
         /// <summary>
@@ -1281,47 +1300,8 @@ namespace SuperDimensionalStorage
             MarkChanged();
         }
 
-        /// <summary>
-        /// 金库落点优先级：当前锚点（运行期沿用 / 读档后由暴露锚点给出）
-        /// → 核心交互点 → 锚点交互点 → 殖民者所在地 → 其它 Pawn → 地图中心。
-        /// 只返回「该格当前可放金库」的候选；都不可用时交给 FindVaultCell 兜底。
-        /// </summary>
-        private static IntVec3 PreferredMirrorCell(Map map, Thing anchorThing, out Thing usedAnchor)
-        {
-            usedAnchor = anchorThing;
-            if (map == null)
-            {
-                return IntVec3.Invalid;
-            }
-            IntVec3 cell = AccessCellFor(map, anchorThing);
-            if (cell.IsValid && Building_SDS_Vault.IsFreeCell(map, cell))
-            {
-                return cell;
-            }
-            List<Thing> anchors = new List<Thing>();
-            SDS_Exposure.AppendExposureAnchors(map, anchors);
-            for (int i = 0; i < anchors.Count; i++)
-            {
-                Thing candidate = anchors[i];
-                IntVec3 candidateCell = AccessCellFor(map, candidate);
-                if (candidateCell.IsValid && Building_SDS_Vault.IsFreeCell(map, candidateCell))
-                {
-                    usedAnchor = candidate;
-                    return candidateCell;
-                }
-            }
-            return cell.IsValid ? cell : map.Center;
-        }
-
-        private static IntVec3 AccessCellFor(Map map, Thing thing)
-        {
-            if (map == null || thing == null)
-            {
-                return IntVec3.Invalid;
-            }
-            IntVec3 cell = SDS_EndpointHandle.AccessCellOf(thing);
-            return cell.IsValid && cell.InBounds(map) ? cell : IntVec3.Invalid;
-        }
+        // W37 的金库落点优先级（核心交互格 → 带芯片殖民者所在地）只在
+        // Building_SDS_Vault.ResolveVaultCell 实现；本类只负责给出锚点身份与同步触发。
     }
 
     /// <summary>
@@ -1631,7 +1611,7 @@ namespace SuperDimensionalStorage
             // 这里必须拦截，否则会二次扣账并再次触发 Job 收口（Cleanup → Destroy 递归）。
             if (SDS_MirrorRegistry.IsClosing(thing))
             {
-                Log.WarningOnce("[超维存储] 外部销毁重入已拦截（外层事务继续）：" + thing.ToStringSafe(),
+                SDS_Diag.WarningOnce("[超维存储] 外部销毁重入已拦截（外层事务继续）：" + thing.ToStringSafe(),
                     thing.thingIDNumber ^ 0x5D1904);
                 return false;
             }
@@ -1660,7 +1640,7 @@ namespace SuperDimensionalStorage
             }
             if (!settled)
             {
-                Log.WarningOnce("[超维存储] 外部销毁镜像被拒绝（W19 fail-closed）：" + thing.ToStringSafe(),
+                SDS_Diag.WarningOnce("[超维存储] 外部销毁镜像被拒绝（W19 fail-closed）：" + thing.ToStringSafe(),
                     thing.thingIDNumber ^ 0x5D1901);
                 return false;
             }
@@ -1688,7 +1668,7 @@ namespace SuperDimensionalStorage
             SDS_MirrorRegistry.Unmark(thing);
             SDS_MirrorService.MarkChanged();
             SDS_MirrorService.NotifyStockChanged();
-            Log.WarningOnce("[超维存储] 外部销毁镜像已扣账：" + consumed + " × "
+            SDS_Diag.WarningOnce("[超维存储] 外部销毁镜像已扣账：" + consumed + " × "
                 + thing.def.defName + "（W19）", key.GetHashCode() ^ map.uniqueID);
             return true;
         }
@@ -1703,7 +1683,7 @@ namespace SuperDimensionalStorage
             if (!SDS_Rules.TryGetStockKey(thing, out SDS_StockKey key) || key == null || key.preserved
                 || !SDS_Rules.TryConsumeMirror(thing, out int consumed, out SDS_StockVitals vitals))
             {
-                Log.WarningOnce("[超维存储] 外部销毁镜像被拒绝（W19 fail-closed）：" + thing.ToStringSafe(),
+                SDS_Diag.WarningOnce("[超维存储] 外部销毁镜像被拒绝（W19 fail-closed）：" + thing.ToStringSafe(),
                     thing.thingIDNumber ^ 0x5D1901);
                 return false;
             }
@@ -1714,7 +1694,7 @@ namespace SuperDimensionalStorage
             state.consumed = consumed;
             state.vitals = vitals;
             state.active = true;
-            Log.WarningOnce("[超维存储] 外部销毁镜像（收口事务内）已扣账：" + consumed + " × "
+            SDS_Diag.WarningOnce("[超维存储] 外部销毁镜像（收口事务内）已扣账：" + consumed + " × "
                 + thing.def.defName + "（W19）", thing.thingIDNumber ^ 0x5D1905);
             return true;
         }
@@ -1739,7 +1719,7 @@ namespace SuperDimensionalStorage
                 SDS_Rules.ReturnVirtualCount(state.key, state.consumed, state.vitals);
                 SDS_MirrorRegistry.Mark(thing);
                 SDS_MirrorService.MarkChanged();
-                Log.WarningOnce("[超维存储] 外部销毁未生效（已回滚账本）：" + thing.ToStringSafe(),
+                SDS_Diag.WarningOnce("[超维存储] 外部销毁未生效（已回滚账本）：" + thing.ToStringSafe(),
                     state.key.GetHashCode() ^ 0x5D1902);
             }
             catch (Exception e)

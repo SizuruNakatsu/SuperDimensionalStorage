@@ -21,9 +21,10 @@
 ## 三、硬约束
 
 - 旧档 → 新版必须可读；数据不丢优先于格式不变（W26）。
-- 112 个特性补丁类 + 29 个注册表条目必须全部保留；补丁只在 Vanilla / ThirdModCompat。
+- 116 个特性补丁类 + 29 个注册表条目必须全部保留；补丁只在 Vanilla / ThirdModCompat。
 - 数量守恒：虚拟 + 保真 + 地图实物 + 容器实物不丢失、不重复。
 - 运行期静态缓存必须经 `SDS.Diag` 的注册制清理（E1）。
+- **日志出口唯一**：`Verse.Log` / `Debug.Log` 只允许 `SDS.Diag` 调用；其它程序集只能调用 `SDS_Diag`（Contracts 无 Diag 引用，经 `SDS_Log` → `ISDS_LogSink` → `SDS_LogSinkImpl` 转发）。三层门禁：①编译期 `Microsoft.CodeAnalysis.BannedApiAnalyzers` + `Source/Tools/BannedSymbols.txt`（`T:Verse.Log` / `T:UnityEngine.Debug`，RS0030 = error，除 SDS.Diag 与测试）；②源码 `CheckAssemblyBoundaries.ps1` §11；③构建产物 `Tools/IlLogGuard` 扫 DLL 元数据 MemberRef。
 - 兼容层只经 `SDS.Api` / `SDS.Contracts` / `SDS.Diag`（E6）；每个第三方入口只有一条写接管路径（E7）。
 
 ## 四、依赖方向
@@ -104,8 +105,8 @@ SDS.ThirdModCompat → SDS.Api + SDS.Contracts + SDS.Diag（+ Harmony）
 
 ## 七、补丁归属
 
-- 112 个特性补丁类全部在 Vanilla；29 个注册表条目（19 镜像守卫 + 10 投影 owner）也在 Vanilla。
-- 9 个第三方适配器的补丁是动态 `harmony.Patch`，全部归 `SDS.ThirdModCompat`；不计入 112。
+- 116 个特性补丁类全部在 Vanilla；29 个注册表条目（19 镜像守卫 + 10 投影 owner）也在 Vanilla。
+- 9 个第三方适配器的补丁是动态 `harmony.Patch`，全部归 `SDS.ThirdModCompat`；不计入 116。
 - `SDS_PatchInstallerImpl` 只扫描 `SDS.Vanilla` 程序集。
 - 补丁类名保持不变；`PatchInventory.zh-CN.md` 只增加「所属程序集」列。
 
@@ -141,18 +142,19 @@ SDS.ThirdModCompat → SDS.Api + SDS.Contracts + SDS.Diag（+ Harmony）
 |---|---|---|
 | `CheckRuleIds.ps1` | 规则 ID 与代码锚点 | 每次 L2 变更提交前 |
 | `CheckRuleSingleSource.ps1` | 规则唯一实现：每条 `// RULE:<ID>` 标记必须恰有一处且落在登记文件；Vanilla / Compat 禁止重复 `min(…, available)` / `total − reserved` 算式；分散型规则（W1 / W30+W54 / W38–W48）的关键原语只允许登记文件调用；Compat 禁止直连 Core / Ledger / Vanilla | 每次改规则实现 / L2 变更前 |
-| `CheckPatchInventory.ps1` | 按程序集对账；Vanilla 112；第三方适配器动态挂点白名单 | 每次改补丁 / 挂点后 |
+| `CheckPatchInventory.ps1` | 按程序集对账；Vanilla 116；第三方适配器动态挂点白名单 | 每次改补丁 / 挂点后 |
 | `CheckCompatSurface.ps1` | 仅允许 Api / Contracts / Diag；禁止 Core / Vanilla；适配器不得调用 `SDS_Diag.Fail` | 每次改兼容层 / 桥面后 |
-| `CheckAssemblyBoundaries.ps1` | 程序集引用图 + 类型级白名单 + 独立规则 + `InternalsVisibleTo` + `SDS_Host.Install` / `SDS_Config.Current` 写入点 | 每次改程序集引用 / 公开面后 |
+| `CheckAssemblyBoundaries.ps1` | 程序集引用图 + 类型级白名单 + 独立规则 + `InternalsVisibleTo` + `SDS_Host.Install` / `SDS_Config.Current` 写入点 + 日志出口唯一（`Verse.Log` 仅 SDS.Diag） | 每次改程序集引用 / 公开面 / 日志调用后 |
 | `DumpPublicSurface.ps1` | 公开面清单：从 `*_API*.cs` 提取公开类型 / 成员；`-Write` 更新 `Tools/PublicSurface/` 基线，`-Check` 与基线对账 | 每次改 `*_API*.cs` 或公开面后 |
-| `BuildModule.ps1` | 构建范围（E11）：用 `Tools/.build-state.json` 记录各模块源码 / 公开面 / DLL 指纹与 GameDir / props / SDK / 引用程序集指纹；源码未变且 DLL 指纹一致则跳过，源码未变但 DLL 指纹不一致则拒绝；只按 ProjectReference 拓扑构建源码变化的模块（逐个 `--no-dependencies`），源码未变的 DLL 不得被重写；引用态变化需 `-AcknowledgeReferenceChange`，公开面变化或 `InternalsVisibleTo` 友元耦合导致的依赖重编需 `-AllowChanged`，显式全量重编用 `-ForceRebuild`；`-InitializeState` 只建基线不构建，`-DryRun` 只打印计划；构建后仍按 SHA256 复核并回滚未批准变化 | 每次构建 |
+| `BuildModule.ps1` | 构建范围（E11）：用 `Tools/.build-state.json` 记录各模块源码 / 公开面 / DLL 指纹与 GameDir / props / SDK / 引用程序集指纹；源码未变且 DLL 指纹一致则跳过，源码未变但 DLL 指纹不一致则拒绝；只按 ProjectReference 拓扑构建源码变化的模块（逐个 `--no-dependencies`），源码未变的 DLL 不得被重写；引用态变化需 `-AcknowledgeReferenceChange`，公开面变化或 `InternalsVisibleTo` 友元耦合导致的依赖重编需 `-AllowChanged`，显式全量重编用 `-ForceRebuild`；`-InitializeState` 只建基线不构建，`-DryRun` 只打印计划；构建后仍按 SHA256 复核并回滚未批准变化；最后调用 `Tools/IlLogGuard` 校验产物日志出口 | 每次构建 |
 | `TestModule.ps1` | 测试构建范围：可选先调 `BuildModule.ps1`（引用态变化的确认 `-AcknowledgeReferenceChange` 透传），随后只构建测试工程（`--no-dependencies`），前后比对 `超维存储/Assemblies/*.dll` SHA256；任何生产 DLL 变化退出码 1；通过后 `dotnet test --no-build --no-restore` | 每次跑测试 |
 
 ## 十一、硬验收
 
-- 行为一致：五轴手工矩阵；112 个 Vanilla 补丁 A/B = 112/112；每个第三方适配器单独 A/B；数量守恒。
+- 行为一致：五轴手工矩阵；116 个 Vanilla 补丁 A/B = 116/116；每个第三方适配器单独 A/B；数量守恒。
 - 旧档可读：存档锁定清单（《ModuleInterfaces.zh-CN.md》八）全部恢复；未解析 def 保留；保真真身不丢；预留 / 回收 / 受保护输出审计恢复。
 - 结构校验：模块引用图单向；禁止符号为 0；新档保存 → 读回 → 再保存节点名与字段名逐字一致。
+- 日志出口：编译期 `RS0030 = 0`（除 SDS.Diag 外的项目无 `Verse.Log` / `UnityEngine.Debug`）；`IlLogGuard` 通过（生产 DLL 元数据无 `Verse.Log` / `UnityEngine.Debug`）。
 
 ## 十二、文档地图
 
@@ -164,7 +166,7 @@ SDS.ThirdModCompat → SDS.Api + SDS.Contracts + SDS.Diag（+ Harmony）
 | [ModuleInterfaces.zh-CN.md](ModuleInterfaces.zh-CN.md) | 跨模块共享契约索引、适配器桥登记、存档锁定清单 | 跨模块改动时 |
 | [DataFlow.zh-CN.md](DataFlow.zh-CN.md) | 主流程的数据形态与流向（不定义规则、不复述字段） | 理清链路 / 改跨模块数据时 |
 | [RuleIndex.zh-CN.md](RuleIndex.zh-CN.md) | 规则 ID ↔ 规范句 ↔ 权威文档 ↔ 代码锚点 ↔ 机器校验（登记处，不定义规则） | 改规则 / L2 提交前 |
-| [PatchInventory.zh-CN.md](PatchInventory.zh-CN.md) | 112 特性补丁 + 29 注册表条目 + 动态补丁登记（`CheckPatchInventory.ps1` 读取） | 改补丁 |
+| [PatchInventory.zh-CN.md](PatchInventory.zh-CN.md) | 116 特性补丁 + 29 注册表条目 + 动态补丁登记（`CheckPatchInventory.ps1` 读取） | 改补丁 |
 | [PublicAPI.zh-CN.md](PublicAPI.zh-CN.md) | 五轴契约、调用方上下文、桥派生表（`CheckCompatSurface.ps1` 读取） | 改 Api / 适配器 |
 | [DiagnosticsCoverage.zh-CN.md](DiagnosticsCoverage.zh-CN.md) | 诊断能力对账与指标（`CheckPatchInventory.ps1` 对账） | 改日志 / 补丁 |
 | [PerformanceOptimizationStrategy.zh-CN.md](PerformanceOptimizationStrategy.zh-CN.md) | 已落地性能机制、缓存 / tick 预算与 R1–R14 / W1–W16 不变量的具体数据 | 改读侧 / 缓存 / 事务实现时 |

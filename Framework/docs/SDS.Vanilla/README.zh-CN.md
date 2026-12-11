@@ -10,7 +10,7 @@
 | 建筑 / 端口 | 核心、锚点、稳固装置、隐藏金库；`ISDS_StorageEndpoint` 原版容器契约 | `SDS_Buildings.cs` |
 | 端点句柄 / 缓冲 | 建筑与 Pawn 共用句柄；`SDS_EndpointBuffer` 输入缓冲与即时数字化 | `SDS_EndpointHandle.cs`、`SDS_EndpointBuffer.cs`、`SDS_EndpointUtility.cs` |
 | 镜像 / 投影 / 暴露 / 访问点 | 每图每键镜像、投影 owner、财富与资源条口径、访问点距离、非玩家取用门（S18）、优先级流出（W52） | `SDS_Mirrors.cs`、`SDS_Projection.cs`、`SDS_Exposure.cs`、`SDS_AccessPoints.cs`、`SDS_AccessRules.cs` |
-| 112 个特性补丁 | 原版接缝、搜索、可及性、交易、编成 / 装载、保真桥、UI、热键 | 见《PatchInventory.zh-CN.md》统计节 |
+| 116 个特性补丁 | 原版接缝、搜索、可及性、交易、编成 / 装载、保真桥、UI、热键 | 见《PatchInventory.zh-CN.md》统计节 |
 | 29 个注册表条目 | 19 镜像守卫 + 10 投影 owner，由 `SDS_PatchInstaller` 动态安装 | `SDS_MirrorGuardRegistry.cs`、`SDS_ProjectionOwnerBridge.cs` |
 | JobDriver / Thing / Comp | 存入 / 取货 / 保真取料驱动、代理物、芯片组件、附加光效 | `SDS_Destinations.cs`、`SDS_CaravanTransport.cs`、`SDS_PreservedBill.cs`、`SDS_Proxies.cs`、`SDS_Implants.cs`、`SDS_Comp_DrawExtraOverlay.cs` |
 | UI / 热键 | 侧边栏、输出对话框、存入筛选 ITab、放置器、播放设置、工作报表 | `SDS_UI.cs`、`Window_SuperSpace.cs`、`Window_SDS_OutputDialog.cs`、`SDS_ITab_DepositFilter.cs`、`SDS_Hotkeys.cs`、`SDS_Use.cs` |
@@ -46,7 +46,7 @@
 | 文档 | 用途 |
 |---|---|
 | [Interfaces.zh-CN.md](Interfaces.zh-CN.md) | public 签名、消费的 Contracts / Host / Core 面、调用关系、原版流程接入总览（§4.0）与原版支持（§4.1–4.15）、第三方支持 |
-| [Rules.zh-CN.md](Rules.zh-CN.md) | V1–V13 可检查规则、补丁与存档约束、S 系搜索规则、静态清理 19 项、规则 ID 正文（§十）、镜像可见性结论（§十一） |
+| [Rules.zh-CN.md](Rules.zh-CN.md) | V1–V13 可检查规则、补丁与存档约束、S 系搜索规则、静态清理 20 项、规则 ID 正文（§十）、镜像可见性结论（§十一） |
 | [DesignDecisions.zh-CN.md](DesignDecisions.zh-CN.md) | 为什么这么做：历史决策与坑、旧实现到新实现的差异、设计取舍 |
 | [CompatibilityRetirement.zh-CN.md](CompatibilityRetirement.zh-CN.md) | 旧档兼容项台账：支持窗口（2.4 起）、每项只对哪些档有意义、判定与退役前置 |
 | [SplitPlan.zh-CN.md](SplitPlan.zh-CN.md) | 目录重组（9 职责簇）与可选大文件拆小的方案与依据；评估 Vanilla 体积时读 |

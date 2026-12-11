@@ -22,11 +22,11 @@
 | # | 决策 / 坑 | 结论与来源 |
 |---|---|---|
 | 1 | `ErrorOnce` 自建 key，不直接调用 `Verse.Log.ErrorOnce` | 旧实现注释明确：key 必须包含「消息 + 调用点 + 异常类型」，避免不同位置的同类错误被一并静默；同时需要第 10 / 100 / 1000 次补记（`SDS_Mod.cs:932–935, 943–949`）。公共门面与 Impl 入口必须 `NoInlining`，跳帧按「门面 + Impl」两层计；新增代理层必须同步复核（`DiagCallerTests.ErrorOnce_KeyUsesRealCallSite`）。与 `Verse.Log.ErrorOnce(string, int)` 在「永久静默 / 仅整数 key」上的逐行差异（待补） |
-| 2 | 没有 `SDS_Diag.Message` | 普通信息不需要去重、节流与上下文；门面化会诱导把正常工作写进日志（`SDS_Mod.cs:984–986`、`DiagnosticsCoverage.zh-CN.md` §一「为什么取消普通工作日志」） |
+| 2 | 早期刻意不提供 `SDS_Diag.Message`（普通信息直接 `Log.Message`） | 2026-12-10 起为「日志出口唯一」改为提供 `Message` / `Warning` / `WarningOnce` / `Error`：其它程序集一律不得直接调用 `Verse.Log`。普通工作日志仍按《DiagnosticsCoverage.zh-CN.md》§零静默，约束落在诊断口径而不是 API 缺失；`Warn` 的 reason 去重语义不变 |
 | 3 | `ResetAll` 返回 `int` 而不是 `bool` | 启动日志要输出「登记 N / 清理 M / 失败 K」，`bool` 无法表达部分成功（旧 `SDS_StaticState.cs:18–51`；新 `SDS_StaticState.cs:41–62`） |
 | 4 | 断言签名只用 Contracts 基础类型 | Diag 看不到 Core 的 `SDS_WithdrawTransaction`；压成 `id + 阶段枚举` 后 Core 可调用且不产生反向引用，代价是只能报 id（`SDS_Invariants.cs:39–67`） |
 | 5 | `[Conditional("DEBUG")]` 标两处 | 只标 internal 实现，Release 仍保留公共调用与参数求值；公共门面与实现都标，调用点才整条剥离（`SDS.Diag_API.cs:44–58`、`SDS_Invariants.cs:32,48,65`） |
-| 6 | `Emit*` 吞掉写入异常，`Log.*` 放 `NoInlining` 内核 | 无宿主（单测 / 早期加载）时日志不可用；JIT 解析 `Assembly-CSharp` 失败也必须落在 `try` 内，不能让诊断反过来中断业务（`SDS_Diag.cs:185–223`） |
+| 6 | `Emit*` 吞掉写入异常，`Log.*` 放 `NoInlining` 内核 | 无宿主（单测 / 早期加载）时日志不可用；JIT 解析 `Assembly-CSharp` 失败也必须落在 `try` 内，不能让诊断反过来中断业务（`SDS_Diag.cs:198–289`） |
 | 7 | 报告在 `Register` 时值拷贝 | 旧 Hub 持有适配器报告引用，拆开后 DTO 必须 `public` 且 Bootstrap 不能持有活对象；读侧再 `Snapshot` 深拷贝（`SDS_CompatReports.cs:50–82`） |
 | 8 | 登记表不随 `ResetAll` 清空 | 重新登记只发生在下一次启动；`ResetAll` 只清进程级静态缓存，不清 `SDS_Ledger` / `SDS_VanillaState` 实例（`SDS_StaticState.cs:37–40`；《ModuleInterfaces.zh-CN.md》二·2.2） |
 | 9 | 旧 18 项 → 新动态项数 | 旧 `ResetAll` 直接调用 18 个静态类；当前由 Rules 5 + Vanilla 19 + 已启用适配器 2（CE / Milira）构成（共 26 项），启动「登记 N」会随实际启用变化（`SDS_StaticState.cs`；《ModuleResponsibilities.zh-CN.md》四） |

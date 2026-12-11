@@ -16,6 +16,20 @@ namespace SuperDimensionalStorage
         internal PathEndMode endMode;
     }
 
+    /// <summary>访问点解析失败原因（W54 拒绝诊断）：None 表示成功。</summary>
+    internal enum SDS_AccessDenyReason
+    {
+        None = 0,
+        /// <summary>本图没有任何可用端点候选（G 关闭 / 端口离线 / 无端点）。</summary>
+        NoPort,
+        /// <summary>S18 阵营门拒绝。</summary>
+        FactionGate,
+        /// <summary>有端点，但全部不可达。</summary>
+        Unreachable,
+        /// <summary>解析过程异常（已由 ErrorOnce 记录堆栈）。</summary>
+        Error,
+    }
+
     /// <summary>
     /// 访问点解析器：镜像的"有效距离 / 可达"唯一口径。
     /// 只按距离比较，无迟滞系数；端点版本或 60 tick 失效。
@@ -63,6 +77,7 @@ namespace SuperDimensionalStorage
             internal int tick;
             internal int version;
             internal SDS_AccessPoint point;
+            internal SDS_AccessDenyReason reason;
         }
 
         private static readonly Dictionary<Map, MapEntry> cache = new Dictionary<Map, MapEntry>();
@@ -119,6 +134,34 @@ namespace SuperDimensionalStorage
             {
                 SDS_AccessPoint point = points[i];
                 if (point != null && point.cell == cell)
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        /// <summary>该访问点是否来自建筑端点（非 Pawn）。W52 流出与金库 C2 落点共用此判据。</summary>
+        internal static bool IsBuildingEndpoint(SDS_AccessPoint point)
+        {
+            return point != null && point.thing != null && !(point.thing is Pawn);
+        }
+
+        /// <summary>
+        /// 本图是否存在可用的建筑端点（非 Pawn）。
+        /// W52 流出与金库 C2 自愈共用此判据：Pawn 端点的访问格随人移动，
+        /// 不能作为稳定落点或稳定流出的前提。
+        /// </summary>
+        internal static bool HasBuildingAccessPoint(Map map)
+        {
+            List<SDS_AccessPoint> points = GetPoints(map);
+            if (points == null)
+            {
+                return false;
+            }
+            for (int i = 0; i < points.Count; i++)
+            {
+                if (IsBuildingEndpoint(points[i]))
                 {
                     return true;
                 }
@@ -231,7 +274,18 @@ namespace SuperDimensionalStorage
         internal static bool TryGetNearestReachableAccess(IntVec3 from, Map map,
             TraverseParms traverseParams, out SDS_AccessPoint point)
         {
+            return TryGetNearestReachableAccess(from, map, traverseParams, out point, out _);
+        }
+
+        /// <summary>
+        /// 带失败原因的版本（W54 拒绝诊断）：成功时 reason = None；
+        /// 失败时区分「无端点候选 / 阵营门 / 全部不可达 / 解析异常」。
+        /// </summary>
+        internal static bool TryGetNearestReachableAccess(IntVec3 from, Map map,
+            TraverseParms traverseParams, out SDS_AccessPoint point, out SDS_AccessDenyReason reason)
+        {
             point = null;
+            reason = SDS_AccessDenyReason.NoPort;
             if (map == null)
             {
                 return false;
@@ -239,6 +293,7 @@ namespace SuperDimensionalStorage
             // S18：非玩家派系不解析隐藏库存的访问点；先于缓存判断，保证设置热切换立即生效。
             if (SDS_AccessRules.BlocksNonPlayer(traverseParams.pawn))
             {
+                reason = SDS_AccessDenyReason.FactionGate;
                 return false;
             }
             // 自身端口不做缓存：访问格随本人移动，缓存一个旧格会让“原地取货”失效。
@@ -252,18 +307,21 @@ namespace SuperDimensionalStorage
                     cell = self.AccessCell,
                     endMode = self.AccessMode
                 };
+                reason = SDS_AccessDenyReason.None;
                 return true;
             }
+            ReachEntry entry = null;
             try
             {
                 int now = GenTicks.TicksGame;
                 int version = SDS_Rules.EndpointVersion;
                 ReachKey key = new ReachKey { map = map, root = from, parms = traverseParams };
-                if (reachCache.TryGetValue(key, out ReachEntry entry) && entry != null
+                if (reachCache.TryGetValue(key, out entry) && entry != null
                     && entry.version == version && entry.tick <= now
                     && now - entry.tick <= ReachCacheTicks)
                 {
                     point = entry.point;
+                    reason = entry.reason;
                     return point != null;
                 }
                 if (entry == null)
@@ -278,7 +336,11 @@ namespace SuperDimensionalStorage
                 entry.tick = now;
                 entry.version = version;
                 entry.point = FindNearestAccess(from, map, true, traverseParams);
+                entry.reason = entry.point != null
+                    ? SDS_AccessDenyReason.None
+                    : ResolveDenyReason(map);
                 point = entry.point;
+                reason = entry.reason;
                 if (reachCache.Count > ReachCacheMaxEntries)
                 {
                     PruneReachCache(now, version);
@@ -288,9 +350,24 @@ namespace SuperDimensionalStorage
             catch (Exception e)
             {
                 SDS_Diag.ErrorOnce("最近可达访问点查询失败（本次按不可达处理）", e);
+                // 负结果缓存也要带上原因，保证「point == null ⇔ reason != None」。
+                if (entry != null && entry.point == null)
+                {
+                    entry.reason = SDS_AccessDenyReason.Error;
+                }
                 point = null;
+                reason = SDS_AccessDenyReason.Error;
                 return false;
             }
+        }
+
+        /// <summary>失败归因：没有候选端点 → NoPort；有候选但全部不可达 → Unreachable。</summary>
+        private static SDS_AccessDenyReason ResolveDenyReason(Map map)
+        {
+            List<SDS_AccessPoint> points = GetPoints(map);
+            return points == null || points.Count == 0
+                ? SDS_AccessDenyReason.NoPort
+                : SDS_AccessDenyReason.Unreachable;
         }
 
         private static void PruneReachCache(int now, int version)
@@ -320,12 +397,21 @@ namespace SuperDimensionalStorage
         /// <summary>给 Job 适配器 / 保真桥用：该小人此刻的取货点（唯一规则见 TryGetNearestReachableAccess）。</summary>
         internal static bool TryGetNearestReachable(Pawn pawn, out SDS_AccessPoint point)
         {
+            return TryGetNearestReachable(pawn, out point, out _);
+        }
+
+        /// <summary>带失败原因的版本（W54 拒绝诊断），规则与无 reason 版本完全一致。</summary>
+        internal static bool TryGetNearestReachable(Pawn pawn, out SDS_AccessPoint point,
+            out SDS_AccessDenyReason reason)
+        {
             point = null;
+            reason = SDS_AccessDenyReason.NoPort;
             if (pawn == null || !pawn.Spawned || pawn.Map == null)
             {
                 return false;
             }
-            return TryGetNearestReachableAccess(pawn.Position, pawn.Map, TraverseParms.For(pawn), out point);
+            return TryGetNearestReachableAccess(pawn.Position, pawn.Map, TraverseParms.For(pawn),
+                out point, out reason);
         }
     }
 }

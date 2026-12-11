@@ -18,7 +18,7 @@
 | D9 | 注册点与项数：Rules 5 / Vanilla 19 / CE 与 Milira 各 1（共 26 项） | `SDS_RulesImpl.cs:774–788` 的 `RegisterAll`；`SDS_Vanilla.cs:37–66`；两个适配器 `Apply` 成功后 `Register(this)` | 源码 grep 计数；`VanillaContractTests.Vanilla_RegisterAll_IsIdempotent`；`CompatAdapterTests.CeAndMilira_DeclareStaticCleanup` | 通过 |
 | D10 | 报告只能主线程写且 Bootstrap 读快照 | Hub 内部 `List` 无锁；写侧只有适配器 `Apply`；Bootstrap 主线程直接 `LogAll`（需取数时用 `Snapshot` 深拷贝） | 人工（线程约束）；`CompatReportTests.Hub_SnapshotIsDeepCopy` 验证深拷贝 | 人工 + 测试 |
 | D11 | 报告 DTO 不含 Harmony 类型 | `SDS_CompatReports.cs` 的 DTO 只含基础类型 | `CompatReportTests.ReportDtos_OnlyPrimitiveAndStringListMembers` | 通过 |
-| D12 | 没有 `SDS_Diag.Message` | `SDS_Diag.cs` 无 `public static void Message` | `DiagCallerTests.Diag_HasNoMessageFacade` | 通过 |
+| D12 | 唯一日志出口：`Verse.Log` / `Debug.Log` 只允许本程序集调用；其它程序集只能调用 `SDS_Diag`（Contracts 无 Diag 引用，经 `SDS_Log` → `ISDS_LogSink` → `SDS_LogSinkImpl` 转发） | `SDS_Diag.cs` 的 `Emit*` 内核；`SDS_LogSink.cs`；`SDS_Diag` 静态构造器安装 sink；`Source/Tools/BannedSymbols.txt` | 编译期 `Microsoft.CodeAnalysis.BannedApiAnalyzers`（RS0030 = error，除本程序集与测试）；`Tools/CheckAssemblyBoundaries.ps1` §11；`Tools/IlLogGuard`（构建产物元数据）；`DiagCallerTests.LogFacade_OnlyInDiag` | 通过 |
 | D13 | 顶层 public 仅白名单 7 个类型 | `SDS_Diag`、`SDS_StaticState`、`ISDSResettable`、`SDS_SelfCheck`、`SDS_CompatReportHub`、两个 DTO | `CheckAssemblyBoundaries.ps1` 第 94–97 行 public 白名单，越界报 `[public泄漏]` | 通过 |
 
 ## 二、为什么不注册 Diag 自己的状态

@@ -10,7 +10,7 @@
 | Buildings / ports | Core, Anchor, Stabilizer, the hidden vault; the `ISDS_StorageEndpoint` vanilla container contract | `SDS_Buildings.cs` |
 | Endpoint handles / buffers | Handles shared by buildings and Pawns; the `SDS_EndpointBuffer` input buffer and instant digitization | `SDS_EndpointHandle.cs`, `SDS_EndpointBuffer.cs`, `SDS_EndpointUtility.cs` |
 | Mirrors / projections / exposure / access points | Per-map per-key mirrors, projection owners, the wealth and resource-readout basis, access point distance, the non-player withdrawal gate (S18), priority outflow (W52) | `SDS_Mirrors.cs`, `SDS_Projection.cs`, `SDS_Exposure.cs`, `SDS_AccessPoints.cs`, `SDS_AccessRules.cs` |
-| 112 attribute patches | Vanilla seams, search, reachability, trading, caravan formation / loading, the preserved bridge, UI, hotkeys | See the statistics section of PatchInventory.en.md |
+| 116 attribute patches | Vanilla seams, search, reachability, trading, caravan formation / loading, the preserved bridge, UI, hotkeys | See the statistics section of PatchInventory.en.md |
 | 29 registry entries | 19 mirror guards + 10 projection owners, installed dynamically by `SDS_PatchInstaller` | `SDS_MirrorGuardRegistry.cs`, `SDS_ProjectionOwnerBridge.cs` |
 | JobDriver / Thing / Comp | Deposit / pickup / preserved ingredient-fetch drivers, proxy things, the chip comp, extra glow effects | `SDS_Destinations.cs`, `SDS_CaravanTransport.cs`, `SDS_PreservedBill.cs`, `SDS_Proxies.cs`, `SDS_Implants.cs`, `SDS_Comp_DrawExtraOverlay.cs` |
 | UI / hotkeys | Sidebar, the output dialog, the deposit-filter ITab, the placer, play settings, the work report | `SDS_UI.cs`, `Window_SuperSpace.cs`, `Window_SDS_OutputDialog.cs`, `SDS_ITab_DepositFilter.cs`, `SDS_Hotkeys.cs`, `SDS_Use.cs` |
@@ -46,7 +46,7 @@ For signatures, fields, and consumed surfaces see [Interfaces.en.md](Interfaces.
 | Document | Purpose |
 |---|---|
 | [Interfaces.en.md](Interfaces.en.md) | Public signatures, the consumed Contracts / Host / Core surfaces, call relationships, the vanilla flow integration overview (§4.0) and vanilla support (§4.1–4.15), third-party support |
-| [Rules.en.md](Rules.en.md) | The checkable rules V1–V13, patch and save constraints, the S-series search rules, the 19 static cleanup items, rule ID text (§10), mirror visibility conclusions (§11) |
+| [Rules.en.md](Rules.en.md) | The checkable rules V1–V13, patch and save constraints, the S-series search rules, the 20 static cleanup items, rule ID text (§10), mirror visibility conclusions (§11) |
 | [DesignDecisions.en.md](DesignDecisions.en.md) | Why things are done this way: historical decisions and pitfalls, differences from the old to the new implementation, design trade-offs |
 | [CompatibilityRetirement.en.md](CompatibilityRetirement.en.md) | The legacy save compatibility register: the support window (from 2.4), which saves each item is meaningful for, verdicts and retirement prerequisites |
 | [SplitPlan.en.md](SplitPlan.en.md) | The plan and basis for the directory reorganization (9 responsibility clusters) and the optional split of large files; read when evaluating Vanilla's size |

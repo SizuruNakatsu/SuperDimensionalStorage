@@ -10,7 +10,7 @@
 > Lightweight digital-storage mod for RimWorld 1.7.
 > All Hyperdimensional Space Cores, Hyperdimensional Space Anchors, colonists carrying a Hyperdimensional Space Chip (and their mechanoids) **share one single ultra-large-capacity Hyperdimensional Space** — virtual stock is fully visible, readable, findable, takeable and storable for vanilla systems, with no manual materialization.
 
-- **Version**: v3.3.3 (2026-12) · full history: [Changelog (English)](Framework/docs/CHANGELOG.en.md) / [更新日志 (中文)](Framework/docs/CHANGELOG.zh-CN.md)
+- **Version**: v3.3.4 (2026-12) · full history: [Changelog (English)](Framework/docs/CHANGELOG.en.md) / [更新日志 (中文)](Framework/docs/CHANGELOG.zh-CN.md)
 - **Game**: RimWorld 1.7 (.NET 10 runtime)
 - **Dependency**: [Harmony](https://steamcommunity.com/sharedfiles/filedetails/?id=2009463077)
 - **Author**: 中津静流 (Sizuru) · Art: PSIONIC海豹
@@ -21,7 +21,7 @@
 
 The author's role: requirements definition, architecture design, acceptance criteria, in-game testing and bug root-cause analysis. Quality does not rely on trusting a person — it is backed by verifiable mechanisms:
 
-- **271 xUnit unit tests**: ledger conservation, save/load round-trips, transaction rollback, migration, identity dedup and other core invariants are pinned by tests;
+- **272 xUnit unit tests**: ledger conservation, save/load round-trips, transaction rollback, migration, identity dedup and other core invariants are pinned by tests;
 - **In-game self-check system**: startup reports patch install counts (A/B), 11 host-interface injection states and adapter application status; runtime reports cover ledger invariants and availability consistency;
 - **Independent per-patch degradation**: every Harmony patch and third-party adapter runs in its own try/catch — a failure degrades only that feature and logs it, never breaking vanilla behavior or the rest of the mod.
 
@@ -46,7 +46,7 @@ Storage mods traditionally suffer from missing features, redundant features, bug
 
 ### Compatibility
 
-**Dedicated adapters (8)**: Pick Up And Haul · Combat Extended · UF Light Industries · Manipulator Beam Emitter · Milira Expanded - Future Technology · CeleTech Shuttle Extension · ProjectE (Equivalent Exchange) · VersatranZeroOne (VC Vehicle Framework)
+**Dedicated adapters (9)**: Pick Up And Haul · Combat Extended · UF Light Industries · Manipulator Beam Emitter · Milira Expanded - Future Technology · Milira: The One Entwined with You · CeleTech Shuttle Extension · ProjectE (Equivalent Exchange) · VersatranZeroOne (VC Vehicle Framework)
 
 **General compatibility**:
 
@@ -72,7 +72,7 @@ Rules (decision layer: channel / capacity / availability + process layer: withdr
 Contracts (11 host interfaces + shared data contracts) ◄────────────────────────────────────────────────────────┘
     ▲
     │
-Api (public five-axis facade) ◄── ThirdModCompat (8 adapters)        Diag (self-check / compatibility reports)
+Api (public five-axis facade) ◄── ThirdModCompat (9 adapters)        Diag (self-check / compatibility reports)
 ```
 
 Key constraints (violating any of these is treated as an architecture defect):
@@ -136,7 +136,7 @@ Repository root/
     ├── SDS.Rules/                # decision layer & withdrawal transactions
     ├── SDS.Vanilla/              # Harmony patches, mirrors, endpoints, jobs, UI, trade & transport
     ├── SDS.Api/                  # public five-axis API for third-party mods
-    ├── SDS.ThirdModCompat/       # 8 third-party adapters
+    ├── SDS.ThirdModCompat/       # 9 third-party adapters
     ├── SDS.Diag/                 # self-check, diagnostics, compatibility reports
     ├── SDS.Core.Tests/           # ledger core tests
     ├── SDS.Rules.Tests/          # rules & transaction tests
@@ -182,7 +182,7 @@ Detailed evidence via email is the only official fast-feedback channel. The `[�
 > RimWorld 1.7 轻量化数字化存储 MOD。
 > 所有超维空间核心、超维空间锚点、携带超维空间芯片的殖民者（及其机械体）**共享同一个超大容量超维空间**——虚拟物资对原版机制完全可见、可读、可取、可存，无需手动实物化。
 
-- **当前版本**：v3.3.3（2026-12），完整版本历史见 [更新日志 (中文)](Framework/docs/CHANGELOG.zh-CN.md) / [Changelog (English)](Framework/docs/CHANGELOG.en.md)
+- **当前版本**：v3.3.4（2026-12），完整版本历史见 [更新日志 (中文)](Framework/docs/CHANGELOG.zh-CN.md) / [Changelog (English)](Framework/docs/CHANGELOG.en.md)
 - **游戏版本**：RimWorld 1.7（.NET 10 运行时）
 - **前置依赖**：[Harmony](https://steamcommunity.com/sharedfiles/filedetails/?id=2009463077)
 - **作者**：中津静流（Sizuru）　美术：PSIONIC海豹
@@ -193,7 +193,7 @@ Detailed evidence via email is the only official fast-feedback channel. The `[�
 
 作者承担的角色是：需求定义、架构设计、验收标准制定、游戏内实测与 bug 根因定位。代码质量的保障不依赖对作者个人的信任，而依赖以下可验证的机制：
 
-- **271 个 xUnit 单元测试**：账本守恒、存读档往返、事务回滚、迁移、身份去重等核心不变量全部有测试固化；
+- **272 个 xUnit 单元测试**：账本守恒、存读档往返、事务回滚、迁移、身份去重等核心不变量全部有测试固化；
 - **游戏内自检系统**：启动时输出补丁安装数（A/B）、11 个宿主接口注入状态、适配器应用状态；运行期可生成账本不变量与可用量一致性报告；
 - **全补丁独立降级**：每个 Harmony 补丁、每个第三方适配器独立 try/catch，失败只降级对应功能并写入日志，不影响原版行为与本 MOD 其他功能。
 
@@ -218,7 +218,7 @@ Detailed evidence via email is the only official fast-feedback channel. The `[�
 
 ### 兼容性
 
-**专项适配（8 个）**：Pick Up And Haul ／ Combat Extended ／ 联合轻工家具拓展（UF Light Industries）／ 牵引光束搬运器（Manipulator Beam Emitter）／ 米莉拉扩展·未来科技（Milira Expanded）／ 天工模块化穿梭机（CeleTech Shuttle Extension）／ ProjectE 等价交换 ／ VC 载具框架（VersatranZeroOne）
+**专项适配（9 个）**：Pick Up And Haul ／ Combat Extended ／ 联合轻工家具拓展（UF Light Industries）／ 牵引光束搬运器（Manipulator Beam Emitter）／ 米莉拉扩展·未来科技（Milira Expanded）／ 边缘米莉拉养成：与你相连之人（Milira: The One Entwined with You）／ 天工模块化穿梭机（CeleTech Shuttle Extension）／ ProjectE 等价交换 ／ VC 载具框架（VersatranZeroOne）
 
 **通用兼容**：
 
@@ -244,7 +244,7 @@ Rules（判定层：通道 / 容量 / 可用量 + 流程层：取货事务 / 预
 Contracts（11 个宿主接口 + 公共数据契约） ◄──────────────────────────┘
     ▲
     │
-Api（第三方五轴门面） ◄── ThirdModCompat（8 个适配器）        Diag（自检 / 兼容报告）
+Api（第三方五轴门面） ◄── ThirdModCompat（9 个适配器）        Diag（自检 / 兼容报告）
 ```
 
 关键约束（违反即视为架构缺陷）：
@@ -308,7 +308,7 @@ GitHub 仓库根/
     ├── SDS.Rules/                # 判定层与取货事务
     ├── SDS.Vanilla/              # Harmony 补丁、镜像、端点、Job、UI、运输贸易
     ├── SDS.Api/                  # 第三方公共 API（五轴）
-    ├── SDS.ThirdModCompat/       # 8 个第三方适配器
+    ├── SDS.ThirdModCompat/       # 9 个第三方适配器
     ├── SDS.Diag/                 # 自检、诊断、兼容报告
     ├── SDS.Core.Tests/           # 账本核心测试
     ├── SDS.Rules.Tests/          # 规则与事务测试

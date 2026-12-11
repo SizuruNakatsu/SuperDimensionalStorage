@@ -114,7 +114,7 @@ namespace SuperDimensionalStorage
         }
 
         [Fact]
-        public void PatchInventory_V2ToV5_HasOneHundredTwelvePatchClasses()
+        public void PatchInventory_V2ToV5_HasExpectedPatchClasses()
         {
             // 权威计数见《补丁清单.md》统计节（CheckPatchInventory.ps1 校验）；本用例只做镜像守卫。
             Assembly assembly = typeof(SDS_VanillaServices).Assembly;
@@ -126,7 +126,25 @@ namespace SuperDimensionalStorage
                     declared++;
                 }
             }
-            Assert.Equal(112, declared);
+            Assert.Equal(116, declared);
+        }
+
+        [Fact]
+        public void W68_MirrorReachGateClasses_ArePresent()
+        {
+            Assembly assembly = typeof(SDS_VanillaServices).Assembly;
+            string[] expected =
+            {
+                "Patch_SDS_BillIngredientReachScope",
+                "Patch_SDS_MirrorIngredientReachGate",
+                "Patch_SDS_FixedIngredientReachGate"
+            };
+            foreach (string name in expected)
+            {
+                Type type = assembly.GetType("SuperDimensionalStorage." + name, false);
+                Assert.NotNull(type);
+                Assert.True(type.GetCustomAttributes(typeof(HarmonyPatch), false).Length > 0, name);
+            }
         }
 
         [Fact]

@@ -163,7 +163,7 @@ SDS_API（五轴 + 适配器桥）→ SDS.Core（账本 / 事务 / 规则唯一�
 
 ### E.1 结论：本模块不补原版
 
-- 112 个特性补丁类与 29 个注册表条目全部在 `SDS.Vanilla`（《ModuleRules.zh-CN.md》七）；本模块没有任何 `[HarmonyPatch]` 类，9 个适配器都是运行期 `harmony.Patch`。
+- 116 个特性补丁类与 29 个注册表条目全部在 `SDS.Vanilla`（《ModuleRules.zh-CN.md》七）；本模块没有任何 `[HarmonyPatch]` 类，9 个适配器都是运行期 `harmony.Patch`。
 - 9 个适配器的目标方法都是第三方类型。只有两处挂到原版方法，且都由对应适配器在目标 Mod 已加载时才安装：
 
 | 适配器 | 原版目标方法 | 安装前提 | 实际生效条件 | 对原版行为的影响 |
@@ -217,14 +217,14 @@ SDS_API（五轴 + 适配器桥）→ SDS.Core（账本 / 事务 / 规则唯一�
 - 安装条件受第三方约束：两处挂点都由对应适配器的 `Apply` 安装，`SDS_CompatLoader` 在目标 Mod 未加载时不会调用 `Apply`，纯原版环境里这两处补丁不存在。
 - 作用域受第三方状态约束：CE 的后缀要求「手持 CE 弹匣武器 + CE 空匣状态」，EE 的前缀要求「清单里每个运输器都是 EE 转化台 / EMC 接口」，不满足即原样放行。
 - 不改变原方法的语义契约：CE 只补物品来源并派 CE 自己的 Job；EE 只把展示物换成真身、失败回充，不改变「成交即消耗」的原逻辑。
-- 不新增原版类型、Def、WorkGiver、JobDriver、ThinkNode；原版侧的行为改动仍只由 `SDS.Vanilla` 的 112 个补丁类承担。
+- 不新增原版类型、Def、WorkGiver、JobDriver、ThinkNode；原版侧的行为改动仍只由 `SDS.Vanilla` 的 116 个补丁类承担。
 
 ### E.5 与原版补丁的分工
 
 | 事项 | 归属 | 说明 |
 |---|---|---|
-| 112 个特性补丁类 + 29 个注册表条目 | `SDS.Vanilla` | `SDS_PatchInstaller` 只扫 Vanilla 程序集 |
-| 第三方动态挂点 | `SDS.ThirdModCompat` | 不计入 112；随目标 Mod 是否存在而变化 |
+| 116 个特性补丁类 + 29 个注册表条目 | `SDS.Vanilla` | `SDS_PatchInstaller` 只扫 Vanilla 程序集 |
+| 第三方动态挂点 | `SDS.ThirdModCompat` | 不计入 116；随目标 Mod 是否存在而变化 |
 | 原版 DoBill / 搬运 / 装载对话框注入 | `SDS.Vanilla` | 例如 `Patch_SDS_TransporterAddVirtual`、`Patch_SDS_PreservedBillIngredients` |
 | ProjectE 的装载清单注入闸门方法 `AllowInjection` | `SDS.ThirdModCompat` | 定义在 `SDS_ModCompat_EquivalentExchange`；当前源码中未见调用点（待补） |
 
@@ -377,7 +377,7 @@ packageId 以适配器常量与本表为准（原稿所引《ModuleResponsibilit
 3. 只经 `SDS_API` 读写：五轴 + 适配器桥（《ModuleInterfaces.zh-CN.md》五）。不算缺口、不选端点、不扣账、不建事务；能复用 `SDS_CompatEndpoint` / `SDS_CompatStock` / `SDS_CompatBillSupply` 时不新写助手，新助手自身也不得含规则。
 4. 如有按 `thingIDNumber` 的跨档静态缓存，实现 `ISDSResettable` 并在 `Apply` 成功后 `SDS_StaticState.Register(this)`（《ModuleInterfaces.zh-CN.md》二.2）；进程级反射常量不登记。
 5. 报告中心登记：`SDS_CompatReportHub.Register(name, packageId, detected, report, note?, reason?)`，挂点用 `SDS_CompatPatchReport.Applied` / `Missing` 逐条记录；全部失败路径只 `ErrorOnce` / `Warn`，禁止 `SDS_Diag.Fail`。
-6. 跑校验：`SDS.Tests/Compat/CompatAdapterTests.cs`（9 个适配器恰好齐全、`Name` / packageId / HarmonyId 唯一且与契约一致、目标缺失不 Apply、CE 与 Milira 声明清理、源码不出现 `SDS_Diag.Fail`）；`Tools/CheckCompatSurface.ps1`（入口归属 / 调用链 / 兼容层调用图）；`Tools/CheckPatchInventory.ps1`（112 口径不变）。同步登记本文件 §B、§F.1、§F.2 与《PatchInventory.zh-CN.md》动态节。
+6. 跑校验：`SDS.Tests/Compat/CompatAdapterTests.cs`（9 个适配器恰好齐全、`Name` / packageId / HarmonyId 唯一且与契约一致、目标缺失不 Apply、CE 与 Milira 声明清理、源码不出现 `SDS_Diag.Fail`）；`Tools/CheckCompatSurface.ps1`（入口归属 / 调用链 / 兼容层调用图）；`Tools/CheckPatchInventory.ps1`（116 口径不变）。同步登记本文件 §B、§F.1、§F.2 与《PatchInventory.zh-CN.md》动态节。
 
 ### F.4 登记与校验
 
@@ -387,7 +387,7 @@ packageId 以适配器常量与本表为准（原稿所引《ModuleResponsibilit
 | `SDS_StaticState`（`SDS.Diag`） | CE、Milira 各 1 项；`Apply` 成功后注册，`ResetAll` 时清理 |
 | `CompatAdapterTests` | 身份与唯一性、目标缺失不 Apply、静态清理声明、源码不调 `SDS_Diag.Fail`、`SDS_API` 桥转发事实 |
 | `CheckCompatSurface.ps1` | 每个 `SDS_ModCompat_*.cs` 有入口行；门面方法可分类；不得引用 Core / Vanilla |
-| `CheckPatchInventory.ps1` | 第三方挂点不计入 Vanilla 112；只做动态挂点白名单 |
+| `CheckPatchInventory.ps1` | 第三方挂点不计入 Vanilla 116；只做动态挂点白名单 |
 
 ## 来源
 

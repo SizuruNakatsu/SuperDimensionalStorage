@@ -17,7 +17,7 @@ namespace SuperDimensionalStorage
                 JobDef def = DefDatabase<JobDef>.GetNamedSilentFail(WithdrawForTransportLoadName);
                 if (def == null)
                 {
-                    Log.ErrorOnce("[超维存储] 找不到 JobDef " + WithdrawForTransportLoadName
+                    SDS_Log.ErrorOnce("[超维存储] 找不到 JobDef " + WithdrawForTransportLoadName
                         + "：运输舱 / 传送门装载的超维取货不会启用。请检查 Defs/SDS_JobDefs.xml。", 0x5D5F21);
                 }
                 return def;
@@ -31,7 +31,7 @@ namespace SuperDimensionalStorage
                 JobDef def = DefDatabase<JobDef>.GetNamedSilentFail(DepositToGridName);
                 if (def == null)
                 {
-                    Log.ErrorOnce("[超维存储] 找不到 JobDef " + DepositToGridName
+                    SDS_Log.ErrorOnce("[超维存储] 找不到 JobDef " + DepositToGridName
                         + "：手动「存入超维空间」不会启用。请检查 Defs/SDS_JobDefs.xml。", 0x5D5F22);
                 }
                 return def;
@@ -45,7 +45,7 @@ namespace SuperDimensionalStorage
                 JobDef def = DefDatabase<JobDef>.GetNamedSilentFail(WithdrawPreservedForBillName);
                 if (def == null)
                 {
-                    Log.ErrorOnce("[超维存储] 找不到 JobDef " + WithdrawPreservedForBillName
+                    SDS_Log.ErrorOnce("[超维存储] 找不到 JobDef " + WithdrawPreservedForBillName
                         + "：保真原料（尸体等）无法从端点派活取用。请检查 Defs/SDS_JobDefs.xml。", 0x5D5F23);
                 }
                 return def;

@@ -30,7 +30,7 @@
 
 Hook point counts, packageIds, and Harmony IDs: see Interfaces.en.md §F.1; individual hook points and takeover methods: see §F.2.
 
-This module's iron rules are Rules.en.md R1–R11 (no hard references to target assemblies, access only via `SDS_API`, idempotent `Apply`, dynamic hook points not counted in the 112, etc.); they are not repeated here.
+This module's iron rules are Rules.en.md R1–R11 (no hard references to target assemblies, access only via `SDS_API`, idempotent `Apply`, dynamic hook points not counted in the 116, etc.); they are not repeated here.
 
 ## 2. Dependencies and Artifacts
 

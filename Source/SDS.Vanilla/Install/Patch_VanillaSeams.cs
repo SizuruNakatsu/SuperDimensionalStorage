@@ -653,12 +653,12 @@ namespace SuperDimensionalStorage
                         SDS_Diag.ErrorOnce("落点格 WorkGiver 定义枚举失败（已跳过该定义）", e);
                     }
                 }
-                Log.Message("[超维存储] 落点格 WorkGiver 统一守卫：JobOnThing " + JobOnThingCount
+                SDS_Diag.Message("[超维存储] 落点格 WorkGiver 统一守卫：JobOnThing " + JobOnThingCount
                     + " / HasJobOnThing " + HasJobOnThingCount
                     + "（枚举 " + defs.Count + " 个 WorkGiverDef）。");
                 if (failures != null)
                 {
-                    Log.Warning("[超维存储][落点格守卫] " + failures.Count + " 个挂点失败，已跳过："
+                    SDS_Diag.Warning("[超维存储][落点格守卫] " + failures.Count + " 个挂点失败，已跳过："
                         + string.Join("，", failures.ToArray()));
                 }
             }

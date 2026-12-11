@@ -31,7 +31,7 @@
 - 新增 `SDS_Host` 与 11 个宿主槽对应的接口、`ISDSCompatAdapter`；旧 `SDS_EndpointDecision.handle` 与 `SDS_WithdrawPlan.endpoint` 的具体类型 `SDS_EndpointHandle` 改为接口 `ISDS_Port`。
 - ~~`SDS_JobFuelCount`~~ 已于 2026-11-16 删除（方案乙：数量缺失由 W58 按预留意图统一补齐，第三方不再注册数量）。
 - 可见性收窄的同类先例：Core 的 `SDS_Ledger.CurrentDataVersion` 由旧 `public const` 改为 `internal const`；本程序集保留的 `SDS_JobDefOf.*Name` / `SDS_HediffDefOf.*Name` 仍是 `public const`，因为它们是跨程序集共享的稳定 Def 名。
-- `SDS_JobDefOf` / `SDS_HediffDefOf` 由一次性 `lookedUp` 缓存改为每次访问 `DefDatabase` 现查；缺失从 `Log.Error` 改为按名 `Log.ErrorOnce`。
+- `SDS_JobDefOf` / `SDS_HediffDefOf` 由一次性 `lookedUp` 缓存改为每次访问 `DefDatabase` 现查；缺失从 `SDS_Log.Error` 改为按名 `SDS_Log.ErrorOnce`。
 - 旧 `SDS_Settings.ResetToDefaults` 末尾的 `SDS_EndpointPriorityState.NotifyChanged()` 删除；通知归 Vanilla / Bootstrap。
 - `SDS_API.Version` 升到 4；旧 `SuperDimensionalStorage.dll` 不再保留。
 

@@ -79,7 +79,7 @@ SDS.Api（SDS_API.cs 五轴 / SDS_API_Adapters.cs 桥）
 
 ### 7.1 与原版的关系：零补丁、零行为
 
-- Api 的补丁数为 0：112 个特性补丁类全部在 Vanilla，9 个第三方适配器的动态补丁在 ThirdModCompat（《ModuleRules.zh-CN.md》七、八；《PatchInventory.zh-CN.md》）。
+- Api 的补丁数为 0：116 个特性补丁类全部在 Vanilla，9 个第三方适配器的动态补丁在 ThirdModCompat（《ModuleRules.zh-CN.md》七、八；《PatchInventory.zh-CN.md》）。
 - Api 依赖的不是原版行为本身，而是原版对象上的**事实字段**与**判定函数**；真正的原版行为仍由 Vanilla 执行：Api 不直接调 `ListerThings`、`GenClosest`、`JobDriver`、`ThingOwner`、`GenPlace`；「看」转发 `SDS_Host.MirrorQuery`，「找」转发 `SDS_Rules.SelectEndpoint`，「取 / 存」转发 Core 的事务与入账入口。
 
 ### 7.2 五轴调用门用到的原版判定

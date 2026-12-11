@@ -78,9 +78,9 @@ namespace SuperDimensionalStorage
             // 保险：万一该 CompProperties 实例被别的 Def 共用，写下去会波及其它建筑，坚决跳过。
             if (IsPowerPropsSharedWithOtherDefs(power, def))
             {
-                Log.ErrorOnce("[超维存储] " + defName
+                SDS_Diag.ErrorOnce("[超维存储] " + defName
                     + " 的 CompProperties_Power 与其它 Def 共用同一实例，已跳过电力写入以免影响其它建筑。",
-                    defName.GetHashCode());
+                    null);
                 return 0;
             }
             float clamped = Math.Max(0f, watts);

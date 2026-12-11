@@ -513,18 +513,45 @@ namespace SuperDimensionalStorage
             }
             try
             {
-                // S18：非玩家派系把隐藏库存视为不可达。
-                if (SDS_AccessRules.BlocksNonPlayer(traverseParams.pawn))
-                {
-                    __result = false;
-                    return false;
-                }
+                // S18 与自身端口都在解析器内部唯一判定；这里只转发，不重复写。
                 __result = SDS_AccessPointResolver.CanReachViaAccess(start, ___map, traverseParams);
                 return false;
             }
             catch (Exception e)
             {
                 SDS_Diag.ErrorOnce("Reachability.CanReach 镜像可达性判定失败（已放行原版寻路）", e);
+                return true;
+            }
+        }
+    }
+
+    /// <summary>
+    /// 区域搜索候选（S10 的区域级入口）：原版 ReachabilityWithinRegion 对 Touch / OnCell
+    /// 只做「同区域」近似，而镜像的取货点在访问点，不能沿用镜像自身所在格判定。
+    /// 这里只对镜像转发与 W54 完全相同的入口（含 S18 与自身端口），
+    /// 保证「搜到的镜像 = W54 能取到的镜像」；非镜像 / 无 traveler / PathEndMode.None 时原样走原版。
+    /// </summary>
+    [HarmonyPatch(typeof(ReachabilityWithinRegion),
+        nameof(ReachabilityWithinRegion.ThingFromRegionListerReachable))]
+    [HarmonyPriority(Priority.Low)]
+    internal static class Patch_SDS_RegionReachabilityMirror
+    {
+        public static bool Prefix(Thing thing, PathEndMode peMode, Pawn traveler,
+            ref bool __result)
+        {
+            if (traveler == null || peMode == PathEndMode.None || !SDS_MirrorRegistry.IsMirror(thing))
+            {
+                return true;
+            }
+            try
+            {
+                // S18 与自身端口都在解析器内部唯一判定；这里只转发，不重复写。
+                __result = SDS_AccessPointResolver.TryGetNearestReachable(traveler, out _);
+                return false;
+            }
+            catch (Exception e)
+            {
+                SDS_Diag.ErrorOnce("区域搜索镜像可达性判定失败（已放行原版搜索）", e);
                 return true;
             }
         }

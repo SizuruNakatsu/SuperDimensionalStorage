@@ -682,12 +682,12 @@ namespace SuperDimensionalStorage
         private static ThingDef vaultDef;
         private static bool vaultDefWarned;
         private const int NoAnchorGraceTicks = 250;
-
+        // C2 / W37：金库落点自愈的唯一实现是 ResolveVaultCell + EnforceAccessInvariant；
+        // 600 tick 周期由 SDS_GameComponent_Grid 驱动，这里不再持有第二份节流时钟。
         private ThingOwner<Thing> emptyContents;
 
         // 只记运行时锚点，不写存档（避免新增存档字段）。
         private Thing anchorThing;
-        private IntVec3 anchorPos = IntVec3.Invalid;
 
         bool IHaulDestination.HaulDestinationEnabled
         {
@@ -720,7 +720,7 @@ namespace SuperDimensionalStorage
                     if (vaultDef == null)
                     {
                         vaultDefWarned = true;
-                        Log.Error("[超维存储] 找不到隐藏金库 ThingDef（" + DefName
+                        SDS_Diag.Error("[超维存储] 找不到隐藏金库 ThingDef（" + DefName
                             + "）：镜像不会生成（Game 可正常运行）。请检查 Defs/SDS_Buildings.xml。");
                     }
                 }
@@ -759,10 +759,10 @@ namespace SuperDimensionalStorage
 
         /// <summary>
         /// 确保该图存在隐藏金库，并返回镜像应使用的格子。
-        /// 已有金库若被玩家储存区覆盖或锚点变化，搬到无区域格；搬不动则保留原格由计数补丁兜底。
+        /// 落点唯一规则见 ResolveVaultCell（初次进入存档 / 进入地图 / 600 tick 自愈共用同一实现）；
+        /// 已有金库不在这里搬迁——搬迁只由 EnforceAccessInvariant 按 600 tick 周期执行。
         /// </summary>
-        internal static Building_SDS_Vault EnsureOn(Map map, IntVec3 preferredCell, Thing anchorThing,
-            out IntVec3 cell)
+        internal static Building_SDS_Vault EnsureOn(Map map, Thing anchorThing, out IntVec3 cell)
         {
             cell = IntVec3.Invalid;
             if (map == null || map.Disposed)
@@ -772,37 +772,8 @@ namespace SuperDimensionalStorage
             Building_SDS_Vault existing = GetOn(map);
             if (existing != null)
             {
-                bool foreignGroup = CellOwnedByForeignGroup(map, existing.Position, existing.GetSlotGroup());
-                bool anchorChanged = anchorThing != null
-                    && (existing.anchorThing != anchorThing
-                        || (anchorThing is Building && anchorThing.Position != existing.anchorPos));
-                if (foreignGroup || anchorChanged)
-                {
-                    IntVec3 target = FindVaultCell(map, preferredCell);
-                    if (target.IsValid && target == existing.Position)
-                    {
-                        existing.SetAnchor(anchorThing);
-                        RepairEdificeRegistration(map, existing);
-                        cell = existing.Position;
-                        return existing;
-                    }
-                    if (TryRelocate(map, existing, preferredCell, out IntVec3 moved))
-                    {
-                        existing.SetAnchor(anchorThing);
-                        SDS_MirrorService.NotifyVaultRelocated(map);
-                        cell = moved;
-                        return existing;
-                    }
-                    existing.SetAnchor(anchorThing);
-                    if (foreignGroup)
-                    {
-                        return existing;
-                    }
-                }
-                else
-                {
-                    RepairEdificeRegistration(map, existing);
-                }
+                existing.SetAnchor(anchorThing);
+                RepairEdificeRegistration(map, existing);
                 cell = existing.Position;
                 return existing;
             }
@@ -812,11 +783,11 @@ namespace SuperDimensionalStorage
                 SDS_Diag.Fail("金库/Def缺失", SDS_Diag.Ctx(map, null, null, null, "defName=" + DefName));
                 return null;
             }
-            IntVec3 spawnCell = FindVaultCell(map, preferredCell);
+            IntVec3 spawnCell = ResolveVaultCell(map, includePawnFallback: true);
             if (!spawnCell.IsValid)
             {
                 SDS_Diag.Fail("金库/全图无空格", SDS_Diag.Ctx(map, null, null, null,
-                    "preferred=" + (preferredCell.IsValid ? preferredCell.ToString() : "无效")));
+                    "anchor=" + (anchorThing != null ? anchorThing.Position.ToString() : "无")));
                 return null;
             }
             Building_SDS_Vault vault = ThingMaker.MakeThing(def) as Building_SDS_Vault;
@@ -859,7 +830,6 @@ namespace SuperDimensionalStorage
         private void SetAnchor(Thing anchor)
         {
             anchorThing = anchor;
-            anchorPos = anchor != null ? anchor.Position : IntVec3.Invalid;
         }
 
         /// <summary>本图没有任何可用端点：结构性端点还在就保留；全无则宽限 250 tick 后移除。</summary>
@@ -962,38 +932,16 @@ namespace SuperDimensionalStorage
             SDS_Diag.Warn("金库/登记自愈", SDS_Diag.Ctx(map, null, vault, null, "cell=" + cell));
         }
 
-        private static bool CellOwnedByForeignGroup(Map map, IntVec3 cell, SlotGroup own)
-        {
-            HaulDestinationManager manager = map != null ? map.haulDestinationManager : null;
-            if (manager == null)
-            {
-                return false;
-            }
-            List<SlotGroup> groups = manager.AllGroupsListForReading;
-            for (int i = 0; i < groups.Count; i++)
-            {
-                SlotGroup group = groups[i];
-                if (group == null || group == own)
-                {
-                    continue;
-                }
-                if (group.CellsList.Contains(cell))
-                {
-                    return true;
-                }
-            }
-            return false;
-        }
-
-        private static bool TryRelocate(Map map, Building_SDS_Vault vault, IntVec3 preferredCell,
+        /// <summary>
+        /// 把金库搬到指定格并重建镜像引用。目标由调用方按 ResolveVaultCell 解析；
+        /// 本方法不做任何二次落点推导（禁止径向 / 全图兜底，避免「自愈落到更远处」）。
+        /// </summary>
+        private static bool TryRelocate(Map map, Building_SDS_Vault vault, IntVec3 target,
             out IntVec3 newCell)
         {
             newCell = IntVec3.Invalid;
-            IntVec3 target = FindVaultCell(map, preferredCell);
-            if (!target.IsValid)
+            if (map == null || !target.IsValid || !target.InBounds(map))
             {
-                SDS_Diag.Warn("金库/搬迁无空位", SDS_Diag.Ctx(map, null, vault, null,
-                    "cell=" + vault.Position));
                 return false;
             }
             IntVec3 old = vault.Position;
@@ -1026,73 +974,109 @@ namespace SuperDimensionalStorage
             return false;
         }
 
-        private static IntVec3 FindVaultCell(Map map, IntVec3 preferred)
-        {
-            IntVec3 baseCell = preferred.IsValid && preferred.InBounds(map) ? preferred : map.Center;
-            if (IsFreeCell(map, baseCell))
-            {
-                return baseCell;
-            }
-            // 优先退到本图其它端点的访问格：金库格 = 访问格是 W52 流出的物理前提，
-            // 也能让 W54 的「站到镜像旁即可取货」成立。
-            IntVec3 accessCell = FindNearestFreeAccessCell(map, baseCell);
-            if (accessCell.IsValid)
-            {
-                return accessCell;
-            }
-            foreach (IntVec3 cell in GenRadial.RadialCellsAround(baseCell, 12f, true))
-            {
-                if (IsFreeCell(map, cell))
-                {
-                    return cell;
-                }
-            }
-            // 端点附近没有空格：全图找最近的无区域空格（只在失败路径执行）。
-            // 该兜底不保证落在访问格；W52 会在候选阶段把这种镜像排除，不会产生无效搬运 Job。
-            IntVec3 best = IntVec3.Invalid;
-            float bestDist = float.MaxValue;
-            foreach (IntVec3 cell in map.AllCells)
-            {
-                if (!IsFreeCell(map, cell))
-                {
-                    continue;
-                }
-                float dist = (float)(cell - baseCell).LengthHorizontalSquared;
-                if (dist < bestDist)
-                {
-                    best = cell;
-                    bestDist = dist;
-                }
-            }
-            return best;
-        }
-
-        /// <summary>最近的「端点访问格」且可放金库的格子；没有可用端点 / 全被占用时返回 Invalid。</summary>
-        private static IntVec3 FindNearestFreeAccessCell(Map map, IntVec3 baseCell)
+        /// <summary>
+        /// W37 唯一落点规则：核心交互格 → 带芯片殖民者所在地。金库与锚点不可重合不可共存。
+        /// 建库（初次进入存档 / 进入地图）允许两级；自愈只认核心交互格
+        /// （<paramref name="includePawnFallback"/> = false）——本图无核心或核心格不可用时保持不动，
+        /// 绝不跟随带芯片 Pawn。
+        /// 只接受 IsFreeCell（无区域 / 无外组槽组 / 可站立 / 无 edifice）的候选；同档按
+        /// thingIDNumber 升序取第一个（稳定，不随枚举顺序翻转）。
+        /// 锚点交互格不参与金库落点（锚点仍是取货端点，但不作为金库候选，因为不可共存）；
+        /// 不做径向 / 全图空格兜底。
+        /// </summary>
+        internal static IntVec3 ResolveVaultCell(Map map, bool includePawnFallback)
         {
             List<SDS_AccessPoint> points = SDS_AccessPointResolver.GetPoints(map);
-            if (points == null)
+            if (points == null || points.Count == 0)
             {
                 return IntVec3.Invalid;
             }
-            IntVec3 best = IntVec3.Invalid;
-            float bestDist = float.MaxValue;
+            IntVec3 coreCell = IntVec3.Invalid;
+            IntVec3 pawnCell = IntVec3.Invalid;
+            int coreId = int.MaxValue;
+            int pawnId = int.MaxValue;
             for (int i = 0; i < points.Count; i++)
             {
                 SDS_AccessPoint point = points[i];
-                if (point == null || !IsFreeCell(map, point.cell))
+                if (point == null || point.thing == null || !IsFreeCell(map, point.cell))
                 {
                     continue;
                 }
-                float dist = (float)(point.cell - baseCell).LengthHorizontalSquared;
-                if (dist >= bestDist)
+                int id = point.thing.thingIDNumber;
+                if (point.thing is Building_SDS_Core)
                 {
-                    continue;
+                    if (id < coreId)
+                    {
+                        coreId = id;
+                        coreCell = point.cell;
+                    }
                 }
-                best = point.cell;
-                bestDist = dist;
+                else if (includePawnFallback && point.thing is Pawn)
+                {
+                    if (id < pawnId)
+                    {
+                        pawnId = id;
+                        pawnCell = point.cell;
+                    }
+                }
+                // 锚点 / 其它建筑端点：仍是取货端点，但不是金库落点候选。
             }
-            return best;
+            if (coreCell.IsValid || !includePawnFallback)
+            {
+                return coreCell;
+            }
+            return pawnCell;
+        }
+
+        /// <summary>该格是否为本图某个核心的交互格（锚点 / Pawn 端点不算）。</summary>
+        internal static bool IsOnCoreAccessCell(Map map, IntVec3 cell)
+        {
+            List<SDS_AccessPoint> points = SDS_AccessPointResolver.GetPoints(map);
+            if (points == null || !cell.IsValid)
+            {
+                return false;
+            }
+            for (int i = 0; i < points.Count; i++)
+            {
+                SDS_AccessPoint point = points[i];
+                if (point != null && point.cell == cell && point.thing is Building_SDS_Core)
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        /// <summary>
+        /// W37：600 tick 一次的金库落点自愈（由 SDS_GameComponent_Grid 驱动）。
+        /// 自愈只搬向「核心交互格」：本图无核心、核心交互格不可用、或金库已在某个核心交互格时
+        /// 保持不动；不跟随带芯片 Pawn，锚点也不参与（有锚点不算）。
+        /// 无可用核心候选时保持原格，绝不退到径向 / 全图空格。
+        /// </summary>
+        internal static void EnforceAccessInvariant(Map map)
+        {
+            if (map == null || map.Disposed || !SDS_Rules.Available)
+            {
+                return;
+            }
+            Building_SDS_Vault vault = GetOn(map);
+            if (vault == null || IsOnCoreAccessCell(map, vault.Position))
+            {
+                return;
+            }
+            IntVec3 target = ResolveVaultCell(map, includePawnFallback: false);
+            if (!target.IsValid || target == vault.Position)
+            {
+                return;
+            }
+            IntVec3 old = vault.Position;
+            if (!TryRelocate(map, vault, target, out IntVec3 moved))
+            {
+                return;
+            }
+            SDS_MirrorService.NotifyVaultRelocated(map);
+            SDS_Diag.Warn("金库/落点对齐访问格", SDS_Diag.Ctx(map, null, vault, null,
+                "from=" + old + " to=" + moved));
         }
 
         internal static bool IsFreeCell(Map map, IntVec3 cell)
@@ -1102,8 +1086,8 @@ namespace SuperDimensionalStorage
             {
                 return false;
             }
-            // 金库自己占着的格不算「被占用」：否则 PreferredMirrorCell 会把自己的落点判成
-            // 不可用，转去选下一个锚点，导致锚点来回翻转、每次同步都搬金库（W37）。
+            // 金库自己占着的格不算「被占用」：否则 ResolveVaultCell 会把自己的落点判成
+            // 不可用，转去选下一个优先级格，导致每次自愈都搬金库（W37）。
             // 原版 Standable 会扫描格内所有 Thing 的 passability，而镜像（chunk = PassThroughOnly 等）
             // 就 spawn 在金库格上，自格会被永远判成不可站立；自格只保留地形可走判定。
             // 非自格仍走原版 Standable，外来物品 / 建筑照旧拦截。
@@ -1120,10 +1104,22 @@ namespace SuperDimensionalStorage
             {
                 return false;
             }
-            Building first = cell.GetFirstBuilding(map);
-            if (first != null && !ReferenceEquals(first, self))
+            // C1：只有 edifice 建筑真正占格。管线等非 edifice 建筑不进 edificeGrid、不挡人，
+            // 且上面的 Standable 已拦下真正挡路的建筑；若仍用 GetFirstBuilding，访问格会被管线这类
+            // 可站立的非 edifice 建筑永久判成占用，金库只能退到半径兜底格（W52 / W54 取货随之失效）。
+            List<Thing> thingsHere = map.thingGrid.ThingsListAt(cell);
+            for (int i = 0; i < thingsHere.Count; i++)
             {
-                return false;
+                Thing other = thingsHere[i];
+                if (other == null || ReferenceEquals(other, self))
+                {
+                    continue;
+                }
+                Building building = other as Building;
+                if (building != null && building.def != null && building.def.IsEdifice())
+                {
+                    return false;
+                }
             }
             if (map.haulDestinationManager == null)
             {

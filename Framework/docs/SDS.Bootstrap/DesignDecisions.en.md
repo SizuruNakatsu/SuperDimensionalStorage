@@ -77,6 +77,6 @@ Three hard constraints on ordering:
 
 ## 4. Pending verification
 
-- Verifying the in-game startup report's "Vanilla patches A/B = 112/112, hosts 11/11" (TBD).
+- Verifying the in-game startup report's "Vanilla patches A/B = 116/116, hosts 11/11" (TBD).
 
 From this point on, the old implementation serves only as a historical archive; maintaining this module requires no further reading of it.

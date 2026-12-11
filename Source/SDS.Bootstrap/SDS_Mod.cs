@@ -487,7 +487,7 @@ namespace SuperDimensionalStorage
             }
             catch (Exception e)
             {
-                Log.Error("[超维存储] 应用设置失败（设置仍会保存，且不影响关闭设置窗口）：" + e);
+                SDS_Diag.Error("[超维存储] 应用设置失败（设置仍会保存，且不影响关闭设置窗口）：" + e);
             }
             base.WriteSettings();
         }

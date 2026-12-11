@@ -13,7 +13,7 @@
 
 ## 2. Why the assembly cannot be split (three hard facts)
 
-1. **The 112 patch classes are spread across 17 files**, half embedded inside functional files (SDS_PreservedUsage 9, SDS_MirrorBehavior 8, SDS_Search 6, SDS_Selection / SDS_PreservedOffer / SDS_UI 5 each...; explicit `Patch_*.cs` files account for only 50). Splitting the assembly by functional cluster would inevitably fragment the patch counts, directly touching five places in the rules: the hard constraint "all 112 attribute patch classes must be kept; patches only in Vanilla" + `SDS_PatchInstallerImpl` scanning only this assembly + the Harmony ID table + CheckPatchInventory reconciling by source file + the startup order.
+1. **The 112 patch classes are spread across 17 files**, half embedded inside functional files (SDS_PreservedUsage 9, SDS_MirrorBehavior 8, SDS_Search 6, SDS_Selection / SDS_PreservedOffer / SDS_UI 5 each...; explicit `Patch_*.cs` files account for only 50). Splitting the assembly by functional cluster would inevitably fragment the patch counts, directly touching five places in the rules: the hard constraint "all 116 attribute patch classes must be kept; patches only in Vanilla" + `SDS_PatchInstallerImpl` scanning only this assembly + the Harmony ID table + CheckPatchInventory reconciling by source file + the startup order.
 2. **Inter-cluster coupling is mesh-like, not layered**: `SDS_Exposure` is consumed across clusters by 10 files (trading / mirrors / preserved / transport / facade); `SDS_OutputUtility` is consumed in 16 places and `SDS_PlacementUtility` in 13 by nearly every cluster; `SDS_UI ↔ SDS_PreservedUsage` reference each other both ways. Split-out submodules could only communicate through internal state — either making internal types public (violating the E8 whitelist) or mass-applying `InternalsVisibleTo` (violating the spirit of the registration system), producing a mesh of pseudo-modules in which "modules communicate only through Contracts DTOs and interfaces" cannot hold.
 3. **E8 engine-surface types are forbidden from being referenced by other modules**: types instantiated by name / saved, such as `Building_SDS_*`, `JobDriver_SDS_*`, `SDS_Proxy_*`, `SDS_Comp*`, coexist in the same files as business logic and naturally belong to the single Vanilla assembly.
 
@@ -89,7 +89,7 @@ The csproj uses SDK-style wildcard compilation (no explicit Compile items), so s
 2. Build: `dotnet build -p:GameDir=D:\RimWorld`, 0 warnings 0 errors;
 3. All 5 verification scripts pass: `CheckRuleIds / CheckPatchInventory / CheckCompatSurface / CheckAssemblyBoundaries / DumpPublicSurface -Check` (run under `Source/Tools`);
 4. All 135 unit tests pass;
-5. Spot checks: the `SDS_PatchInstallerImpl` installation log still reports 112/112; type namespaces remain `SuperDimensionalStorage`; the public surface baseline diff is empty;
+5. Spot checks: the `SDS_PatchInstallerImpl` installation log still reports 116/116; type namespaces remain `SuperDimensionalStorage`; the public surface baseline diff is empty;
 6. (If step four is approved) split the thousand-line files one by one, repeating steps 2–4 for each.
 
 ## 7. Status of related items (2026-11-12)

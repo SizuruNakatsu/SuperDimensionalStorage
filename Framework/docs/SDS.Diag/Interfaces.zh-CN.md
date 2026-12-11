@@ -11,16 +11,20 @@
 
 | 方法 | 允许调用方 | 键 / 节流与语义 | 落点 | 来源 |
 |---|---|---|---|---|
-| `ErrorOnce` | 所有层（含 ThirdModCompat） | key = 消息 + **真实调用点** + 异常类型全名；同一组合只完整记录一次，第 10 / 100 / 1000 次补一条 Warning | `EmitError` | 30–55 行 |
-| `Warn` | 所有层（含 ThirdModCompat） | 可自愈异常情况；按 reason 进程内只一次（`HashSet`），不做时间节流 | `EmitWarning` | 68–77 行 |
-| `Fail` | Core / Rules / Vanilla；ThirdModCompat 不得调用 | 行为回退（Error 级）；按 reason，600 tick 内一条；第 10 / 100 / 1000 次补记 | `EmitError` | 57–66、139–164 行 |
-| `Ctx` | 所有层，只在失败分支调用 | 输出 `map= pawn= thing= job= extra` | — | 80–114 行 |
+| `ErrorOnce` | 所有层（含 ThirdModCompat） | key = 消息 + **真实调用点** + 异常类型全名；同一组合只完整记录一次，第 10 / 100 / 1000 次补一条 Warning | `EmitError` | 30–56 行 |
+| `Message` | 所有层（含 ThirdModCompat） | 普通信息；**不去重**；调用方自带完整行 | `EmitInfo` | 58–66 行 |
+| `Warning` | 所有层（含 ThirdModCompat） | 普通警告；**不去重**；需要每 reason 一次用 `Warn` | `EmitWarning` | 68–76 行 |
+| `WarningOnce` | 所有层（含 ThirdModCompat） | 按整数 key 一次性（与原版 `Log.WarningOnce` 同语义） | `EmitWarningOnce` | 78–86 行 |
+| `Error` | 所有层（含 ThirdModCompat） | 普通错误；**不去重**；需要一次性用 `ErrorOnce` | `EmitError` | 88–96 行 |
+| `Warn` | 所有层（含 ThirdModCompat） | 可自愈异常情况；按 reason 进程内只一次（`HashSet`），不做时间节流 | `EmitWarning` | 98–107 行 |
+| `Fail` | Core / Rules / Vanilla；ThirdModCompat 不得调用 | 行为回退（Error 级）；按 reason，600 tick 内一条；第 10 / 100 / 1000 次补记 | `EmitError` | 109–118、167–194 行 |
+| `Ctx` | 所有层，只在失败分支调用 | 输出 `map= pawn= thing= job= extra` | — | 130–164 行 |
 | `AssertAvailableWithinTotal` | Core / Vanilla；`[Conditional("DEBUG")]` | 只记 Error，不抛异常；实现见 internal `SDS_Invariants` | `SDS_Invariants` | 32 行 |
 | `AssertTransactionStage` | 同上 | 事务阶段断言 | `SDS_Invariants` | 48 行 |
 | `AssertTransactionTerminal` | 同上 | 事务终态断言 | `SDS_Invariants` | 65 行 |
-| `EmitError` / `EmitWarning` / `EmitInfo` | `internal` | `try` 吞掉写入异常，`Log.*` 放在 `NoInlining` 内核方法 | `Verse.Log` | 189–223 行 |
+| `EmitError` / `EmitWarning` / `EmitInfo` / `EmitWarningOnce` / `EmitErrorOnce` | `internal` | `try` 吞掉写入异常，`Log.*` 放在 `NoInlining` 内核方法 | `Verse.Log` | 198–289 行 |
 
-没有 `SDS_Diag.Message`；普通信息直接 `Log.Message`。E2 的实际实现在 internal `SDS_Invariants`。
+**唯一日志出口**：`Verse.Log` / `Debug.Log` 只允许出现在本程序集；其它程序集只能调用 `SDS_Diag`（Contracts 无 Diag 引用，经 `SDS_Log` → `ISDS_LogSink` → `SDS_LogSinkImpl` 转发）。`SDS_Diag` 的静态构造器在首次访问时安装该 sink。E2 的实际实现在 internal `SDS_Invariants`。
 
 ### 1.2 `ISDSResettable` / `SDS_StaticState`
 
@@ -79,7 +83,7 @@ provider 行约定（`SDS_SelfCheck.cs` 7–11）：
 | Vanilla | `Fail` 50、`Warn` 18、`ErrorOnce` 130、`Ctx` 65；`StaticState.Register` 14；`ResetAll` 1；`SelfCheck.Register` 1；`SelfCheck.Run` 2；`RunLoadReport` 1 | 282 | `SDS_Vanilla.cs:44–60`、`SDS_GameComponent_Grid.cs`；`SDS_ReclaimRegistry.cs`、`SDS_Mirrors.cs`、`SDS_Buildings.cs` |
 | Api | `ErrorOnce` 25；不调用 `Fail` / `Warn` / 断言 | 25 | `SDS_API.cs`、`SDS_API_Adapters.cs` |
 | ThirdModCompat | `ErrorOnce` 60；`CompatReportHub.Register` 26；`StaticState.Register` 2；实现 `ISDSResettable` 2 | 90 | `SDS_ModCompat_CE.cs`、`SDS_CompatAdapter_CE.cs:52`、`SDS_CompatAdapter_MiliraExpanded.cs:52` |
-| Bootstrap | `ErrorOnce` 8；`SelfCheck.Run(false)` 1；`SelfCheck.Count` 2；`StaticState.RegisteredCount` 2；`CompatReportHub.LogAll` 1、`Has` 1、`Register` 1 | 16 | `SDS_Startup.cs:64,103,106,111–112`、`SDS_CompatLoader.cs:166,170` |
+| Bootstrap | `ErrorOnce` 9；`SelfCheck.Run(false)` 1；`SelfCheck.Count` 2；`StaticState.RegisteredCount` 2；`CompatReportHub.LogAll` 1、`Has` 1、`Register` 1 | 17 | `SDS_Startup.cs:64,103,106,111–112`、`SDS_CompatLoader.cs:166,170` |
 
 补充事实：
 
@@ -118,9 +122,11 @@ Contracts ──(定义 ISDS_DiagnosticProvider)──→ 由 SDS_SelfCheck 消�
 
 | 原版 API | 用途 | 位置 | 生效条件 |
 |---|---|---|---|
-| `Verse.Log.Error` | `ErrorOnce` / `Fail` 的落点 | `SDS_Diag.EmitError` → `EmitErrorCore` | 总是（写入失败被吞） |
-| `Verse.Log.Warning` | `Warn`、重复错误里程碑、自检失败汇总 | `SDS_Diag.EmitWarning` | 总是 |
-| `Verse.Log.Message` | 自检、载入报数、静态清理状态行 | `SDS_Diag.EmitInfo` | 总是 |
+| `Verse.Log.Error` | `ErrorOnce` / `Error` / `Fail` 的落点 | `SDS_Diag.EmitError` → `EmitErrorCore` | 总是（写入失败被吞） |
+| `Verse.Log.Warning` | `Warn` / `Warning` / 重复错误里程碑 / 自检失败汇总 | `SDS_Diag.EmitWarning` | 总是 |
+| `Verse.Log.WarningOnce` | `WarningOnce` 与 Contracts 的 `SDS_Log.WarningOnce` | `SDS_Diag.EmitWarningOnce` | 总是 |
+| `Verse.Log.ErrorOnce` | Contracts 的 `SDS_Log.ErrorOnce` | `SDS_Diag.EmitErrorOnce` | 总是 |
+| `Verse.Log.Message` | `Message`、自检、载入报数、静态清理状态行 | `SDS_Diag.EmitInfo` | 总是 |
 | `Prefs.DevMode` | 断言运行时开关 | `SDS.Diag/SDS_Invariants.cs` 三个实现 | DEBUG 构建内 |
 | `Prefs.DevMode` | 读档后跑一次完整只读自检 | `SDS.Vanilla/SDS_GameComponent_Grid.cs` 66–79 | 进入存档且地图已生成 |
 | `[Conditional("DEBUG")]` | 剥离断言调用点 | `SDS_Diag.Assert*`、`SDS_Invariants.*` | Release 编译 |
@@ -129,7 +135,7 @@ Contracts ──(定义 ISDS_DiagnosticProvider)──→ 由 SDS_SelfCheck 消�
 | `GameComponent` 构造函数 | 触发 `SDS_StaticState.ResetAll` | `SDS.Vanilla/SDS_GameComponent_Grid.cs` 24–30 行 | 新档 / 读档 |
 | `GameComponent.FinalizeInit` | 进入存档后一次性报数 | 同文件 41–47 行 | 进入存档 |
 
-Contracts 不引用 Diag，因此 Contracts 侧直接用原版 `Log.ErrorOnce(string, int 固定 key)`：宿主 11 个 null 检查（`SDS.Contracts/SDS_Host.cs` 179–189）、JobDef 缺失（`SDS.Contracts/SDS_CaravanTransport.cs` 20–48）、HediffDef 缺失（`SDS.Contracts/SDS_Implants.cs` 19–33）、保真探针异常（`SDS.Contracts/SDS_PreserveHooks.cs` 51）。
+Contracts 不引用 Diag，因此 Contracts 侧只调用 `SDS_Log`（`SDS.Contracts/SDS_Log.cs`），由 `SDS_Diag` 静态构造器注入的 sink 落盘：宿主 11 个 null 检查（`SDS.Contracts/SDS_Host.cs`）、JobDef 缺失（`SDS.Contracts/SDS_CaravanTransport.cs`）、HediffDef 缺失（`SDS.Contracts/SDS_Implants.cs`）、保真探针异常（`SDS.Contracts/SDS_PreserveHooks.cs`）、兼容闸门异常（`SDS.Contracts/SDS_CompatGates.cs`）。
 
 ### 4.2 `[Conditional("DEBUG")]` 与开发者模式
 
@@ -152,7 +158,7 @@ Diag 不安装补丁、不引用 Harmony（D2）；补丁计数由 Vanilla `SDS_
 
 ### 4.5 待补
 
-- 运行期 `DeclaredCount` 是否等于《ModuleResponsibilities.zh-CN.md》六的 112（需实机启动报告核对）。
+- 运行期 `DeclaredCount` 是否等于《ModuleResponsibilities.zh-CN.md》六的 116（需实机启动报告核对）。
 - 开发者菜单条目在非开发者模式下的可见性（需实机确认）。
 
 ## 五、第三方支持

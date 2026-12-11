@@ -113,7 +113,7 @@ namespace SuperDimensionalStorage
                 }
                 else
                 {
-                    Log.Error("[超维存储] 未能为 " + user.LabelShort + " 找到脑部零件，芯片未植入。");
+                    SDS_Diag.Error("[超维存储] 未能为 " + user.LabelShort + " 找到脑部零件，芯片未植入。");
                 }
             }
             // 芯片等级已变化：清端口芯片缓存，并让端点 / 访问点缓存立即失效。

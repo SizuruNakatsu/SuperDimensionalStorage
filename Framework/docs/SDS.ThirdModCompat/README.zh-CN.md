@@ -30,7 +30,7 @@
 
 挂点数、packageId、Harmony ID 见《Interfaces.zh-CN.md》§F.1；逐个挂点与接管方式见 §F.2。
 
-本模块铁律即《Rules.zh-CN.md》R1–R11（禁止硬引用目标程序集、只经 `SDS_API`、`Apply` 幂等、动态挂点不计入 112 等），本文不复述。
+本模块铁律即《Rules.zh-CN.md》R1–R11（禁止硬引用目标程序集、只经 `SDS_API`、`Apply` 幂等、动态挂点不计入 116 等），本文不复述。
 
 ## 二、依赖与产物
 

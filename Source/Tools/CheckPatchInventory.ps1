@@ -536,15 +536,14 @@ Get-ChildItem $srcDir -Filter '*.cs' -Recurse |
             if ($line -match 'catch\s*\(\s*Exception') { $catchCount++ }
             if ($line -match 'SDS_Diag\.ErrorOnce') { $errCount++ }
             if ($line -match 'SDS_Diag\.Fail') { $failCount++ }
-            if ($line -match 'SDS_Diag\.Warn') { $warnCount++ }
+            if ($line -match 'SDS_Diag\.Warn\s*\(') { $warnCount++ }
         }
     }
 $metricChecks = @(
     @{ Label = 'catch (Exception)'; Pattern = '\|\s*`catch \(Exception\)`\s*\|\s*(\d+)\s*\|'; Value = $catchCount },
     @{ Label = 'SDS_Diag.ErrorOnce'; Pattern = '\|\s*`SDS_Diag\.ErrorOnce`\s*\|\s*(\d+)\s*\|'; Value = $errCount },
     @{ Label = 'SDS_Diag.Fail'; Pattern = '\|\s*`SDS_Diag\.Fail`[^|]*\|\s*(\d+)\s*\|'; Value = $failCount },
-    @{ Label = 'SDS_Diag.Warn'; Pattern = '\|\s*`SDS_Diag\.Warn`[^|]*\|\s*(\d+)\s*\|'; Value = $warnCount }
-)
+    @{ Label = 'SDS_Diag.Warn'; Pattern = '\|\s*`SDS_Diag\.Warn`[^|]*\|\s*(\d+)\s*\|'; Value = $warnCount })
 foreach ($check in $metricChecks) {
     $m = Select-String -Path $diagPath -Pattern $check.Pattern | Select-Object -First 1
     if (-not $m) { Fail ("[指标缺行] 诊断覆盖清单 {0}" -f $check.Label); continue }

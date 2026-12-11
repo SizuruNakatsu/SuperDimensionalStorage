@@ -16,7 +16,7 @@ namespace SuperDimensionalStorage
                 HediffDef def = DefDatabase<HediffDef>.GetNamedSilentFail(ChipAName);
                 if (def == null)
                 {
-                    Log.ErrorOnce("[超维存储] 找不到植入体芯片 HediffDef " + ChipAName
+                    SDS_Log.ErrorOnce("[超维存储] 找不到植入体芯片 HediffDef " + ChipAName
                         + "：植入体端口不会启用（Game 可正常运行）。请检查 Defs/SDS_Implants.xml。", 0x5D5F24);
                 }
                 return def;
@@ -30,7 +30,7 @@ namespace SuperDimensionalStorage
                 HediffDef def = DefDatabase<HediffDef>.GetNamedSilentFail(ChipBName);
                 if (def == null)
                 {
-                    Log.ErrorOnce("[超维存储] 找不到植入体芯片 HediffDef " + ChipBName
+                    SDS_Log.ErrorOnce("[超维存储] 找不到植入体芯片 HediffDef " + ChipBName
                         + "：植入体端口不会启用（Game 可正常运行）。请检查 Defs/SDS_Implants.xml。", 0x5D5F25);
                 }
                 return def;

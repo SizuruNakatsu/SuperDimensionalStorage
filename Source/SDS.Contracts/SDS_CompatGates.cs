@@ -44,7 +44,7 @@ namespace SuperDimensionalStorage
             }
             catch (Exception e)
             {
-                Log.ErrorOnce("[超维存储] 兼容注入闸门执行失败（按拒绝处理）：" + e, 0x5D5F32);
+                SDS_Log.ErrorOnce("[超维存储] 兼容注入闸门执行失败（按拒绝处理）：" + e, 0x5D5F32);
                 return false;
             }
         }

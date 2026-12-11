@@ -208,7 +208,7 @@ Core 侧消费点见 B.2（直接消费 0 个槽位；历史上的 `DepositFilte
 - 位置：Contracts 的纯注册表 `SDS_PreserveHooks`（《ModuleInterfaces.zh-CN.md》§1.3）。
 - 登记内容：一个 `Func<Thing, bool>` 探针，回答「该实物是否必须保留真身」；空或重复登记返回 false。
 - 消费点：`SDS.Rules` 的 `SDS_StockRules.RequiresPreservedStorage(Thing)` 末尾，与 B1 黑名单、`IsProtectedThing`、`HasInstanceNonKeyState` 并列（同一文件，按符号定位）。
-- 隔离：单个探针异常记一次 `Log.ErrorOnce` 后跳过，不影响其它探针与 Core 分流（实际实现使用固定消息与 ID，见 `SDS_PreserveHooks.cs`）。
+- 隔离：单个探针异常记一次 `SDS_Log.ErrorOnce` 后跳过，不影响其它探针与 Core 分流（实际实现使用固定消息与 ID，见 `SDS_PreserveHooks.cs`）。
 - 边界：探针只提供事实，不扣账、不派活、不建立第二条写路径；注册项是进程级常量，不登记 `SDS_StaticState`。
 - 意义：第三方新增「必须保真」的物品类型时，只需登记判定，不需要在 Core 内新增 defName / mod 名单。
 

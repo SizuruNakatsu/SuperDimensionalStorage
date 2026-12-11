@@ -163,7 +163,7 @@ SDS_API (the five axes (See/Read/Find/Take/Store) + the adapter bridge) → SDS.
 
 ### E.1 Conclusion: This Module Does Not Patch Vanilla
 
-- The 112 attribute patch classes and 29 registry entries are all in `SDS.Vanilla` (ModuleRules.en.md 7); this module has no `[HarmonyPatch]` classes; all 9 adapters use runtime `harmony.Patch`.
+- The 116 attribute patch classes and 29 registry entries are all in `SDS.Vanilla` (ModuleRules.en.md 7); this module has no `[HarmonyPatch]` classes; all 9 adapters use runtime `harmony.Patch`.
 - The target methods of the 9 adapters are all third-party types. Only two hook points attach to vanilla methods, and both are installed by their adapters only when the target mod is loaded:
 
 | Adapter | Vanilla target method | Installation precondition | Actual activation condition | Effect on vanilla behavior |
@@ -217,14 +217,14 @@ Key points per adapter:
 - Installation is constrained by third-party state: both hook points are installed by their adapters' `Apply`; `SDS_CompatLoader` does not call `Apply` when the target mod is not loaded, so in a pure-vanilla environment these two patches do not exist.
 - Scope is constrained by third-party state: CE's postfix requires "holding a CE magazine weapon + CE empty-magazine state"; EE's prefix requires "every transporter in the manifest is an EE transmutation table / EMC interface"; if unmet, everything passes through untouched.
 - The original methods' semantic contracts are unchanged: CE only supplements item sources and assigns CE's own Jobs; EE only swaps display things for true bodies and returns them on failure, without changing the original "commit consumes" logic.
-- No vanilla types, Defs, WorkGivers, JobDrivers, or ThinkNodes are added; behavioral changes on the vanilla side are still borne solely by `SDS.Vanilla`'s 112 patch classes.
+- No vanilla types, Defs, WorkGivers, JobDrivers, or ThinkNodes are added; behavioral changes on the vanilla side are still borne solely by `SDS.Vanilla`'s 116 patch classes.
 
 ### E.5 Division of Labor with Vanilla Patches
 
 | Item | Owner | Notes |
 |---|---|---|
-| 112 attribute patch classes + 29 registry entries | `SDS.Vanilla` | `SDS_PatchInstaller` scans only the Vanilla assembly |
-| Third-party dynamic hook points | `SDS.ThirdModCompat` | Not counted in the 112; vary with whether target mods are present |
+| 116 attribute patch classes + 29 registry entries | `SDS.Vanilla` | `SDS_PatchInstaller` scans only the Vanilla assembly |
+| Third-party dynamic hook points | `SDS.ThirdModCompat` | Not counted in the 116; vary with whether target mods are present |
 | Vanilla DoBill / hauling / loading dialog injections | `SDS.Vanilla` | e.g. `Patch_SDS_TransporterAddVirtual`, `Patch_SDS_PreservedBillIngredients` |
 | ProjectE's loading-manifest injection gate method `AllowInjection` | `SDS.ThirdModCompat` | Defined in `SDS_ModCompat_EquivalentExchange`; no call site found in current sources (TBD) |
 
@@ -377,7 +377,7 @@ packageIds follow the adapter constants and this table (the table once cited in 
 3. Read and write only via `SDS_API`: the five axes (See/Read/Find/Take/Store) + the adapter bridge (ModuleInterfaces.en.md 5). Do not compute shortfalls, pick endpoints, debit the ledger, or create transactions; when `SDS_CompatEndpoint` / `SDS_CompatStock` / `SDS_CompatBillSupply` can be reused, do not write new helpers, and new helpers must themselves contain no rules.
 4. If there are cross-save static caches keyed by `thingIDNumber`, implement `ISDSResettable` and call `SDS_StaticState.Register(this)` after `Apply` succeeds (ModuleInterfaces.en.md 2.2); process-level reflection constants are not registered.
 5. Register with the report hub: `SDS_CompatReportHub.Register(name, packageId, detected, report, note?, reason?)`; record each hook point with `SDS_CompatPatchReport.Applied` / `Missing`. All failure paths use only `ErrorOnce` / `Warn`; `SDS_Diag.Fail` is forbidden.
-6. Run the checks: `SDS.Tests/Compat/CompatAdapterTests.cs` (exactly 9 adapters present, unique and contract-consistent `Name` / packageId / HarmonyId, no Apply when the target is missing, CE and Milira declare cleanup, no `SDS_Diag.Fail` in sources); `Tools/CheckCompatSurface.ps1` (entry point ownership / call chains / compat-layer call graph); `Tools/CheckPatchInventory.ps1` (the 112 baseline unchanged). Also register this file's §B, §F.1, and §F.2, plus the PatchInventory.en.md dynamic section, in sync.
+6. Run the checks: `SDS.Tests/Compat/CompatAdapterTests.cs` (exactly 9 adapters present, unique and contract-consistent `Name` / packageId / HarmonyId, no Apply when the target is missing, CE and Milira declare cleanup, no `SDS_Diag.Fail` in sources); `Tools/CheckCompatSurface.ps1` (entry point ownership / call chains / compat-layer call graph); `Tools/CheckPatchInventory.ps1` (the 116 baseline unchanged). Also register this file's §B, §F.1, and §F.2, plus the PatchInventory.en.md dynamic section, in sync.
 
 ### F.4 Registration and Verification
 
@@ -387,7 +387,7 @@ packageIds follow the adapter constants and this table (the table once cited in 
 | `SDS_StaticState` (`SDS.Diag`) | 1 entry each for CE and Milira; registered after `Apply` succeeds, cleared on `ResetAll` |
 | `CompatAdapterTests` | Identity and uniqueness, no Apply when the target is missing, static cleanup declarations, no `SDS_Diag.Fail` calls in sources, `SDS_API` bridge forwarding facts |
 | `CheckCompatSurface.ps1` | Every `SDS_ModCompat_*.cs` has entry lines; facade methods are classifiable; must not reference Core / Vanilla |
-| `CheckPatchInventory.ps1` | Third-party hook points are not counted in the Vanilla 112; only maintains the dynamic hook point whitelist |
+| `CheckPatchInventory.ps1` | Third-party hook points are not counted in the Vanilla 116; only maintains the dynamic hook point whitelist |
 
 ## Sources
 

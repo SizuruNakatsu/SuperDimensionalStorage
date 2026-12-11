@@ -7,7 +7,7 @@
 - 程序集 `SDS.Bootstrap.dll`，命名空间统一 `SuperDimensionalStorage`；唯一 public 类型 `SDS_Mod`（《ModuleResponsibilities.zh-CN.md》二、九）。
 - RimWorld 通过 `Mod` 基类发现并构造本类型；本程序集是启动顺序的唯一实现处（《ModuleRules.zh-CN.md》九）。
 - 其余全部 `internal`：`SDS_Startup`、`SDS_CompatLoader`、`SDS_CompatScanResult`、`SDS_HostInstaller`、`SDS_SettingsApplier`。
-- 不负责：CRUD / 容量 / 筛选 / 扣账 / 排序 / 事务（Core）、112 个补丁与建筑 / UI（Vanilla）、账本生命周期（Vanilla `SDS_GameComponent_Grid`）、设置字段定义（Contracts）。
+- 不负责：CRUD / 容量 / 筛选 / 扣账 / 排序 / 事务（Core）、116 个补丁与建筑 / UI（Vanilla）、账本生命周期（Vanilla `SDS_GameComponent_Grid`）、设置字段定义（Contracts）。
 
 ## 二、职责
 

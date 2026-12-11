@@ -7,7 +7,7 @@
 - Assembly `SDS.Bootstrap.dll`, with the unified namespace `SuperDimensionalStorage`; the only public type is `SDS_Mod` (ModuleResponsibilities.en.md §2, §9).
 - RimWorld discovers and constructs this type via the `Mod` base class; this assembly is the sole implementation site of the startup sequence (ModuleRules.en.md §9).
 - Everything else is `internal`: `SDS_Startup`, `SDS_CompatLoader`, `SDS_CompatScanResult`, `SDS_HostInstaller`, `SDS_SettingsApplier`.
-- Not responsible for: CRUD / capacity / filtering / ledger deduction / sorting / transactions (Core), the 112 patches and buildings / UI (Vanilla), the ledger lifecycle (Vanilla `SDS_GameComponent_Grid`), settings field definitions (Contracts).
+- Not responsible for: CRUD / capacity / filtering / ledger deduction / sorting / transactions (Core), the 116 patches and buildings / UI (Vanilla), the ledger lifecycle (Vanilla `SDS_GameComponent_Grid`), settings field definitions (Contracts).
 
 ## 2. Responsibilities
 

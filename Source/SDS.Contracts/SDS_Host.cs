@@ -222,17 +222,17 @@ namespace SuperDimensionalStorage
             DepositJobs = depositJobs;
             TransportLoad = transportLoad;
 
-            if (Ports == null) { Log.ErrorOnce("[超维存储] SDS_Host.Ports 未注入：端点相关功能不可用。", 0x5D5F11); }
-            if (DepositFilter == null) { Log.ErrorOnce("[超维存储] SDS_Host.DepositFilter 未注入：存入过滤恒为允许。", 0x5D5F12); }
-            if (Priority == null) { Log.ErrorOnce("[超维存储] SDS_Host.Priority 未注入：优先级按默认值处理。", 0x5D5F13); }
-            if (Delivery == null) { Log.ErrorOnce("[超维存储] SDS_Host.Delivery 未注入：实物交付 / 回充退路不可用。", 0x5D5F14); }
-            if (MirrorQuery == null) { Log.ErrorOnce("[超维存储] SDS_Host.MirrorQuery 未注入：镜像查询不可用。", 0x5D5F15); }
-            if (MirrorPhysical == null) { Log.ErrorOnce("[超维存储] SDS_Host.MirrorPhysical 未注入：镜像取用不可用。", 0x5D5F16); }
-            if (MedicalCare == null) { Log.ErrorOnce("[超维存储] SDS_Host.MedicalCare 未注入：医疗门控按拒绝处理。", 0x5D5F17); }
-            if (ReclaimWorld == null) { Log.ErrorOnce("[超维存储] SDS_Host.ReclaimWorld 未注入：回收巡检不可用。", 0x5D5F18); }
-            if (Display == null) { Log.ErrorOnce("[超维存储] SDS_Host.Display 未注入：第三方展示物判定不可用。", 0x5D5F19); }
-            if (DepositJobs == null) { Log.ErrorOnce("[超维存储] SDS_Host.DepositJobs 未注入：第三方存入派活不可用。", 0x5D5F1A); }
-            if (TransportLoad == null) { Log.ErrorOnce("[超维存储] SDS_Host.TransportLoad 未注入：第三方装载清单注入不可用。", 0x5D5F1B); }
+            if (Ports == null) { SDS_Log.ErrorOnce("[超维存储] SDS_Host.Ports 未注入：端点相关功能不可用。", 0x5D5F11); }
+            if (DepositFilter == null) { SDS_Log.ErrorOnce("[超维存储] SDS_Host.DepositFilter 未注入：存入过滤恒为允许。", 0x5D5F12); }
+            if (Priority == null) { SDS_Log.ErrorOnce("[超维存储] SDS_Host.Priority 未注入：优先级按默认值处理。", 0x5D5F13); }
+            if (Delivery == null) { SDS_Log.ErrorOnce("[超维存储] SDS_Host.Delivery 未注入：实物交付 / 回充退路不可用。", 0x5D5F14); }
+            if (MirrorQuery == null) { SDS_Log.ErrorOnce("[超维存储] SDS_Host.MirrorQuery 未注入：镜像查询不可用。", 0x5D5F15); }
+            if (MirrorPhysical == null) { SDS_Log.ErrorOnce("[超维存储] SDS_Host.MirrorPhysical 未注入：镜像取用不可用。", 0x5D5F16); }
+            if (MedicalCare == null) { SDS_Log.ErrorOnce("[超维存储] SDS_Host.MedicalCare 未注入：医疗门控按拒绝处理。", 0x5D5F17); }
+            if (ReclaimWorld == null) { SDS_Log.ErrorOnce("[超维存储] SDS_Host.ReclaimWorld 未注入：回收巡检不可用。", 0x5D5F18); }
+            if (Display == null) { SDS_Log.ErrorOnce("[超维存储] SDS_Host.Display 未注入：第三方展示物判定不可用。", 0x5D5F19); }
+            if (DepositJobs == null) { SDS_Log.ErrorOnce("[超维存储] SDS_Host.DepositJobs 未注入：第三方存入派活不可用。", 0x5D5F1A); }
+            if (TransportLoad == null) { SDS_Log.ErrorOnce("[超维存储] SDS_Host.TransportLoad 未注入：第三方装载清单注入不可用。", 0x5D5F1B); }
         }
     }
 }

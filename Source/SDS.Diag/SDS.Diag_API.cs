@@ -26,10 +26,36 @@ namespace SuperDimensionalStorage
     /// </summary>
     public static class SDS_Diag
     {
+        /// <summary>首次访问本门面即注入契约层日志 sink；之后 SDS_Log 的调用才有落点。</summary>
+        static SDS_Diag()
+        {
+            SDS_Log.Sink = SDS_LogSinkImpl.Instance;
+        }
+
         /// <summary>同一「消息 + 调用点 + 异常类型」只完整记录一次；第 10 / 100 / 1000 次补一条重复警告。</summary>
         [MethodImpl(MethodImplOptions.NoInlining)]
-        public static void ErrorOnce(string message, Exception exception)
+        public static void ErrorOnce(string message, Exception exception = null)
             => SDS_DiagImpl.ErrorOnce(message, exception);
+
+        /// <summary>普通信息（Message）：调用方自带完整行；不去重。</summary>
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        public static void Message(string message)
+            => SDS_DiagImpl.Message(message);
+
+        /// <summary>普通警告（Warning）：不去重；需要「每 reason 一次」用 Warn，需要「按 key 一次」用 WarningOnce。</summary>
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        public static void Warning(string message)
+            => SDS_DiagImpl.Warning(message);
+
+        /// <summary>按整数键一次性警告（与原版 Log.WarningOnce 同语义）。</summary>
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        public static void WarningOnce(string message, int key)
+            => SDS_DiagImpl.WarningOnce(message, key);
+
+        /// <summary>普通错误（Error）：不去重；需要一次性用 ErrorOnce。</summary>
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        public static void Error(string message)
+            => SDS_DiagImpl.Error(message);
 
         /// <summary>行为回退（Error 级）：只允许 Core / Vanilla 调用，Compat 不得调用。</summary>
         [MethodImpl(MethodImplOptions.NoInlining)]

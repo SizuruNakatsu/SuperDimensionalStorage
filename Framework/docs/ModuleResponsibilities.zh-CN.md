@@ -11,7 +11,7 @@
 | `SDS.Diag` | 日志、断言、自检、静态状态注册制、适配器报告中心 | `SDS.Diag.dll` | [SDS.Diag/](SDS.Diag/README.zh-CN.md) |
 | `SDS.Core` | 账本与数量口径：账本、账本数据原语（键 / 物化 / vitals）、所有权转移（当前；判定层与流程层已迁 `SDS.Rules`） | `SDS.Core.dll` | [SDS.Core/](SDS.Core/README.zh-CN.md) |
 | `SDS.Rules` | 规则与流程：端点决议、账单补料（P2）；流程层（P3）；通道 / 容量 / 可用量、结构事实、芯片端口、端点版本（P4） | `SDS.Rules.dll` | [SDS.Rules/](SDS.Rules/README.zh-CN.md) |
-| `SDS.Vanilla` | 原版适配：建筑 / 端口、镜像 / 投影 / 访问点 / 暴露、112 补丁、JobDriver、Thing / Comp、UI、交易 / 编成 / 装载、存档壳、回收账本（`sdsReclaim`）、展示物工厂 / 身份表 | `SDS.Vanilla.dll` | [SDS.Vanilla/](SDS.Vanilla/README.zh-CN.md) |
+| `SDS.Vanilla` | 原版适配：建筑 / 端口、镜像 / 投影 / 访问点 / 暴露、116 补丁、JobDriver、Thing / Comp、UI、交易 / 编成 / 装载、存档壳、回收账本（`sdsReclaim`）、展示物工厂 / 身份表 | `SDS.Vanilla.dll` | [SDS.Vanilla/](SDS.Vanilla/README.zh-CN.md) |
 | `SDS.Api` | 对外五轴门面 + 适配器桥 | `SDS.Api.dll` | [SDS.Api/](SDS.Api/README.zh-CN.md) |
 | `SDS.ThirdModCompat` | 第三方 Mod 适配单程序集：5 个 Sdk 工具类 + 9 个适配器 | `SDS.ThirdModCompat.dll` | [SDS.ThirdModCompat/](SDS.ThirdModCompat/README.zh-CN.md) |
 | `SDS.Bootstrap` | Mod 入口、设置页、Harmony 安装、宿主注入、适配器扫描、启动顺序 | `SDS.Bootstrap.dll` | [SDS.Bootstrap/](SDS.Bootstrap/README.zh-CN.md) |

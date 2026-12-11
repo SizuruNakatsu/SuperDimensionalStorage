@@ -464,9 +464,29 @@ if ((Test-Path $mirrorsDir) -and (Test-Path $preserveDir)) {
     Test-VanillaChannelRefs $preserveDir 'Preserve' $mirrorsTypes 'Mirrors'
 }
 
+# ---------- 11) 日志出口唯一：Verse.Log / Debug.Log 只允许 SDS.Diag ----------
+# 规则：所有日志落点只允许 SDS.Diag；其它生产程序集只调用 SDS_Diag（Contracts 经 SDS_Log sink）。
+# 排除测试工程（不随 Mod 发布）；注释行不参与判定。
+$logPattern = '\bLog\.(Message|Warning|WarningOnce|Error|ErrorOnce|TryLog|ResetMessageCount)\b|\bDebug\.Log'
+$logScanFiles = @(Get-ChildItem $srcDir -Filter *.cs -Recurse -File -ErrorAction SilentlyContinue |
+    Where-Object { $_.FullName -notmatch '\\obj\\|\\bin\\' } |
+    Where-Object { $_.FullName -notmatch '\\SDS\.Diag\\' } |
+    Where-Object { $_.FullName -notmatch '\\SDS\.Tests\\|\\SDS\.Core\.Tests\\|\\SDS\.Rules\.Tests\\' })
+foreach ($file in $logScanFiles) {
+    $lines = Get-Content $file.FullName -Encoding UTF8
+    for ($i = 0; $i -lt $lines.Count; $i++) {
+        $code = $lines[$i]
+        $comment = $code.IndexOf('//')
+        if ($comment -ge 0) { $code = $code.Substring(0, $comment) }
+        if ($code -match $logPattern) {
+            Fail ("[日志出口越界] {0}:{1} → 只允许 SDS.Diag 调用 Verse.Log" -f $file.Name, ($i + 1))
+        }
+    }
+}
+
 if ($failed -gt 0) {
     Write-Host ("程序集边界校验失败：{0} 项（工程 {1}）" -f $failed, $csprojFiles.Count)
     exit 1
 }
-Write-Host ("程序集边界校验通过：工程 {0}；源码文件 {1}；引用图 / 白名单 / 友元 / Host.Install / Contracts与Core禁止符号 / Config.Current写点 / 通道分部 均无越界" -f $csprojFiles.Count, $sourceFiles.Count)
+Write-Host ("程序集边界校验通过：工程 {0}；源码文件 {1}；引用图 / 白名单 / 友元 / Host.Install / Contracts与Core禁止符号 / Config.Current写点 / 通道分部 / 日志出口 均无越界" -f $csprojFiles.Count, $sourceFiles.Count)
 exit 0

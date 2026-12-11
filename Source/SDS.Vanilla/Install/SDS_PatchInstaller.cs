@@ -87,10 +87,10 @@ namespace SuperDimensionalStorage
                 }
             }
             declared = declaredLocal;
-            Log.Message("[超维存储] Vanilla 补丁类安装完成：A/B = " + applied + "/" + declared + " 个。");
+            SDS_Diag.Message("[超维存储] Vanilla 补丁类安装完成：A/B = " + applied + "/" + declared + " 个。");
             if (failed != null)
             {
-                Log.Warning("[超维存储][Vanilla 补丁失败] " + failed.Count + " 个："
+                SDS_Diag.Warning("[超维存储][Vanilla 补丁失败] " + failed.Count + " 个："
                     + string.Join("，", failed.ToArray()));
             }
             // 两张动态注册表（拦截型守卫 / 投影 owner 桥）各自 try/catch，互不影响。

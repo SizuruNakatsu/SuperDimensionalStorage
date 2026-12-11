@@ -713,4 +713,23 @@ try {
 finally {
     Cleanup-Backup
 }
+
+# ---------- 产物日志出口校验（《模块规则.md》§三：只有 SDS.Diag 允许引用 Verse.Log） ----------
+$guardProj = Join-Path $moduleRoot 'Tools\IlLogGuard\IlLogGuard.csproj'
+if (Test-Path -LiteralPath $guardProj) {
+    $prevEap = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    $guardOut = & dotnet run --project $guardProj --configuration Release -- $asmDir 2>&1
+    $guardCode = $LASTEXITCODE
+    $ErrorActionPreference = $prevEap
+    if ($guardCode -ne 0) {
+        foreach ($line in $guardOut) { Write-Host $line }
+        Write-Host "[E11] 产物日志出口校验失败：只有 SDS.Diag 允许引用 Verse.Log / UnityEngine.Debug。"
+        exit 1
+    }
+}
+else {
+    Write-Host "[E11][警告] 未找到 IlLogGuard，跳过产物日志出口校验。"
+}
+
 exit 0

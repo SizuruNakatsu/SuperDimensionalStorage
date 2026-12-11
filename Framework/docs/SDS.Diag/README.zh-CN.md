@@ -6,7 +6,7 @@
 
 | 能力 | 内容 | 源码 |
 |---|---|---|
-| 日志门面 | `ErrorOnce`（消息 + 调用点 + 异常类型去重，第 10 / 100 / 1000 次补记）、`Fail`（Error 级，600 tick 节流）、`Warn`（Warning 级，每 reason 进程内一次）、`Ctx`（统一上下文串） | `SDS_Diag.cs` |
+| 日志门面 | `ErrorOnce`（消息 + 调用点 + 异常类型去重，第 10 / 100 / 1000 次补记）、`Message` / `Warning` / `WarningOnce` / `Error`（逐条 / 按 key，不去重）、`Fail`（Error 级，600 tick 节流）、`Warn`（Warning 级，每 reason 进程内一次）、`Ctx`（统一上下文串）；`Verse.Log` 只允许本模块调用 | `SDS_Diag.cs`、`SDS_LogSink.cs` |
 | 开发期断言 | E2：可用量区间、事务阶段、事务终结；只记 Error，不抛异常 | `SDS_Invariants.cs` + `SDS_Diag.Assert*` |
 | 自检入口 | 收集各模块 `ISDS_DiagnosticProvider` 的报告行，按 `[失败]` / `[统计]` / `[载入]` 分级输出 | `SDS_SelfCheck.cs` |
 | 静态状态注册制 | `ISDSResettable` 登记；`ResetAll` 逐项清理并计数 | `SDS_StaticState.cs` |
@@ -20,7 +20,7 @@
 | 静态缓存的实际清理动作 | 各模块的 `Reset` / `ResetStatics` / `ResetChipCache` |
 | 补丁安装、补丁计数、Harmony 实例 | Vanilla、ThirdModCompat |
 | 玩法规则、品类判定、扣账 / 派活 / 回滚 | Core / Vanilla（本模块只被调用） |
-| 普通工作日志 | 不提供 `Message` 门面；正常回退一律静默 |
+| 普通工作日志 | 正常工作仍不写日志；`Message` / `Warning` 只承接启动报告与一次性统计输出，不承接闸门拒绝 / 不可达 / 没库存 |
 
 ## 三、依赖与产物
 
@@ -43,7 +43,7 @@
 
 ## 五、本模块铁律
 
-铁律与规则不在此复述：`Fail` 调用方限制、无 `Message` 门面、DTO 类型、主线程写报告、`ResetAll` 计数、`Conditional` 剥离、依赖单向，已逐条落为《Rules.zh-CN.md》的 D1–D13（D4 = 铁律 1，D12 = 铁律 2）。
+铁律与规则不在此复述：`Fail` 调用方限制、唯一日志出口、DTO 类型、主线程写报告、`ResetAll` 计数、`Conditional` 剥离、依赖单向，已逐条落为《Rules.zh-CN.md》的 D1–D13（D4 = 铁律 1，D12 = 铁律 2）。
 
 ## 六、文档地图
 

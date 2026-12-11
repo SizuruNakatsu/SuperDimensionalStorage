@@ -1078,7 +1078,7 @@ namespace SuperDimensionalStorage
             advancedPrecision = DefDatabase<ResearchProjectDef>.GetNamedSilentFail(AdvancedPrecisionName);
             if (advancedPrecision == null)
             {
-                Log.Error("[超维存储] 找不到 ResearchProjectDef " + AdvancedPrecisionName
+                SDS_Diag.Error("[超维存储] 找不到 ResearchProjectDef " + AdvancedPrecisionName
                     + "：跨地图交易不会启用（Game 可正常运行）。请检查 Defs/SDS_Research.xml。");
             }
         }

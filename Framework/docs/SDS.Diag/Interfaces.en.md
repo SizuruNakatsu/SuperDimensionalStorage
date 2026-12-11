@@ -11,16 +11,20 @@ The sole authority for signatures and member semantics: `Source/SDS.Diag/SDS_Dia
 
 | Method | Allowed callers | Key / throttle and semantics | Lands in | Source |
 |---|---|---|---|---|
-| `ErrorOnce` | All layers (including ThirdModCompat) | key = message + **real call site** + full exception type name; the same combination is fully logged only once, with one supplemental Warning at the 10th / 100th / 1000th occurrence | `EmitError` | lines 30–55 |
+| `ErrorOnce` | All layers (including ThirdModCompat) | key = message + **real call site** + full exception type name; the same combination is fully logged only once, with one supplemental Warning at the 10th / 100th / 1000th occurrence | `EmitError` | lines 30–56 |
+| `Message` | All layers (including ThirdModCompat) | Ordinary information; **no deduplication**; callers supply the complete line | `EmitInfo` | lines 58–66 |
+| `Warning` | All layers (including ThirdModCompat) | Ordinary warning; **no deduplication**; use `Warn` for once-per-reason | `EmitWarning` | lines 68–76 |
+| `WarningOnce` | All layers (including ThirdModCompat) | One-shot by integer key (same semantics as vanilla `Log.WarningOnce`) | `EmitWarningOnce` | lines 78–86 |
+| `Error` | All layers (including ThirdModCompat) | Ordinary error; **no deduplication**; use `ErrorOnce` for one-shot | `EmitError` | lines 88–96 |
 | `Warn` | All layers (including ThirdModCompat) | Self-healing exceptional situations; once per reason per process (`HashSet`), no time-based throttling | `EmitWarning` | lines 68–77 |
-| `Fail` | Core / Rules / Vanilla; ThirdModCompat must not call | Behavioral fallback (Error level); per reason, one entry per 600 ticks; supplemental entries at the 10th / 100th / 1000th occurrence | `EmitError` | lines 57–66, 139–164 |
-| `Ctx` | All layers, called only in failure branches | Outputs `map= pawn= thing= job= extra` | — | lines 80–114 |
+| `Fail` | Core / Rules / Vanilla; ThirdModCompat must not call | Behavioral fallback (Error level); per reason, one entry per 600 ticks; supplemental entries at the 10th / 100th / 1000th occurrence | `EmitError` | lines 109–118, 167–194 |
+| `Ctx` | All layers, called only in failure branches | Outputs `map= pawn= thing= job= extra` | — | lines 130–164 |
 | `AssertAvailableWithinTotal` | Core / Vanilla; `[Conditional("DEBUG")]` | Logs Error only, never throws; implementation in internal `SDS_Invariants` | `SDS_Invariants` | line 32 |
 | `AssertTransactionStage` | Same as above | Transaction stage assertion | `SDS_Invariants` | line 48 |
 | `AssertTransactionTerminal` | Same as above | Transaction terminal-state assertion | `SDS_Invariants` | line 65 |
-| `EmitError` / `EmitWarning` / `EmitInfo` | `internal` | `try` swallows write exceptions; `Log.*` placed inside `NoInlining` core methods | `Verse.Log` | lines 189–223 |
+| `EmitError` / `EmitWarning` / `EmitInfo` / `EmitWarningOnce` / `EmitErrorOnce` | `internal` | `try` swallows write exceptions; `Log.*` placed inside `NoInlining` core methods | `Verse.Log` | lines 198–289 |
 
-There is no `SDS_Diag.Message`; ordinary information goes through `Log.Message` directly. The actual implementation of E2 lives in internal `SDS_Invariants`.
+**Single logging outlet**: `Verse.Log` / `Debug.Log` may appear only in this assembly; every other assembly must call `SDS_Diag` (Contracts holds no Diag reference and forwards via `SDS_Log` → `ISDS_LogSink` → `SDS_LogSinkImpl`). The static constructor of `SDS_Diag` installs this sink on first access. The actual implementation of E2 lives in internal `SDS_Invariants`.
 
 ### 1.2 `ISDSResettable` / `SDS_StaticState`
 
@@ -69,7 +73,7 @@ Constraints: DTOs contain only `string` / `int` / `bool` / `List<string>`; `Regi
 
 Consumed Contracts: `ISDS_DiagnosticProvider` (definition), `SDS_StockKey` / `SDS_WithdrawEndState` (assertion parameters).
 
-Counting scope: `超维存储/Source/**/*.cs`, excluding `obj` / `bin`, `SDS.Diag` itself, and tests; non-comment lines only. The counts in the table below are a grep snapshot of 2026-11-15 (to be re-measured once the C1 reclaim ledger moves into Vanilla; the P3–P5 flow-layer / adjudication-layer files have moved to `SDS.Rules`, and the Core / Rules distribution is explained below); the script output is authoritative.
+Counting scope: `超维存储/Source/**/*.cs`, excluding `obj` / `bin`, `SDS.Diag` itself, and tests; non-comment lines only. The counts in the table below are a grep snapshot of 2026-11-15 (re-measured after the C1 reclaim ledger moved into Vanilla; the P3–P5 flow-layer / adjudication-layer files have moved to `SDS.Rules`, and the Core / Rules distribution is explained below); the script output is authoritative.
 
 | Assembly | Called content | Call lines | Representative locations |
 |---|---|---|---|
@@ -79,7 +83,7 @@ Counting scope: `超维存储/Source/**/*.cs`, excluding `obj` / `bin`, `SDS.Dia
 | Vanilla | `Fail` 50, `Warn` 18, `ErrorOnce` 130, `Ctx` 65; `StaticState.Register` 14; `ResetAll` 1; `SelfCheck.Register` 1; `SelfCheck.Run` 2; `RunLoadReport` 1 | 282 | `SDS_Vanilla.cs:44–60`, `SDS_GameComponent_Grid.cs`; `SDS_ReclaimRegistry.cs`, `SDS_Mirrors.cs`, `SDS_Buildings.cs` |
 | Api | `ErrorOnce` 25; does not call `Fail` / `Warn` / assertions | 25 | `SDS_API.cs`, `SDS_API_Adapters.cs` |
 | ThirdModCompat | `ErrorOnce` 60; `CompatReportHub.Register` 26; `StaticState.Register` 2; implements `ISDSResettable` 2 | 90 | `SDS_ModCompat_CE.cs`, `SDS_CompatAdapter_CE.cs:52`, `SDS_CompatAdapter_MiliraExpanded.cs:52` |
-| Bootstrap | `ErrorOnce` 8; `SelfCheck.Run(false)` 1; `SelfCheck.Count` 2; `StaticState.RegisteredCount` 2; `CompatReportHub.LogAll` 1, `Has` 1, `Register` 1 | 16 | `SDS_Startup.cs:64,103,106,111–112`, `SDS_CompatLoader.cs:166,170` |
+| Bootstrap | `ErrorOnce` 9; `SelfCheck.Run(false)` 1; `SelfCheck.Count` 2; `StaticState.RegisteredCount` 2; `CompatReportHub.LogAll` 1, `Has` 1, `Register` 1 | 17 | `SDS_Startup.cs:64,103,106,111–112`, `SDS_CompatLoader.cs:166,170` |
 
 Supplementary facts:
 
@@ -118,9 +122,11 @@ No reverse calls: Diag's assembly references include only Contracts; it referenc
 
 | Vanilla API | Purpose | Location | Effective condition |
 |---|---|---|---|
-| `Verse.Log.Error` | Where `ErrorOnce` / `Fail` land | `SDS_Diag.EmitError` → `EmitErrorCore` | Always (write failures are swallowed) |
-| `Verse.Log.Warning` | `Warn`, duplicate-error milestones, the self-check failure summary | `SDS_Diag.EmitWarning` | Always |
-| `Verse.Log.Message` | Self-check, load report, static-cleanup status lines | `SDS_Diag.EmitInfo` | Always |
+| `Verse.Log.Error` | Where `ErrorOnce` / `Error` / `Fail` land | `SDS_Diag.EmitError` → `EmitErrorCore` | Always (write failures are swallowed) |
+| `Verse.Log.Warning` | `Warn` / `Warning`, duplicate-error milestones, the self-check failure summary | `SDS_Diag.EmitWarning` | Always |
+| `Verse.Log.WarningOnce` | `WarningOnce` and Contracts' `SDS_Log.WarningOnce` | `SDS_Diag.EmitWarningOnce` | Always |
+| `Verse.Log.ErrorOnce` | Contracts' `SDS_Log.ErrorOnce` | `SDS_Diag.EmitErrorOnce` | Always |
+| `Verse.Log.Message` | `Message`, self-check, load report, static-cleanup status lines | `SDS_Diag.EmitInfo` | Always |
 | `Prefs.DevMode` | Runtime switch for assertions | the three implementations in `SDS.Diag/SDS_Invariants.cs` | Inside DEBUG builds |
 | `Prefs.DevMode` | Runs one full read-only self-check after a save load | `SDS.Vanilla/SDS_GameComponent_Grid.cs` 66–79 | After entering a save and the map has been generated |
 | `[Conditional("DEBUG")]` | Strips assertion call sites | `SDS_Diag.Assert*`, `SDS_Invariants.*` | Release builds |
@@ -129,7 +135,7 @@ No reverse calls: Diag's assembly references include only Contracts; it referenc
 | `GameComponent` constructor | Triggers `SDS_StaticState.ResetAll` | `SDS.Vanilla/SDS_GameComponent_Grid.cs` lines 24–30 | New save / save load |
 | `GameComponent.FinalizeInit` | One-time count report after entering a save | same file, lines 41–47 | After entering a save |
 
-Contracts does not reference Diag, so the Contracts side uses the vanilla `Log.ErrorOnce(string, int fixed key)` directly: the 11 host null checks (`SDS.Contracts/SDS_Host.cs` 179–189), missing JobDef (`SDS.Contracts/SDS_CaravanTransport.cs` 20–48), missing HediffDef (`SDS.Contracts/SDS_Implants.cs` 19–33), and preserved-channel probe exceptions (`SDS.Contracts/SDS_PreserveHooks.cs` 51).
+Contracts does not reference Diag, so the Contracts side calls only `SDS_Log` (`SDS.Contracts/SDS_Log.cs`), persisted via the sink injected by `SDS_Diag`'s static constructor: the 11 host null checks (`SDS.Contracts/SDS_Host.cs`), missing JobDef (`SDS.Contracts/SDS_CaravanTransport.cs`), missing HediffDef (`SDS.Contracts/SDS_Implants.cs`), preserved-probe exceptions (`SDS.Contracts/SDS_PreserveHooks.cs`), and compat-gate exceptions (`SDS.Contracts/SDS_CompatGates.cs`).
 
 ### 4.2 `[Conditional("DEBUG")]` and developer mode
 
@@ -152,7 +158,7 @@ Diag installs no patches and does not reference Harmony (D2); patch counts are p
 
 ### 4.5 TODO
 
-- Whether the runtime `DeclaredCount` equals the 112 in ModuleResponsibilities.en.md §6 (needs verification against a real startup report).
+- Whether the runtime `DeclaredCount` equals the 116 in ModuleResponsibilities.en.md §6 (needs verification against a real startup report).
 - Visibility of the developer menu entries when developer mode is off (needs in-game confirmation).
 
 ## 5. Third-Party Support

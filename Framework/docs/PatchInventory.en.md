@@ -11,7 +11,7 @@
 > - **Reason**: `Contract` (hard cost of the vanilla contract) / `Projection` (cost of the projection representation) / `Rule` (cost of this mod's rules) / `Compatibility` (third-party compatibility cost).
 > - **Authority**: where the patch's design basis lands within this framework (`module/document §section`); `—` = no domain document (pure presentation / engineering boundary).
 > - **Rules**: invariant ID (R / S / W / E) or `—`. This inventory only references rules; it does not define them.
-> - **Patch class**: 112 `[HarmonyPatch]` attribute classes + 29 registry entry Ids (§11, `SDS_MirrorGuardRegistry` / `SDS_ProjectionOwnerBridge`); the latter are not C# classes.
+> - **Patch class**: 116 `[HarmonyPatch]` attribute classes + 29 registry entry Ids (§11, `SDS_MirrorGuardRegistry` / `SDS_ProjectionOwnerBridge`); the latter are not C# classes.
 >
 > **Verification**: `powershell -NoProfile -ExecutionPolicy Bypass -File .\CheckPatchInventory.ps1`
 > performs a bidirectional comparison between source `[HarmonyPatch(...)]` / `[HarmonyPatch]`+`TargetMethod()` / both registries' `Id = "Patch_..."` and this inventory, plus tally reconciliation, dynamic patch registration, metadata validity, the §11 baseline (19 + 10) and §12 special cases (3); `-Report` prints the attribute classes + registry entries and the deduplicated count of TargetMethod text keys; `-Targets` prints TargetMethod descriptions and method bodies.
@@ -90,6 +90,7 @@
 | `Patch_SDS_ClosestReachable` | `GenClosest.ClosestThingReachable` | Seeing/Search | Projection | SDS.Vanilla/Interfaces §4.6 | S9, S12 | Appends mirror candidates at the exit; the Postfix cannot distinguish Region / Global, so it picks between Global semantics and the vanilla best |
 | `Patch_SDS_ClosestRegionwisePrioritized` | `GenClosest.ClosestThing_Regionwise_ReachablePrioritized` | Seeing/Search | Projection | SDS.Vanilla/Interfaces §4.6 | S12 | Appends mirror candidates when a priority is given |
 | `Patch_SDS_ReachabilityMirror` | `Reachability.CanReach(IntVec3,LocalTargetInfo,PathEndMode,TraverseParms)` | Seeing/Search | Projection | SDS.Vanilla/Interfaces §4.6 | S10 | A mirror is reachable iff any access point is reachable |
+| `Patch_SDS_RegionReachabilityMirror` | `ReachabilityWithinRegion.ThingFromRegionListerReachable` | Seeing/Search | Projection | SDS.Vanilla/Interfaces §4.6 | S10 | Region-search candidates accept mirrors: a mirror likewise requires reachability from any access point (including S18), matching the W54 take-judgment scope |
 | `Patch_SDS_StealValueIgnoresHiddenGrid` | `StealAIUtility.GetValue` | Seeing/Search | Projection | SDS.Vanilla/Rules §10 | S15 | The steal value of mirrors / vaults reads as 0 (companion: `HaulableEverOrMinifiable` adds no mirror candidates), so raid AI does not treat projections as stealable goods |
 | `Patch_SDS_MirrorTargetGoto` | `Toils_Goto.GotoThing` | Consumption | Projection | SDS.Vanilla/Interfaces §4.6 | S10 | When pathing to a mirror, the destination is switched to the access point |
 | `Patch_SDS_JobMirrorTargets` | `Pawn_JobTracker.StartJob` | Consumption | Projection | SDS.Vanilla/Rules §10 | W30 | By default Hand does not materialize; only escape-hatch Jobs explicitly registered as `SpawnedTarget` (bottle feeding) materialize during job assignment; the Postfix releases this Job's reservations on mirrors |
@@ -109,6 +110,9 @@
 | `Patch_SDS_MirrorNotCaravanItem` | `CaravanFormingUtility.AllReachableColonyItems` | Manifests/Settlement | Projection | SDS.Vanilla/Interfaces §4.8 | W67 | Valve ③④: strips mirrors from the caravan formation / loading manifest (`SDS_MirrorValve`) |
 | `Patch_SDS_PreservedBillIngredients` | `WorkGiver_DoBill.TryFindBestBillIngredients` | Job assignment | Rule | SDS.Vanilla/Interfaces §4.9 | S17 / W51 | After vanilla fails, first tries virtual mirrors, then preserved true bodies as fallback (single slot); for multi-slot recipes, finally materializes the preserved shortfall onto the workbench interaction cell and re-runs the vanilla search in the same tick (W51, no new hook points); medical candidates first reuse the vanilla medical-care-category criterion |
 | `Patch_SDS_MedicalIngredientGate` | `WorkGiver_DoBill.IsUsableIngredient` | Job assignment | Rule | SDS.Vanilla/Rules §10 | S17 | Medicine candidates for medical bills (`Bill_Medical`) uniformly pass the vanilla medical-care-category criterion; covers the `IHaulSource` recursion branch |
+| `Patch_SDS_BillIngredientReachScope` | `WorkGiver_DoBill.TryFindBestBillIngredients` | Job assignment | Rule | SDS.Vanilla/Rules §10 | W68 | Registers the current Pawn within the ingredient-search scope (nested calls restored layer by layer via `__state`) so the mirror reachability gate can judge; does not change search parameters |
+| `Patch_SDS_MirrorIngredientReachGate` | `WorkGiver_DoBill.IsUsableIngredient` | Job assignment | Rule | SDS.Vanilla/Rules §10 | W68 | When the Pawn has no reachable access point, mirrors are excluded from bill-ingredient candidates (covering the `IHaulSource` recursion and region enumeration) and vanilla reports the missing-ingredient reason; non-mirrors / out-of-scope Pawns pass through |
+| `Patch_SDS_FixedIngredientReachGate` | `WorkGiver_DoBill.TryFindBestFixedIngredients` | Job assignment | Rule | SDS.Vanilla/Rules §10 | W68 | When a fixed-ingredient plan contains a mirror and the Pawn has no reachable access point, treat it as vanilla missing ingredients (read-only on the selection, does not change physical things) |
 | `Patch_SDS_VirtualFixedIngredients` | `WorkGiver_DoBill.TryFindBestFixedIngredients` | Job assignment | Rule | SDS.Vanilla/Rules §10 | — | Virtual fallback after fixed ingredients fail |
 | `Patch_SDS_PreservedBillJob` | `WorkGiver_DoBill.TryStartNewDoBillJob` | Job assignment | Rule | SDS.Vanilla/Rules §10 | — | Pure preserved-ingredient Jobs are swapped for endpoint take Jobs |
 
@@ -286,7 +290,7 @@
 ## 10. Dynamic patches (no `[HarmonyPatch]` attributes)
 
 > All third-party mod adapters live in `Source/SDS_ModCompat*.cs` (split into files by responsibility on 2026-10-27, still within one directory): `SDS_ModCompat.cs` handles only orchestration and dispatch; `SDS_CompatServices.cs` provides shared infrastructure and read-only services; `SDS_CompatReports.cs` does hook-point A/B reporting; each third party gets one `SDS_ModCompat_<name>.cs`; the bill missing-ingredient slot matching query moved to `SDS_BillIngredientQuery.cs`. The Glitterworld Destroyer adapter was removed on 2026-11-16 (the missing-count case is now handled uniformly by W58).
-> The table below is indexed by "containing class" and no longer corresponds to standalone files; it is not counted in the 112 attribute-patch tally.
+> The table below is indexed by "containing class" and no longer corresponds to standalone files; it is not counted in the 116 attribute-patch tally.
 
 | Containing class | Node | Layer | Reason | Authority | Rules | Function |
 |---|---|---|---|---|---|---|
@@ -340,7 +344,7 @@
 > Target = `mirror` / `vault` / `both`.
 > Actions are isolated per group: guards = `false` / `filter` / `postfix` / `recount`; projection owners = `translate`; special cases = `allow` / `suppress` (see §12).
 > For Authority, the main tables remain authoritative; this table only repeats the "Rules" column for easier diffing. `—` means no escape hatch or no dedicated rule.
-> Acceptance: `CheckPatchInventory.ps1` must report `attribute classes 112 + registry 29 = patch points 141 / baseline 29 rows / 28 distinct TargetKeys / special cases 3 rows`; the deduplicated count of full TargetMethod text keys measured in practice is **138** (emitted by `-Report`; not reflection-level).
+> Acceptance: `CheckPatchInventory.ps1` must report `attribute classes 116 + registry 29 = patch points 145 / baseline 29 rows / 28 distinct TargetKeys / special cases 3 rows`; the deduplicated count of full TargetMethod text keys measured in practice is **138** (emitted by `-Report`; not reflection-level).
 
 | Patch class | TargetKey | Group | Target | Action | Escape hatch / fast path | Rules |
 |---|---|---|---|---|---|---|
@@ -428,18 +432,18 @@
 | `SDS_HaulCountIntent.cs` | 1 |
 | `SDS_MirrorConsumeSeams.cs` | 4 |
 | `SDS_MirrorReservations.cs` | 2 |
-| **Total (attribute patches)** | **112** |
+| **Total (attribute patches)** | **116** |
 | Registry entries (19 guards + 10 projection owners, see §11) | 29 |
-| **Total (patch points)** | **141** |
+| **Total (patch points)** | **145** |
 | Dynamic patches (Pick Up And Haul / Combat Extended / UF Light Industries Furniture / Manipulator Beam Emitter / Milira Expanded - Future Technology / CeleTech Shuttle Extension / ProjectE — all in `SDS_ModCompat*.cs`: files split by responsibility within one directory, one per third party) | 7 groups (multi-target) |
 
 > The public API (`SDS_API`) is a code facade, not a Harmony patch, and is not counted in the table above; its contract is in [PublicAPI.en.md](PublicAPI.en.md). Phases 1–4 (the See/Read/Find/Store/Take facades + adapter migration) and the phase-5 thin adapters for Manipulator Beam Emitter / CeleTech Shuttle Extension are implemented; phase 6 has not started.
 
-> Source measurements are authoritative: attribute classes **112** + registry entries **29** = patch points **141** (reconciled by the checker on 2026-11-16; the attribute count covers both `[HarmonyPatch(...)]` and `[HarmonyPatch]`+`TargetMethod()` forms).
-> Source measurement: TargetMethod text keys deduplicated to **138** (see the §11 acceptance criteria; the difference comes from multiple classes hooking the same method).
+> Source measurements are authoritative: attribute classes **116** + registry entries **29** = patch points **145** (reconciled by the checker on 2026-12-10; the attribute count covers both `[HarmonyPatch(...)]` and `[HarmonyPatch]`+`TargetMethod()` forms).
+> Source measurement: TargetMethod text keys deduplicated to **140** (see the §11 acceptance criteria; the difference comes from multiple classes hooking the same method).
 > `Patch_SDS_JobGiverHaul` **is still present**: it handles supplementary dispatch when vanilla `JobGiver_Haul` returns null — a different division of labor from `HaulToStorageJob`.
 > `Patch_SDS_JobReportHaulToContainer` is the 5th UI-side patch (`HaulToContainer.GetReport` override that does not call the base class).
 > `JobDriver_SDS_WithdrawForJob` is the **target-architecture name**, not yet implemented; the current drivers are `JobDriver_SDS_WithdrawFromGrid` / `JobDriver_SDS_WithdrawPreservedForBill`.
-> The take trunk's new classes (`SDS_WithdrawResolver` / `SDS_WithdrawTransaction` / `SDS_WithdrawExecutor`) are not Harmony patches and are not counted in the 141.
+> The take trunk's new classes (`SDS_WithdrawResolver` / `SDS_WithdrawTransaction` / `SDS_WithdrawExecutor`) are not Harmony patches and are not counted in the 145.
 
 All attribute patches compile; `SDS_Mod.ApplyHarmonyPatches` wraps each class in try/catch, so a single failure does not affect the other patches.

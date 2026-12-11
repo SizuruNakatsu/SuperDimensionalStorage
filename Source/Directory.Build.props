@@ -23,6 +23,16 @@
     <OutputPath>$(MSBuildThisFileDirectory)..\Assemblies\</OutputPath>
   </PropertyGroup>
 
+  <!-- 日志出口唯一（《模块规则.md》§三）：除 SDS.Diag 外，任何项目直接引用 Verse.Log / Debug.Log
+       都在编译期报错（RS0030）；Contracts 经 SDS_Log 转发。未安装 SDK 分析器包时该项自动跳过。 -->
+  <PropertyGroup Condition="'$(MSBuildProjectName)' != 'SDS.Diag' and '$(MSBuildProjectName)' != 'SDS.Tests' and '$(MSBuildProjectName)' != 'SDS.Core.Tests' and '$(MSBuildProjectName)' != 'SDS.Rules.Tests'">
+    <WarningsAsErrors>$(WarningsAsErrors);RS0030</WarningsAsErrors>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(MSBuildProjectName)' != 'SDS.Diag' and '$(MSBuildProjectName)' != 'SDS.Tests' and '$(MSBuildProjectName)' != 'SDS.Core.Tests' and '$(MSBuildProjectName)' != 'SDS.Rules.Tests'">
+    <PackageReference Include="Microsoft.CodeAnalysis.BannedApiAnalyzers" Version="3.3.4" PrivateAssets="all" />
+    <AdditionalFiles Include="$(MSBuildThisFileDirectory)Tools\BannedSymbols.txt" />
+  </ItemGroup>
+
   <ItemGroup>
     <Reference Include="Assembly-CSharp">
       <HintPath>$(GameDir)\Assembly-CSharp.dll</HintPath>

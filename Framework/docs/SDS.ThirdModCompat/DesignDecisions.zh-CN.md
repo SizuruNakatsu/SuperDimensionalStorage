@@ -18,7 +18,7 @@
 | EE 动态清单 3 行 | 旧《补丁清单》为 EE 登记 3 行（含 `AddItemsToTransferables` 注入闸门）；前两行是 `TryPatch`，第 3 行是闸门消费，现由 `SDS_CompatGates` 支撑 | 已对齐 |
 | 报告中心迁移 | 旧 `SDS_CompatReports.cs` 在兼容层；现归 `SDS.Diag`，只允许主线程写、Bootstrap 读快照 | 已落地 |
 | 优先级 | 挂点统一 `Priority.Low`，让第三方原体先执行、适配器兜底；EE 的 `TryAccept` Prefix 例外为 `High` | 已落地 |
-| 动态补丁统计 | 第三方挂点不计入 Vanilla 的 112 个特性补丁类；只在《PatchInventory.zh-CN.md》动态节登记 | `CheckPatchInventory.ps1` |
+| 动态补丁统计 | 第三方挂点不计入 Vanilla 的 116 个特性补丁类；只在《PatchInventory.zh-CN.md》动态节登记 | `CheckPatchInventory.ps1` |
 
 ## 二、旧实现 → 新实现的差异与坑
 
@@ -68,7 +68,7 @@
 | 不能污染 Core 规则 | 适配器只提供事实（自有量 / 外部可用量 / 一个周期用量），不算缺口、不选端点、不扣账 | `SDS_ModCompat_MiliraExpanded` 只调 `SDS_API.TryPlan*`；`SDS_CompatBillSupply` 复用原版选料算法 |
 | 目标 Mod 未装时零影响 | `IsTargetLoaded` 只做类型名探测；Bootstrap 不满足时不调用 `Apply`，不创建 Harmony 实例、不产生任何挂点 | `SDS_CompatLoader.Process`（`!targetLoaded` 直接返回） |
 
-- 112 个特性补丁类全部在 `SDS.Vanilla`，本模块没有任何 `[HarmonyPatch]` 类；补丁归属见《ModuleRules.zh-CN.md》七。
+- 116 个特性补丁类全部在 `SDS.Vanilla`，本模块没有任何 `[HarmonyPatch]` 类；补丁归属见《ModuleRules.zh-CN.md》七。
 - 若把第三方翻译写进 Core：S16 会出现第二份实现、端点排序会出现第三方特例、事务会出现第二条写路径，直接违反 E7。
 - 独立程序集的第二个作用是「未被安装的 Mod 不进编译」：`SDS.ThirdModCompat.csproj` 只引用 `SDS.Contracts` / `SDS.Diag` / `SDS.Api` 与 Harmony，没有任何第三方 dll。
 
@@ -125,7 +125,7 @@
    - 做法：`TryPatch` 失败只上报缺失；扫描阶段的实例化 / 身份读取 / 目标检测 / `Apply` 异常都只记一次并继续。
    - 原因：兼容层是可选增强，不能因为某个第三方版本变化导致整个 Mod 起不来；`SDS_Diag.Fail` 在本模块被禁止（《ModuleRules.zh-CN.md》6.6）。
    - 代价：功能会静默退化，只能从启动报告与 `SDS_CompatReportHub` 看出「已检测到，挂点 0/N」。
-5. 动态补丁不计入 112
+5. 动态补丁不计入 116
    - 做法：9 个适配器全部用运行期 `harmony.Patch`，不写 `[HarmonyPatch]` 特性类。
    - 原因：`SDS_PatchInstaller` 只扫 `SDS.Vanilla`；第三方挂点随目标 Mod 是否存在而变化，不能进固定口径（《ModuleRules.zh-CN.md》七）。
    - 代价：补丁清单看不到这些挂点，只能读各 `TryApply` 的挂点名与 `SDS_CompatPatchReport`。

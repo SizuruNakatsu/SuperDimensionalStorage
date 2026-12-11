@@ -378,23 +378,45 @@ namespace SuperDimensionalStorage
                 }
                 try
                 {
-                    if (SDS_AccessPointResolver.TryGetNearestReachable(actor, out SDS_AccessPoint point)
+                    if (SDS_AccessPointResolver.TryGetNearestReachable(actor,
+                            out SDS_AccessPoint point, out SDS_AccessDenyReason deny)
                         && point != null)
                     {
                         actor.pather.StartPath(new LocalTargetInfo(point.cell), peMode);
                         return;
                     }
+                    // P4：拒绝分支一次性记录原因，线上可直接定案（四类各记一次，不刷屏）。
+                    SDS_Diag.Warn(W54DenyReasonLabel(deny),
+                        SDS_Diag.Ctx(actor.Map, actor, target, job, "endMode=" + peMode));
                 }
                 catch (Exception e)
                 {
                     SDS_Diag.ErrorOnce("Toils_Goto.GotoThing 镜像寻路改写失败（已按目标不可达结束）", e);
                 }
-                // W54：没有可用端点时不得回落到真身坐标（隐藏金库），按目标不存在结束 Job。
+                // W54：没有可用端点时不得回落到真身坐标（隐藏金库）。
+                // 收口条件与原版「目标不可达」一致：ErroredPather 由 EndCurrentJob 改派 Wait 250 并 return，
+                // 不会在同 tick 末尾重派同一 Job（Incompletable 会走到 TryFindAndStartJob，形成无界递归）。
                 if (actor != null && actor.jobs != null)
                 {
-                    actor.jobs.EndCurrentJob(JobCondition.Incompletable);
+                    actor.jobs.EndCurrentJob(JobCondition.ErroredPather);
                 }
             };
+        }
+
+        /// <summary>W54 拒绝原因 → 稳定 reason 标签；标签只决定 Warn 的一次性去重键。</summary>
+        private static string W54DenyReasonLabel(SDS_AccessDenyReason reason)
+        {
+            switch (reason)
+            {
+                case SDS_AccessDenyReason.FactionGate:
+                    return "镜像取货/阵营门拒绝（W54）";
+                case SDS_AccessDenyReason.NoPort:
+                    return "镜像取货/无可用端点（W54）";
+                case SDS_AccessDenyReason.Unreachable:
+                    return "镜像取货/访问点不可达（W54）";
+                default:
+                    return "镜像取货/解析异常（W54）";
+            }
         }
     }
 

@@ -46,10 +46,10 @@
 - 检查：`CompatAdapterTests.CeAndMilira_DeclareStaticCleanup`；人工确认其它 6 个适配器没有 `ISDSResettable` / `SDS_StaticState.Register`；启动日志「静态清理登记 N」。
 - 失败表现：测试断言失败；`SDS_StaticState` 多出第三方项。
 
-### R8 动态挂点不计入 112
+### R8 动态挂点不计入 116
 
 - 要求：本模块不得出现 `[HarmonyPatch]` 特性类；9 个适配器的挂点全部走运行期 `harmony.Patch`，只登记在《PatchInventory.zh-CN.md》「动态补丁」节。
-- 检查：`Tools/CheckPatchInventory.ps1`（Vanilla 特性类固定 112；每个启用 `TryPatch` 的 `SDS_ModCompat_*.cs` 必须有动态登记行）；`grep -n "\[HarmonyPatch" SDS.ThirdModCompat` 必须为 0 行。
+- 检查：`Tools/CheckPatchInventory.ps1`（Vanilla 特性类固定 116；每个启用 `TryPatch` 的 `SDS_ModCompat_*.cs` 必须有动态登记行）；`grep -n "\[HarmonyPatch" SDS.ThirdModCompat` 必须为 0 行。
 - 失败表现：脚本报 `[动态缺行]` / 特性类计数偏移。
 
 ### R9 异常隔离口径

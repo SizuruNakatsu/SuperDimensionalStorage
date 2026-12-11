@@ -22,7 +22,7 @@ public class SDS_Mod : Mod
 | 构造 | `GetSettings<SDS_Settings>()` → 非空 `ClampAll()` → `SDS_Config.Current = Settings` → `SDS_Startup.Run(Settings)`（26–33） |
 | `SettingsCategory` | 返回 `"SDS.Settings.Category".Translate()` |
 | `DoSettingsWindowContents` | 先通知 Vanilla 设置页已绘制；快捷键捕获中则只画遮罩；否则画滚动区，结束前 `ClampAll()` |
-| `WriteSettings` | `SDS_Vanilla.CancelHotkeyCapture()` → `ClampAll()` → `SDS_SettingsApplier.ApplyPowerAndPriority` + `RefreshWealth`（try/catch 记 `Log.Error`）→ `base.WriteSettings()` |
+| `WriteSettings` | `SDS_Vanilla.CancelHotkeyCapture()` → `ClampAll()` → `SDS_SettingsApplier.ApplyPowerAndPriority` + `RefreshWealth`（try/catch 记 `SDS_Diag.Error`）→ `base.WriteSettings()` |
 
 设置页条目（字段定义与默认值 / 范围在 Contracts 的 `SDS_Settings` / `SDS_Config`）：
 
@@ -56,7 +56,7 @@ ModSettings 读写：
 | 4 | 适配器首扫 | `SDS_CompatLoader.Scan()` | `SDS_Startup.cs` 48 |
 | 5 | 模块注册 | `SDS_Core.RegisterAll()`、`SDS_Rules.RegisterAll()`、`SDS_Vanilla.RegisterAll()` | `SDS_Startup.cs` 61–63 |
 | 6 | 延迟应用 | `LongEventHandler.ExecuteWhenFinished(RunDeferred)` → `SDS_SettingsApplier.ApplyPowerAndPriority`、`SDS_PatchInstaller.ApplyRuntimeHooks`、`SDS_CompatLoader.Scan` | `SDS_Startup.cs` 72、85–87 |
-| 7 | 启动报告 | `SDS_Vanilla.ReportUseProvidersOnce()`、`SDS_CompatReportHub.LogAll()`、`SDS_SelfCheck.Run(false)`、综合 `Log.Message` | `SDS_Startup.cs` 92–114 |
+| 7 | 启动报告 | `SDS_Vanilla.ReportUseProvidersOnce()`、`SDS_CompatReportHub.LogAll()`、`SDS_SelfCheck.Run(false)`、综合 `SDS_Diag.Message` | `SDS_Startup.cs` 92–114 |
 
 补充约定：
 

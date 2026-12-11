@@ -79,7 +79,7 @@ External third parties can call the five axes just like `SDS.ThirdModCompat`; th
 
 ### 7.1 Relationship with vanilla: zero patches, zero behavior
 
-- The Api's patch count is 0: all 112 feature patch classes are in Vanilla, and the dynamic patches of the 9 third-party adapters are in ThirdModCompat (ModuleRules.en.md §7, §8; PatchInventory.en.md).
+- The Api's patch count is 0: all 116 feature patch classes are in Vanilla, and the dynamic patches of the 9 third-party adapters are in ThirdModCompat (ModuleRules.en.md §7, §8; PatchInventory.en.md).
 - What the Api depends on is not vanilla behavior itself but **fact fields** and **judgment functions** on vanilla objects; the real vanilla behavior is still executed by Vanilla: the Api does not directly call `ListerThings`, `GenClosest`, `JobDriver`, `ThingOwner`, or `GenPlace`; See forwards to `SDS_Host.MirrorQuery`, Find forwards to `SDS_Rules.SelectEndpoint`, and Take / Store forwards to Core's transaction and ledger-crediting entry points.
 
 ### 7.2 Vanilla judgments used by the five-axis caller gate

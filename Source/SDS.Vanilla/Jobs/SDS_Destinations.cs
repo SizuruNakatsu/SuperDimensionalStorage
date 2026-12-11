@@ -100,7 +100,7 @@ namespace SuperDimensionalStorage
             }
             if (thing is IHaulDestination && thing.def != null)
             {
-                Log.WarningOnce("[SDS] 未接管未知目的地类型：" + thing.def.defName
+                SDS_Diag.WarningOnce("[SDS] 未接管未知目的地类型：" + thing.def.defName
                     + "（不参与目的地竞争）", thing.def.shortHash ^ 0x5D5D);
             }
             return SDS_DestinationKind.Unknown;
@@ -1430,7 +1430,7 @@ namespace SuperDimensionalStorage
             }
             if (SDS_MirrorRegistry.IsMirror(item))
             {
-                Log.WarningOnce("[SDS] 存入执行器收到镜像，已拒绝；这属于逻辑错误，不应发生。",
+                SDS_Diag.WarningOnce("[SDS] 存入执行器收到镜像，已拒绝；这属于逻辑错误，不应发生。",
                     0x5D5D0001);
                 pickupBlocked = true;
                 SDS_DepositDispatchLedger.MarkFailure(pawn, item);
