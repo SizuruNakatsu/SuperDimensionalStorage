@@ -359,3 +359,11 @@ Author: 中津静流
 Release v3.3.4
 1. Foolproof design — the hidden vault (mirror drop point) is now bound to the core interaction cell and no longer defers to surrounding cells with a self-heal mechanism running once every 600 ticks; this prevents errors when using the Hyperdimensional stock after an unknown MOD occupies the core interaction cell.
 2. Boundary fix — search and take conditions are unified following vanilla logic, avoiding the situation in item 1 where an item can be found but is unreachable, which leaves colonists endlessly retrying or waiting; when unreachable, the work is canceled and delayed per vanilla logic.
+
+Updated: Dec 12, 5:23 PM
+Author: 中津静流
+Release v3.3.5
+1. Foolproof design — the core interaction cell now forcibly removes any storage zone placed over it and is brought under the vault self-heal mechanism, with more log diagnostics added to prevent silent failures.
+2. Performance optimization — with the non-global setting, maps are no longer scanned indiscriminately; only maps the player can switch the view to are considered meaningful.
+3. Mechanism optimization — the endpoint reservation mechanism now aligns with vanilla containers; when the actor itself is an endpoint, the general rule applies without special-casing, i.e. when the deposit/withdraw destination is a Hyperdimensional Space endpoint and the actor itself is an endpoint, digitizing/materializing happens immediately.
+4. Bug fix — the code implementation violated this MOD's technical design, causing items to be unobtainable even though a valid port existed; fixed.

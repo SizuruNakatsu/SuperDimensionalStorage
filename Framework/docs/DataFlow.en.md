@@ -42,7 +42,7 @@ Thing ──(preserved)───────────▶ Core-private owner (
 ## 3. Visibility: Ledger → Read-Only Derivatives
 
 - **Availability accounting**: `SDS_Availability` is the single source of available counts / tradable counts / failure classifications; Api, UI, trading, donations, and bill supply all read it and nothing else.
-- **Physical mirrors**: `SDS_MirrorService.SyncIfDirty` is driven periodically by `SDS_VanillaState.Tick` (period and invalidation criteria in `SDS.Vanilla/Rules.en.md`); a version change triggers a rebuild on the next sync pass, and with no change it returns in O(1). Rebuilding only does "ledger snapshot → per-map mirror `Thing`s (add / remove / adjust counts)". The mirror table is a **derived cache**; no flow may ever read it back as a ledger.
+- **Physical mirrors**: `SDS_MirrorService.SyncIfDirty` is driven periodically by `SDS_VanillaState.Tick` (period and invalidation criteria in `SDS.Vanilla/Rules.en.md`); a version change triggers a rebuild on the next sync pass, and with no change it returns in O(1). Rebuilding only does "ledger snapshot → mirror `Thing`s for each player-viewable map (W69) (add / remove / adjust counts); non-viewable maps only get removals". The mirror table is a **derived cache**; no flow may ever read it back as a ledger.
 - **Display things**: trading, loading, and bill lists use display things built by `SDS_OutputUtility` from a key; their identity is the `SDS_StockKey` sealed at creation, not the physical thing itself.
 - **Exposure**: `SDS_Exposure` is the single producer of visibility increments (that implementation is the only source of the accounting); the resource-readout / wealth / reachability patches only consume these increments and never derive their own.
 

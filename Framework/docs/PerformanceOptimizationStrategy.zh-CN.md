@@ -10,7 +10,7 @@
 
 1. **单一驱动器**：周期工作集中在 `SDS_GameComponent_Grid.GameComponentTick`，按 10 / 30 / 60 / 250 / 300 / 600 tick 分层；建筑自身的 `Tick` 只做缓冲兜底与电力轮询，不承载周期重活。
 2. **失效优先于刷新**：读侧缓存由版本号 / 脏标记 / 地图签名驱动；静止局成本收敛到整数比较。
-3. **无端点即零成本**：查询补丁第一道门是「本图是否有可用端点」；未使用本 Mod 的地图近乎零开销。
+3. **无端点即零成本**：查询补丁第一道门是「本图是否可切视角（W69）且存在可用端点」；未使用本 Mod 的地图近乎零开销。
 4. **空间换时间**：Def 判定、展示物、端点建筑、芯片签名、账本派生索引、UI 保真列表、镜像索引、投影 holder 均有失效时钟与容量上限。
 5. **分配纪律**：热路径零 LINQ；静态 scratch 复用；反射探针一次解析；诊断只在失败分支拼串。
 
@@ -30,7 +30,7 @@
 | 镜像有效性 | `SDS_MirrorService.IsLiveOn` | 存活 / spawn / 同图 / 未卸载；禁止内联第二份 |
 | 端点枚举 | `SDS_VanillaState.StructuresOn` | 按核心 / 锚点 Def 精确枚举，按 `EndpointVersion` 重建 |
 | 可用量 / 可交易量 | `SDS_Availability` | 唯一口径；`GetTradableCount` 不因品类禁用归零 |
-| 暴露口径 | `SDS_Exposure.MapExposesGrid` | 委托 `ISDS_PortProvider.IsLocalUsable`，同 tick + `EndpointVersion` 记忆化 |
+| 暴露口径 | `SDS_Exposure.MapExposesGrid` | 先过 W69 可切视角（`Find.CurrentMap` / 世界对象表 `Contains`，O(1)），再委托 `ISDS_PortProvider.IsLocalUsable`，同 tick + `EndpointVersion` 记忆化 |
 
 ---
 
@@ -45,8 +45,10 @@
 | 10 tick | 核心可用性轮询（全局开关 G 真值源） | 变化才 `RegisterFact` | `SDS_Buildings.cs` |
 | 30 tick | 镜像同步实际上限；库存提醒；资源条最小间隔；读档重试；Milira 提示 | 各自 `next*Tick` 门 | `SDS_Mirrors.cs`、`SDS_GameComponent_Grid.cs`、`SDS_Exposure.cs`、`SDS_VanillaState.cs` |
 | 30 tick | 锚点可用性轮询 | 变化才 `RegisterFact` | `SDS_Buildings.cs` |
-| 30 tick | 访问点可达性缓存 | `ReachCacheTicks = 30` + 版本 + 容量 128 | `SDS_AccessPoints.cs` |
+| 60 tick | 访问点可用性缓存（可达 + 位置合法） | `ReachCacheTicks = 60` + 版本 + 容量 128；活动区改动最多 60 tick 生效（W70） | `SDS_AccessPoints.cs` |
 | 每 tick（按 Pawn） | W68 账单取料可达门记忆化 | 同 tick + `EndpointVersion` 命中直接返回 | `SDS_MirrorReachGate.cs` |
+| 每次调用（O(1)） | W70 位置类禁取转发 | 仅镜像 / 金库进入；先判 `IsMirror` 哈希，再复用访问点缓存 | `SDS_Search.cs`、`SDS_AccessPoints.cs` |
+| 每次调用（O(槽位数)） | W70 格级禁取转发（热路径） | 门序固定：`SDS_MirrorRegistry.Any` → 当前 Job 槽位里是否有「该格上的镜像」→ 才解析端点；其它格 / 真实物品零额外开销 | `SDS_Search.cs`、`SDS_AccessPoints.cs` |
 | 60 tick | Offer 超时回收 / 保真供给清理 | 表空直接返回 | `SDS_OfferBridge.cs` |
 | 60 tick | UI 保真列表兜底刷新 | `VersionTickThreshold = 60` | `SDS_UI.cs` |
 | 60 tick | 访问点建筑列表缓存上限 | `CacheTicks = 60` + `EndpointVersion` | `SDS_AccessPoints.cs` |
@@ -56,7 +58,7 @@
 | 250 tick | 镜像建镜失败重试 | `RetryIntervalTicks = 250` | `SDS_Mirrors.cs` |
 | 250 tick | CE 换弹检查冷却 | `CheckCooldownTicks = 250` | `SDS_ModCompat_CE.cs` |
 | 300 / 600 tick | 财富重算 / 服装优化提醒去抖 | `WealthRecountIntervalTicks` / `ApparelNudgeIntervalTicks` | `SDS_GameComponent_Grid.cs` |
-| 600 tick | 金库落点自愈（W37，每图） | 早退：无核心 / 已在核心交互格 / 无镜像 / 无空闲核心格；只解析核心交互格，不做径向 / 全图扫描 | `SDS_GameComponent_Grid.cs`（`SweepVaultAccessInvariants`）、`SDS_Buildings.cs`（`EnforceAccessInvariant`） |
+| 600 tick | 金库落点自愈（W37，仅遍历玩家可切视角的图（W69）） | 早退：本图不可切视角 / 无核心 / 已在核心交互格 / 无空闲核心格；巡检不再要求本图已有镜像；只处理核心交互格（没有可用核心格时才对最优先的一格清一次储存区），不做径向 / 全图扫描 | `SDS_GameComponent_Grid.cs`（`SweepVaultAccessInvariants`）、`SDS_Mirrors.cs`（`EnforceVaultAccessInvariant`）、`SDS_Buildings.cs`（`ResolveVaultCell` / `TryClearStorageZoneAt` / `EnforceAccessInvariant`） |
 | 500 tick | 来源排除标记 / 搬运中转表修剪 | 表满无视间隔立即清 | `SDS_ProducedThingMarker.cs`、`SDS_Destinations.cs` |
 | 6000 tick | W55「品类已满」一次性提示 | `CapacityNoticeTicks = 6000` | `SDS_Destinations.cs` |
 | 60000 tick | 来源排除标记寿命 / 受保护输出寿命 | 过期清理 | `SDS_ProducedThingMarker.cs`、`SDS_ReclaimRegistry.cs` |
@@ -120,10 +122,11 @@
 | 资源条刷新 | ≤ 30 tick / 图 | O(defs × keys × groups × cells) + O(defs × preserved) | 每 def 的保真临时量 | 五维版本 + `% 204` + 30 tick + 32 图 | `SDS_Exposure.cs` |
 | 账单配料检查 | 清单 UI 每帧 / 每次检查 | O(entries + preserved) + 排序（每版本一次） | 共享快照 + 保真 List | UI 保真列表版本缓存 | `SDS_BillIngredientQuery.cs`、`SDS_UI.cs` |
 | 账单取料候选（W68 门） | 每次配料候选逐件 | O(1)（命中按 Pawn 每 tick 缓存；未命中走 30 tick 可达缓存） | 无 | 只对镜像与有效 Pawn 生效 | `SDS_MirrorReachGate.cs` |
-| 镜像同步 | 30 tick（脏时） | 增量 O(changed keys × maps)；读档 / 端点变化全量 | 变更键 List + 单键条目 | 版本 + dirty + 30 tick + 溢出全量 | `SDS_Mirrors.cs` |
+| 镜像同步 | 30 tick（脏时） | 增量 O(changed keys × 可切视角图)；读档 / 端点变化全量 | 变更键 List + 单键条目 | 版本 + dirty + 30 tick + 溢出全量 | `SDS_Mirrors.cs` |
 | 250 tick 对账 / 优先级同步 | 250 tick | O(SDS 建筑) | 事实 List | 按核心 / 锚点 Def 精确枚举 | `SDS_GameComponent_Grid.cs`、`SDS_Buildings.cs` |
 | 金库落点归属判定 | 每次 `IsFreeCell`（创建 / 自愈，≤600 tick / 图） | O(1) | 无 | `HaulDestinationManager.SlotGroupAt` 单格查询（槽组每格唯一，重叠属非法状态） | `SDS_Buildings.cs`（`IsFreeCell`） |
-| 金库落点自愈（W37） | 每 600 tick / 图 | O(启用端点)；真正搬迁一次性 O(全部镜像键) | 无 | 无核心 / 已在核心交互格 / 无镜像 / 无空闲核心格直接返回；不进入径向 / 全图兜底 | `SDS_GameComponent_Grid.cs`（`SweepVaultAccessInvariants`）、`SDS_Buildings.cs`（`EnforceAccessInvariant` / `ResolveVaultCell`） |
+| 核心交互格清障（W37） | 每次落点解析（创建 / 自愈，≤600 tick / 图），且仅在本图没有可用核心格时触发一次 | O(核心端点) | 无 | 只对「最小 `thingIDNumber` 且除储存区外无其它障碍」的那一格 `Zone.RemoveCell` + `CheckContiguous`；最多清一格；不碰实物 / 建筑 / 地形 | `SDS_Buildings.cs`（`TryClearStorageZoneAt`） |
+| 金库落点自愈（W37） | 每 600 tick / 玩家可切视角的图（W69） | O(启用端点)；真正搬迁一次性 O(全部镜像键) | 无 | 本图不可切视角 / 无核心 / 已在核心交互格 / 无空闲核心格直接返回；无金库时走 `TryPrepareMirrorCell` 补建并安排一次全量同步；不进入径向 / 全图兜底 | `SDS_GameComponent_Grid.cs`（`SweepVaultAccessInvariants`）、`SDS_Mirrors.cs`（`EnforceVaultAccessInvariant`）、`SDS_Buildings.cs`（`EnforceAccessInvariant` / `ResolveVaultCell`） |
 | 开窗绘制 | 每帧 | O(可见行) | 行对象（重建时） | 四条件重建 + 虚拟滚动 | `Window_SuperSpace.cs` |
 | 端点可用性判定 | 每次端口查询 | O(结构事实数) / O(1) | 无 | 芯片签名缓存；结构事实维护式布尔 | `SDS_StructureRegistry.cs`、`SDS_ImplantUtility.cs` |
 

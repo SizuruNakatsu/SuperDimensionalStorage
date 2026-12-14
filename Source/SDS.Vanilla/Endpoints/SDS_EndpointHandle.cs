@@ -79,16 +79,15 @@ namespace SuperDimensionalStorage
             {
                 return false;
             }
+            // 自身端口恒可用：它就在本人身上，不参与 W70 的位置合法性。
+            // 与 `SDS_AccessPointResolver.TryGetNearestReachableAccess` 的自端口短路同源：
+            // 本处回答「能否用这个端口」，那里回答「去哪取」；改一处必须同步另一处。
             if (IsSelf)
             {
                 return true;
             }
-            Danger danger = actor.NormalMaxDanger();
-            if (Pawn != null)
-            {
-                return actor.CanReach(Pawn, PathEndMode.Touch, danger);
-            }
-            return actor.CanReach(Thing, AccessMode, danger);
+            // W70：建筑 / 人 / 机械体共用同一判据（位置合法 ∧ 物理可达），存入与取用同口径。
+            return SDS_AccessPointResolver.CanUse(actor, Thing, AccessCell, AccessMode);
         }
 
         public float RankDistanceSquared(IntVec3 reference)

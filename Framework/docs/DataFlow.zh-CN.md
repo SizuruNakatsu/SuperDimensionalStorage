@@ -42,7 +42,7 @@ Thing ──(保真)───────────────▶ Core 私有
 ## 三、可见：账本 → 只读派生
 
 - **可用量口径**：`SDS_Availability` 统一给出可用量 / 可交易量 / 失败分类；Api、UI、交易、捐献、账单补料都只读它。
-- **物理镜像**：`SDS_MirrorService.SyncIfDirty` 由 `SDS_VanillaState.Tick` 周期驱动（周期与失效判定见 `SDS.Vanilla/Rules.zh-CN.md`）；版本变化在下一轮同步触发重建，无变化时 O(1) 返回。重建只做「账本快照 → 每张图的镜像 `Thing`（增 / 删 / 改数量）」。镜像表是**派生缓存**，任何流程都不得把它当账本读回。
+- **物理镜像**：`SDS_MirrorService.SyncIfDirty` 由 `SDS_VanillaState.Tick` 周期驱动（周期与失效判定见 `SDS.Vanilla/Rules.zh-CN.md`）；版本变化在下一轮同步触发重建，无变化时 O(1) 返回。重建只做「账本快照 → 每张玩家可切视角的图（W69）的镜像 `Thing`（增 / 删 / 改数量）；不可切视角的图只做删除」。镜像表是**派生缓存**，任何流程都不得把它当账本读回。
 - **展示物**：交易、装载、账单列表使用 `SDS_OutputUtility` 按 key 造出的展示物；其身份是创建时封存的 `SDS_StockKey`，不是实物本身。
 - **曝光**：`SDS_Exposure` 统一产出可见性增量（口径以该实现为唯一来源），资源条 / 财富 / 可达性补丁只消费这个增量，不各自推导。
 

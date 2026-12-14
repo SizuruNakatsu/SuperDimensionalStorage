@@ -31,7 +31,7 @@ namespace SuperDimensionalStorage
     /// 统一端点查询。所有调用方只填这个结构，再由 Rules 按统一顺序判定：
     ///  - Deposit：端口可用 → 可存入（含容量 / 筛选）→ 允许自身 → 可达；G 关闭不拦存入。
     ///  - Withdraw：可选有货门（requireStock）→ 端口可用 → 允许自身 → 可达。
-    ///  - 两种操作都按 priority → distance → self → thingID 排序；只对胜出候选判可达。
+    ///  - 两种操作都按 priority → distance → thingID 排序（自身端口按真实距离参与，不特殊优先）；只对胜出候选判可达。
     /// </summary>
     public struct SDS_EndpointQuery
     {

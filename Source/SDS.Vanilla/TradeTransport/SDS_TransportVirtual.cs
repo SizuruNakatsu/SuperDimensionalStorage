@@ -915,6 +915,13 @@ namespace SuperDimensionalStorage
             {
                 return null;
             }
+            // W62 取出方向：执行者自身即端点时取物点折叠为本人，不再走去别的端点
+            // （账本同一份，端点只决定走位；折叠不改变上面的端点排序与优先级比较）。
+            ISDS_Port endpoint = decision.port;
+            if (SDS_SelfDepositFold.TryGetSelfPort(pawn, out ISDS_Port self))
+            {
+                endpoint = self;
+            }
             return new SDS_WithdrawPlan
             {
                 query = new SDS_WithdrawQuery
@@ -923,7 +930,7 @@ namespace SuperDimensionalStorage
                     quantity = take,
                     preserved = key.preserved
                 },
-                endpoint = decision.port,
+                endpoint = endpoint,
                 mode = SDS_WithdrawMode.Hand
             };
         }

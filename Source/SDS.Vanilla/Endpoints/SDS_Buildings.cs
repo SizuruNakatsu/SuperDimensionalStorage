@@ -666,6 +666,22 @@ namespace SuperDimensionalStorage
     }
 
     /// <summary>
+    /// 落点被否的原因（W37 诊断码；None = 可用）。
+    /// 判定只由 IsFreeCell 写出；ResolveVaultCell 只负责汇总（取最小 thingIDNumber 核心格的原因）
+    /// 与复位，不另立第二套判据。
+    /// </summary>
+    internal enum SDS_VaultCellBlockReason
+    {
+        None = 0,
+        OutOfBounds,
+        Fogged,
+        Zone,
+        NotStandable,
+        Edifice,
+        ForeignSlotGroup,
+    }
+
+    /// <summary>
     /// 隐藏金库：给镜像提供一个只计数、不收货的储存组；同时负责金库落点 / 搬迁 / 锚点 / 自愈。
     /// 不可选 / 不可拆 / 不绘制 / 不产生财富（Defs 已锁定）。
     /// </summary>
@@ -783,7 +799,7 @@ namespace SuperDimensionalStorage
                 SDS_Diag.Fail("金库/Def缺失", SDS_Diag.Ctx(map, null, null, null, "defName=" + DefName));
                 return null;
             }
-            IntVec3 spawnCell = ResolveVaultCell(map, includePawnFallback: true);
+            IntVec3 spawnCell = ResolveVaultCell(map, includePawnFallback: true, out _);
             if (!spawnCell.IsValid)
             {
                 SDS_Diag.Fail("金库/全图无空格", SDS_Diag.Ctx(map, null, null, null,
@@ -979,13 +995,19 @@ namespace SuperDimensionalStorage
         /// 建库（初次进入存档 / 进入地图）允许两级；自愈只认核心交互格
         /// （<paramref name="includePawnFallback"/> = false）——本图无核心或核心格不可用时保持不动，
         /// 绝不跟随带芯片 Pawn。
+        /// 清障与选格在同一个循环里完成、只有一条规则：先取 thingIDNumber 最小的「已可用」核心交互格；
+        /// 一个都没有时，才对 thingIDNumber 最小、且**只被储存区挡住**的核心交互格执行一次清障
+        /// （TryClearStorageZoneAt），清完按同一判据重判后落地。清障能省则省，且绝不清第二格。
+        /// <paramref name="block"/> 只在解析失败时写：最小 thingIDNumber 核心交互格的否决原因（无核心时 None）。
         /// 只接受 IsFreeCell（无区域 / 无外组槽组 / 可站立 / 无 edifice）的候选；同档按
         /// thingIDNumber 升序取第一个（稳定，不随枚举顺序翻转）。
         /// 锚点交互格不参与金库落点（锚点仍是取货端点，但不作为金库候选，因为不可共存）；
         /// 不做径向 / 全图空格兜底。
         /// </summary>
-        internal static IntVec3 ResolveVaultCell(Map map, bool includePawnFallback)
+        internal static IntVec3 ResolveVaultCell(Map map, bool includePawnFallback,
+            out SDS_VaultCellBlockReason block)
         {
+            block = SDS_VaultCellBlockReason.None;
             List<SDS_AccessPoint> points = SDS_AccessPointResolver.GetPoints(map);
             if (points == null || points.Count == 0)
             {
@@ -993,38 +1015,71 @@ namespace SuperDimensionalStorage
             }
             IntVec3 coreCell = IntVec3.Invalid;
             IntVec3 pawnCell = IntVec3.Invalid;
+            IntVec3 zonedCoreCell = IntVec3.Invalid;
             int coreId = int.MaxValue;
             int pawnId = int.MaxValue;
+            int zonedCoreId = int.MaxValue;
+            int blockId = int.MaxValue;
             for (int i = 0; i < points.Count; i++)
             {
                 SDS_AccessPoint point = points[i];
-                if (point == null || point.thing == null || !IsFreeCell(map, point.cell))
+                if (point == null || point.thing == null)
                 {
                     continue;
                 }
                 int id = point.thing.thingIDNumber;
-                if (point.thing is Building_SDS_Core)
+                bool isCore = point.thing is Building_SDS_Core;
+                if (IsFreeCell(map, point.cell, false, out SDS_VaultCellBlockReason cellBlock))
                 {
-                    if (id < coreId)
+                    if (isCore)
                     {
-                        coreId = id;
-                        coreCell = point.cell;
+                        if (id < coreId)
+                        {
+                            coreId = id;
+                            coreCell = point.cell;
+                        }
                     }
-                }
-                else if (includePawnFallback && point.thing is Pawn)
-                {
-                    if (id < pawnId)
+                    else if (includePawnFallback && point.thing is Pawn && id < pawnId)
                     {
                         pawnId = id;
                         pawnCell = point.cell;
                     }
+                    // 锚点 / 其它建筑端点：仍是取货端点，但不是金库落点候选。
+                    continue;
                 }
-                // 锚点 / 其它建筑端点：仍是取货端点，但不是金库落点候选。
+                if (!isCore)
+                {
+                    continue;
+                }
+                if (id < blockId)
+                {
+                    blockId = id;
+                    block = cellBlock;
+                }
+                // 预判模式只收集「除储存区外没有别的障碍」的核心格；最多清一格。
+                if (id < zonedCoreId && IsFreeCell(map, point.cell, true, out _))
+                {
+                    zonedCoreId = id;
+                    zonedCoreCell = point.cell;
+                }
             }
-            if (coreCell.IsValid || !includePawnFallback)
+            if (!coreCell.IsValid && zonedCoreCell.IsValid
+                && TryClearStorageZoneAt(map, zonedCoreCell)
+                && IsFreeCell(map, zonedCoreCell, false, out _))
             {
+                coreCell = zonedCoreCell;
+            }
+            if (coreCell.IsValid)
+            {
+                block = SDS_VaultCellBlockReason.None;
                 return coreCell;
             }
+            if (!includePawnFallback)
+            {
+                return IntVec3.Invalid;
+            }
+            // 落到带芯片 Pawn 格时，核心格的否决原因不再代表本次结果。
+            block = SDS_VaultCellBlockReason.None;
             return pawnCell;
         }
 
@@ -1052,9 +1107,12 @@ namespace SuperDimensionalStorage
         /// 自愈只搬向「核心交互格」：本图无核心、核心交互格不可用、或金库已在某个核心交互格时
         /// 保持不动；不跟随带芯片 Pawn，锚点也不参与（有锚点不算）。
         /// 无可用核心候选时保持原格，绝不退到径向 / 全图空格。
+        /// 核心交互格仍不可用时按可区分原因记一次（只清储存区，不清实物 / 建筑 / 地形）；
+        /// 障碍消失后下一轮巡检自动恢复，不需要额外触发。
         /// </summary>
         internal static void EnforceAccessInvariant(Map map)
         {
+            // G 关闭时直接跳过：访问点缓存（60 tick）可能残留旧结论，不得据此搬迁金库。
             if (map == null || map.Disposed || !SDS_Rules.Available)
             {
                 return;
@@ -1064,9 +1122,15 @@ namespace SuperDimensionalStorage
             {
                 return;
             }
-            IntVec3 target = ResolveVaultCell(map, includePawnFallback: false);
-            if (!target.IsValid || target == vault.Position)
+            IntVec3 target = ResolveVaultCell(map, includePawnFallback: false,
+                out SDS_VaultCellBlockReason block);
+            if (!target.IsValid)
             {
+                if (block != SDS_VaultCellBlockReason.None)
+                {
+                    SDS_Diag.Warn("金库/交互格不可用（" + block + "）",
+                        SDS_Diag.Ctx(map, null, vault, null, "cell=" + vault.Position));
+                }
                 return;
             }
             IntVec3 old = vault.Position;
@@ -1079,11 +1143,28 @@ namespace SuperDimensionalStorage
                 "from=" + old + " to=" + moved));
         }
 
-        internal static bool IsFreeCell(Map map, IntVec3 cell)
+        /// <summary>
+        /// 落点判据的唯一实现。<paramref name="ignoreZone"/> = true 时把「本格所属的储存区及其槽组」
+        /// 视为可清除（其余条件一字不改），只供清障前预判「是否只被储存区挡住」；
+        /// 对 edifice / 不可站 / 无法走 / 外来储存建筑的拦截在两种模式下完全一致。
+        /// 返回 true 时 <paramref name="reason"/> 恒为 None。
+        /// </summary>
+        private static bool IsFreeCell(Map map, IntVec3 cell, bool ignoreZone,
+            out SDS_VaultCellBlockReason reason)
         {
-            if (!cell.IsValid || !cell.InBounds(map) || cell.Fogged(map)
-                || cell.GetZone(map) != null)
+            if (!cell.IsValid || !cell.InBounds(map))
             {
+                reason = SDS_VaultCellBlockReason.OutOfBounds;
+                return false;
+            }
+            if (cell.Fogged(map))
+            {
+                reason = SDS_VaultCellBlockReason.Fogged;
+                return false;
+            }
+            if (!ignoreZone && cell.GetZone(map) != null)
+            {
+                reason = SDS_VaultCellBlockReason.Zone;
                 return false;
             }
             // 金库自己占着的格不算「被占用」：否则 ResolveVaultCell 会把自己的落点判成
@@ -1097,11 +1178,13 @@ namespace SuperDimensionalStorage
             {
                 if (!cell.Walkable(map))
                 {
+                    reason = SDS_VaultCellBlockReason.NotStandable;
                     return false;
                 }
             }
             else if (!cell.Standable(map))
             {
+                reason = SDS_VaultCellBlockReason.NotStandable;
                 return false;
             }
             // C1：只有 edifice 建筑真正占格。管线等非 edifice 建筑不进 edificeGrid、不挡人，
@@ -1118,16 +1201,62 @@ namespace SuperDimensionalStorage
                 Building building = other as Building;
                 if (building != null && building.def != null && building.def.IsEdifice())
                 {
+                    reason = SDS_VaultCellBlockReason.Edifice;
                     return false;
                 }
             }
             if (map.haulDestinationManager == null)
             {
+                reason = SDS_VaultCellBlockReason.None;
                 return true;
             }
             // 同一格不能同时属于两个 SlotGroup，否则 ResourceCounter 会数两遍；自己的组除外。
             SlotGroup group = map.haulDestinationManager.SlotGroupAt(cell);
-            return group == null || (self != null && ReferenceEquals(group, self.GetSlotGroup()));
+            if (group == null || (self != null && ReferenceEquals(group, self.GetSlotGroup())))
+            {
+                reason = SDS_VaultCellBlockReason.None;
+                return true;
+            }
+            // 预判模式下，储存区自己的槽组与被清掉的 Zone 同生共死，不算不可清。
+            if (ignoreZone && group.parent is Zone)
+            {
+                reason = SDS_VaultCellBlockReason.None;
+                return true;
+            }
+            reason = SDS_VaultCellBlockReason.ForeignSlotGroup;
+            return false;
+        }
+
+        /// <summary>
+        /// W37 唯一清障实现（建库与自愈共用；由 ResolveVaultCell 在选定该格前调用）。
+        /// 只做一件事：把该格从所属储存区摘除（Zone_Stockpile.RemoveCell 会连带
+        /// slotGroup.Notify_LostCell，槽组网格立即少这一格，不会双计）。
+        /// 不清实物 / 建筑 / 地形；该格是否「值得清」由调用方按 IsFreeCell 预判，这里不重复判定。
+        /// </summary>
+        private static bool TryClearStorageZoneAt(Map map, IntVec3 cell)
+        {
+            if (map == null || map.Disposed || map.zoneManager == null || !cell.IsValid)
+            {
+                return false;
+            }
+            Zone zone = cell.GetZone(map);
+            if (zone == null)
+            {
+                return false;
+            }
+            try
+            {
+                zone.RemoveCell(cell);
+                zone.CheckContiguous();
+            }
+            catch (Exception e)
+            {
+                SDS_Diag.ErrorOnce("金库/清除交互格储存区失败（已忽略）", e);
+                return false;
+            }
+            SDS_Diag.Warn("金库/清除交互格储存区", SDS_Diag.Ctx(map, null, null, null,
+                "cell=" + cell));
+            return true;
         }
 
         private void EnsureStorageSettings()

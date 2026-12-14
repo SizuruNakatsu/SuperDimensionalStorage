@@ -73,14 +73,14 @@ provider 行约定（`SDS_SelfCheck.cs` 7–11）：
 
 消费的 Contracts：`ISDS_DiagnosticProvider`（定义）、`SDS_StockKey` / `SDS_WithdrawEndState`（断言参数）。
 
-统计口径：`超维存储/Source/**/*.cs`，排除 `obj` / `bin`、`SDS.Diag` 自身与测试；只计非注释行。下表计数为 2026-11-15 的 grep 快照（C1 回收账本迁入 Vanilla 后重测；P3–P5 流程层 / 判定层文件已迁至 `SDS.Rules`，Core / Rules 的分布见下方说明），权威值以脚本输出为准。
+统计口径：`超维存储/Source/**/*.cs`，排除 `obj` / `bin`、`SDS.Diag` 自身与测试；只计非注释行。下表计数为 2026-12-12 的 grep 快照（W43 端点不排他后重测；C1 回收账本迁入 Vanilla 后曾重测；P3–P5 流程层 / 判定层文件已迁至 `SDS.Rules`，Core / Rules 的分布见下方说明），权威值以脚本输出为准。
 
 | 程序集 | 调用内容 | 调用行数 | 代表位置 |
 |---|---|---|---|
 | Contracts | 定义 `ISDS_DiagnosticProvider`；不引用 Diag | 定义 1 | `SDS_Host.cs:119` |
 | Core | 账本侧诊断（`Fail` / `Warn` / `ErrorOnce` / `Ctx`）；`StaticState.Register` 0；`SelfCheck.Register` 1 | 账本自检 | `SDS_Core.cs`、`SDS_Ledger.cs` |
 | Rules | 判定层 / 流程层诊断（`Fail` / `Warn` / `ErrorOnce` / `Ctx`）；`StaticState.Register` 4；`SelfCheck.Register` 1 | 待重测 | `SDS_WithdrawTransaction.cs`、`SDS_WithdrawExecutor.cs`、`SDS_ReturnUtility.cs`、`SDS_ProducedThingMarker.cs`、`SDS_StockRules.cs`、`SDS_Availability.cs` |
-| Vanilla | `Fail` 50、`Warn` 18、`ErrorOnce` 130、`Ctx` 65；`StaticState.Register` 14；`ResetAll` 1；`SelfCheck.Register` 1；`SelfCheck.Run` 2；`RunLoadReport` 1 | 282 | `SDS_Vanilla.cs:44–60`、`SDS_GameComponent_Grid.cs`；`SDS_ReclaimRegistry.cs`、`SDS_Mirrors.cs`、`SDS_Buildings.cs` |
+| Vanilla | `Fail` 49、`Warn` 22、`ErrorOnce` 153、`Ctx` 67；`StaticState.Register` 20；`ResetAll` 1；`SelfCheck.Register` 1；`SelfCheck.Run` 1；`RunLoadReport` 1 | 315 | `SDS_Vanilla.cs:44–63`、`SDS_GameComponent_Grid.cs`；`SDS_ReclaimRegistry.cs`、`SDS_Mirrors.cs`、`SDS_Buildings.cs` |
 | Api | `ErrorOnce` 25；不调用 `Fail` / `Warn` / 断言 | 25 | `SDS_API.cs`、`SDS_API_Adapters.cs` |
 | ThirdModCompat | `ErrorOnce` 60；`CompatReportHub.Register` 26；`StaticState.Register` 2；实现 `ISDSResettable` 2 | 90 | `SDS_ModCompat_CE.cs`、`SDS_CompatAdapter_CE.cs:52`、`SDS_CompatAdapter_MiliraExpanded.cs:52` |
 | Bootstrap | `ErrorOnce` 9；`SelfCheck.Run(false)` 1；`SelfCheck.Count` 2；`StaticState.RegisteredCount` 2；`CompatReportHub.LogAll` 1、`Has` 1、`Register` 1 | 17 | `SDS_Startup.cs:64,103,106,111–112`、`SDS_CompatLoader.cs:166,170` |

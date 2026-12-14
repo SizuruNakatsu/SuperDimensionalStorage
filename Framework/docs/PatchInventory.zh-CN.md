@@ -89,8 +89,11 @@
 | `Patch_SDS_ClosestGlobalReachable` | `GenClosest.ClosestThing_Global_Reachable` | 看见/搜索 | 投影 | SDS.Vanilla/接口 §4.6 | R2、S4 | 同上 + 可达性交给 `CanReach` 补丁 |
 | `Patch_SDS_ClosestReachable` | `GenClosest.ClosestThingReachable` | 看见/搜索 | 投影 | SDS.Vanilla/接口 §4.6 | S9、S12 | 出口补镜像候选；Postfix 无法区分 Region / Global，按 Global 语义与原版 best 二选一 |
 | `Patch_SDS_ClosestRegionwisePrioritized` | `GenClosest.ClosestThing_Regionwise_ReachablePrioritized` | 看见/搜索 | 投影 | SDS.Vanilla/接口 §4.6 | S12 | 带优先级时补镜像候选 |
-| `Patch_SDS_ReachabilityMirror` | `Reachability.CanReach(IntVec3,LocalTargetInfo,PathEndMode,TraverseParms)` | 看见/搜索 | 投影 | SDS.Vanilla/接口 §4.6 | S10 | 镜像可达 = 任一访问点可达 |
-| `Patch_SDS_RegionReachabilityMirror` | `ReachabilityWithinRegion.ThingFromRegionListerReachable` | 看见/搜索 | 投影 | SDS.Vanilla/接口 §4.6 | S10 | 区域搜索候选接受点：镜像同样要求任一访问点可达（含 S18），与 W54 取货判定同口径 |
+| `Patch_SDS_ReachabilityMirror` | `Reachability.CanReach(IntVec3,LocalTargetInfo,PathEndMode,TraverseParms)` | 看见/搜索 | 投影 | SDS.Vanilla/接口 §4.6 | S10 | 镜像可达 = 任一可用访问点（位置合法 ∧ 可达，W70） |
+| `Patch_SDS_RegionReachabilityMirror` | `ReachabilityWithinRegion.ThingFromRegionListerReachable` | 看见/搜索 | 投影 | SDS.Vanilla/接口 §4.6 | S10 | 区域搜索候选接受点：镜像同样要求任一可用访问点（位置合法 ∧ 可达，W70），与 W54 取货判定同口径 |
+| `Patch_SDS_ForbidMirrorByEndpoint` | `ForbidUtility.IsForbidden(Thing,Pawn)` | 看见/搜索 | 投影 | SDS.Vanilla/接口 §4.6 | W70 | 镜像 / 金库的「位置类禁取」按「该 Pawn 是否存在可用端点」回答，不按真身格；覆盖账单 IHaulSource 循环与持有物、搬运来源、合并、进食；非投影实物 / 不在乎禁取的 Pawn / 手动禁止 / 自身持有交回原版 |
+| `Patch_SDS_VaultCellForbidByEndpoint` | `ForbidUtility.IsForbidden(IntVec3,Pawn)` | 看见/搜索 | 投影 | SDS.Vanilla/接口 §4.6 | W70 | 格级重载：原版 `FailOnForbidden` 直接拿 `Target.Cell` 问禁取，镜像的 Cell 是金库格 → 只在该 Pawn 当前 Job 的目标就是这格上的镜像时转发到同一判据；真实物品 / 其它格 / 解析内部一律交回原版 |
+| `Patch_SDS_MirrorJobIncompleteFailClosed` | `JobDriver.EndJobWith(JobCondition)` | 消费 | 规则 | SDS.Vanilla/规则 §十 | W54 | 以镜像为目标的 Job 不得以 `Incompletable` 结束（会走同 tick 重派 → 10 次/1 tick 红字）；统一改判 `ErroredPather`（原版 Wait 250 冷却）；非镜像 / 非 Incompletable / 非当前 Job 交回原版 |
 | `Patch_SDS_StealValueIgnoresHiddenGrid` | `StealAIUtility.GetValue` | 看见/搜索 | 投影 | SDS.Vanilla/规则 §十 | S15 | 镜像 / 金库的偷窃价值读作 0（配套：`HaulableEverOrMinifiable` 不补镜像候选），避免袭击 AI 把投影当可偷物 |
 | `Patch_SDS_MirrorTargetGoto` | `Toils_Goto.GotoThing` | 消费 | 投影 | SDS.Vanilla/接口 §4.6 | S10 | 走镜像时把寻路目标改到访问点 |
 | `Patch_SDS_JobMirrorTargets` | `Pawn_JobTracker.StartJob` | 消费 | 投影 | SDS.Vanilla/规则 §十 | W30 | 默认 Hand 不物化；只有显式登记为 `SpawnedTarget` 的逃生门 Job（瓶喂）在派活期物化；Postfix 释放本 Job 对镜像的预留 |
@@ -410,9 +413,9 @@
 |---|---|
 | `Patch_Mirrors.cs` | 14 |
 | `SDS_AccessPoints.cs` | 0 |
-| `SDS_Search.cs` | 7 |
+| `SDS_Search.cs` | 9 |
 | `SDS_ReturnAndReclaim.cs` | 0 |
-| `SDS_JobTargets.cs` | 4 |
+| `SDS_JobTargets.cs` | 5 |
 | `SDS_MirrorBehavior.cs` | 6 |
 | `SDS_StartCarryDepositFold.cs` | 1 |
 | `SDS_PreservedBill.cs` | 3 |
@@ -433,14 +436,14 @@
 | `SDS_MirrorConsumeSeams.cs` | 4 |
 | `SDS_MirrorReservations.cs` | 2 |
 | `SDS_MirrorReachGate.cs` | 3 |
-| **合计（特性补丁）** | **116** |
+| **合计（特性补丁）** | **119** |
 | 注册表条目（守卫 19 + 投影 owner 10，见 §十一） | 29 |
-| **合计（补丁点）** | **145** |
+| **合计（补丁点）** | **148** |
 | 动态补丁（Pick Up And Haul / Combat Extended / 联合轻工家具拓展-UF Light Industries Furniture / 牵引光束搬运器Manipulator Beam Emitter / 米莉拉扩展-未来科技Milira Expanded - Future Technology / 天工模块化穿梭机 CeleTech Shuttle Extension / ProjectE 等价交换，均在 `SDS_ModCompat*.cs`：同目录按职责分文件，每个第三方一个） | 7 组（多目标） |
 
 > 公共 API（`SDS_API`）是代码门面，不是 Harmony 补丁，不计入上表；其契约见 [PublicAPI.zh-CN.md](PublicAPI.zh-CN.md)。阶段 1–4（看/读/找/存/取门面 + 适配器迁移）与阶段 5 的牵引光束搬运器Manipulator Beam Emitter / 天工模块化穿梭机 CeleTech Shuttle Extension 薄适配已实现，阶段 6 未开始。
 
-> 以源码实测为准：特性类 **116** + 注册表条目 **29** = 补丁点 **145**（2026-12-10 校验器对账；特性计数覆盖 `[HarmonyPatch(...)]` 与 `[HarmonyPatch]`+`TargetMethod()` 两种形态）。
+> 以源码实测为准：特性类 **119** + 注册表条目 **29** = 补丁点 **148**（2026-12-12 校验器对账；特性计数覆盖 `[HarmonyPatch(...)]` 与 `[HarmonyPatch]`+`TargetMethod()` 两种形态）。
 > 源码实测：TargetMethod 文本键去重 **140**（见 §十一 验收；差额来自多类挂同一方法）。
 > `Patch_SDS_JobGiverHaul` **仍在**：它负责原版 `JobGiver_Haul` 返回 null 时的补派，与 `HaulToStorageJob` 分工不同。
 > `Patch_SDS_JobReportHaulToContainer` 是第 5 个 UI 侧补丁（`HaulToContainer.GetReport` 覆写，不调基类）。

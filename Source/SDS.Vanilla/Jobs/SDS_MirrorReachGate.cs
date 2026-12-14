@@ -14,8 +14,8 @@ namespace SuperDimensionalStorage
     // 在 W54 才于执行期出现一次。结果是「派活成功、取货才失败」，原版 ErroredPather →
     // Wait 250 → 无限重派，或一次性订单被直接销毁后不再恢复。
     //
-    // 本门把 W54 的可达判据前置到派活期，口径完全复用
-    // SDS_AccessPointResolver.TryGetNearestReachable（含自身端口特例 / S18 / 30 tick 缓存）：
+    // 本门把 W54 的取货判定前置到派活期，口径完全复用
+    // SDS_AccessPointResolver.TryGetNearestReachable（含自身端口特例 / S18 / W70 位置合法 / 60 tick 缓存）：
     //   · 该 Pawn 无任何可达访问点 → 镜像不进入账单取料候选；
     //   · 拒绝按原版「缺料 / 不可达」处理：不产生 Job、不写日志；
     //   · 非镜像、带芯片 Pawn（自身端口距离 0）、超维空间不可用（W61 已拒）行为不变。
@@ -60,8 +60,8 @@ namespace SuperDimensionalStorage
         }
 
         /// <summary>
-        /// 该 Pawn 此刻是否取不到任何镜像：无可用端口或全部访问点不可达。
-        /// 只读、不写账、不预留；与原版「目标不可达」同口径。
+        /// 该 Pawn 此刻是否取不到任何镜像：无可用端口、端点全部被原版判为禁取（W70）或全部不可达。
+        /// 只读、不写账、不预留；与原版「目标不可达 / 禁取」同口径。
         /// </summary>
         // RULE:W68
         internal static bool Blocks(Pawn pawn)

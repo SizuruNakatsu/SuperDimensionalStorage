@@ -70,6 +70,7 @@
 - Version 2 (2026-10-27): removed the never-adopted `HasAvailable` / `GetAvailableCount(ThingDef)` / `RegisterWarehouseContainer`; `ReadStock` returns `GridUnavailable` when G is off (R17).
 - Version 3 (2026-10-28): the 5 public helpers exited the five-axis contract (`GetAvailableCount` / `GetPreservedAvailableCount` / `IsMirror` / `TryGetDisplayKey` / `TryGetWithdrawCell`).
 - Version 4 (2026-11-12): the adapter bridge moved to public methods on `SDS_API` when ThirdModCompat was consolidated into a single assembly; the bridge surface is not part of the five-axis contract; registration is in ModuleInterfaces.en.md §5.
+- Semantic clarification (2026-12-12, **Version not bumped**): as of W70, the endpoint usability used by the "Find" axis and by "is there a usable endpoint in range" = the access cell is not judged forbidden by vanilla for that Pawn (activity areas included) ∧ physically reachable; the `ISDS_Port.CanReach` signature is unchanged and it remains an endpoint fact, but the semantics of its return value are narrowed accordingly (endpoints outside activity areas no longer count as usable). Existing callers need no code changes; if they cached "usable endpoints", the cache must be invalidated when activity areas change.
 
 ### 2.6 Adapter bridge
 

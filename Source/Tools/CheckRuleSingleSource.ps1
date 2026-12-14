@@ -1,11 +1,12 @@
 ﻿# 口径类规则的「唯一实现」校验（配合《规则索引.md》「唯一实现登记」）
 #
-# 校验三件事：
+# 校验四件事：
 #   1) 登记表里的每条规则，在源码里必须**恰有一处** `// RULE:<ID>` 标记，且落在登记声明的文件；
 #   2) 登记的 ID 必须存在于《规则索引.md》的规则表（不得登记不存在的规则）；
 #   3) Vanilla / ThirdModCompat 不得出现重复的取用算式：
 #      `Math.Min(…available)`、`GetCount(…) - …`、`… - GetReserved(…)`、`GetPreservedCount(…) - …`；
-#      兼容层（ThirdModCompat）不得直接引用 SDS_Core / SDS_Ledger / SDS_Vanilla（E6 / R2）。
+#      兼容层（ThirdModCompat）不得直接引用 SDS_Core / SDS_Ledger / SDS_Vanilla（E6 / R2）；
+#   4) W43 端点不排他：自建取货 JobDriver（`JobDriver_SDS_*.cs`）不得对端点槽位 targetA 调用 Reserve。
 #
 # 用法：powershell -NoProfile -ExecutionPolicy Bypass -File .\Tools\CheckRuleSingleSource.ps1
 #
@@ -183,9 +184,36 @@ foreach ($rule in $callRules) {
     }
 }
 
+# ---------- 7) W43 端点不排他（取货端点不得参与原版排他预留） ----------
+# 口径：端点只回答「能不能取」，不回答「能不能同时取」；货物互斥只由账本预留承担（W11/W22）。
+# 因此自建取货 JobDriver 不得对端点槽位（targetA）调用 Reserve，也不得据此返回 false。
+$withdrawDrivers = @($codeFiles | Where-Object {
+    $rel = NormalizeRel($_.FullName.Substring($srcDir.Length))
+    $rel.StartsWith('SDS.Vanilla\') -and $_.Name -like 'JobDriver_SDS_*.cs'
+})
+$endpointReservePatterns = @(
+    @{ Re = 'Reserve\s*\(\s*job\s*\.\s*targetA\b'; Label = 'Reserve(job.targetA…)' },
+    @{ Re = 'Reserve\s*\(\s*job\s*\.\s*GetTarget\s*\(\s*TargetIndex\s*\.\s*A\s*\)'; Label = 'Reserve(job.GetTarget(TargetIndex.A))' }
+)
+foreach ($file in $withdrawDrivers) {
+    $fileLines = Get-Content -LiteralPath $file.FullName -Encoding UTF8
+    for ($i = 0; $i -lt $fileLines.Count; $i++) {
+        $code = $fileLines[$i]
+        $comment = $code.IndexOf('//')
+        if ($comment -ge 0) { $code = $code.Substring(0, $comment) }
+        if ([string]::IsNullOrWhiteSpace($code)) { continue }
+        foreach ($p in $endpointReservePatterns) {
+            if ($code -match $p.Re) {
+                Fail ("[端点排他] {0}:{1} → {2}（W43：端点不参与排他预留，货物互斥只在账本）" -f `
+                    $file.Name, ($i + 1), $p.Label)
+            }
+        }
+    }
+}
+
 if ($failed -gt 0) {
     Write-Host ("唯一实现校验失败：{0} 项" -f $failed)
     exit 1
 }
-Write-Host ("唯一实现校验通过：登记 {0} 条；重复算式 0；越权调用 0；兼容直连 0" -f $list.Count)
+Write-Host ("唯一实现校验通过：登记 {0} 条；重复算式 0；越权调用 0；兼容直连 0；端点排他 0" -f $list.Count)
 exit 0

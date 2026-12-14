@@ -693,7 +693,10 @@ namespace SuperDimensionalStorage
             }
         }
 
-        /// <summary>按当前账本重建所有图的镜像；只增删 / 改数量，不读取镜像当账本。</summary>
+        /// <summary>
+        /// 按当前账本重建每张玩家可切视角的图（W69）的镜像；不可切视角的图只做删除（移除镜像 / 金库清理）。
+        /// 只增删 / 改数量，不读取镜像当账本。
+        /// </summary>
         public static void SyncAll()
         {
             ISDS_LedgerRead ledger = SDS_Core.Ledger;
@@ -842,18 +845,24 @@ namespace SuperDimensionalStorage
         }
 
         /// <summary>
-        /// W37：金库落点自愈的 600 tick 巡检入口（由 `SDS_GameComponent_Grid` 驱动）。
-        /// 只在本图有镜像时转发给 `Building_SDS_Vault.EnforceAccessInvariant`（空间可用性由那一处判定）；
-        /// 落点优先级与早退条件全部在那一处实现，这里不定义第二套规则。
+        /// W37：金库落点自愈的 600 tick 巡检入口（由 `SDS_GameComponent_Grid` 驱动，只传有殖民者的图）。
+        /// 金库已存在 → 转发 `Building_SDS_Vault.EnforceAccessInvariant`（清障 / 落点优先级 / 早退条件唯一实现）；
+        /// 金库从未建立 → 走 `TryPrepareMirrorCell` 的唯一锚点与建库流程补建（G / L / 锚点门控都在那里），
+        /// 成功后安排一次全量同步。巡检不以「本图已有镜像」为前提，否则金库永远补不回来。
         /// </summary>
         internal static void EnforceVaultAccessInvariant(Map map)
         {
-            if (!HasAnyMirrorOn(map))
-            {
-                return;
-            }
             try
             {
+                if (Building_SDS_Vault.GetOn(map) == null)
+                {
+                    if (TryPrepareMirrorCell(map, out _))
+                    {
+                        dirty = true;
+                        nextSyncTick = -1;
+                    }
+                    return;
+                }
                 Building_SDS_Vault.EnforceAccessInvariant(map);
             }
             catch (Exception e)

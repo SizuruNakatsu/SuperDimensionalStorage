@@ -73,14 +73,14 @@ Constraints: DTOs contain only `string` / `int` / `bool` / `List<string>`; `Regi
 
 Consumed Contracts: `ISDS_DiagnosticProvider` (definition), `SDS_StockKey` / `SDS_WithdrawEndState` (assertion parameters).
 
-Counting scope: `超维存储/Source/**/*.cs`, excluding `obj` / `bin`, `SDS.Diag` itself, and tests; non-comment lines only. The counts in the table below are a grep snapshot of 2026-11-15 (re-measured after the C1 reclaim ledger moved into Vanilla; the P3–P5 flow-layer / adjudication-layer files have moved to `SDS.Rules`, and the Core / Rules distribution is explained below); the script output is authoritative.
+Counting scope: `超维存储/Source/**/*.cs`, excluding `obj` / `bin`, `SDS.Diag` itself, and tests; non-comment lines only. The counts in the table below are a grep snapshot of 2026-12-12 (re-measured after W43 endpoint non-exclusivity; previously re-measured after the C1 reclaim ledger moved into Vanilla; the P3–P5 flow-layer / adjudication-layer files have moved to `SDS.Rules`, and the Core / Rules distribution is explained below); the script output is authoritative.
 
 | Assembly | Called content | Call lines | Representative locations |
 |---|---|---|---|
 | Contracts | Defines `ISDS_DiagnosticProvider`; does not reference Diag | 1 definition | `SDS_Host.cs:119` |
 | Core | Ledger-side diagnostics (`Fail` / `Warn` / `ErrorOnce` / `Ctx`); `StaticState.Register` 0; `SelfCheck.Register` 1 | ledger self-check | `SDS_Core.cs`, `SDS_Ledger.cs` |
 | Rules | Adjudication-layer / flow-layer diagnostics (`Fail` / `Warn` / `ErrorOnce` / `Ctx`); `StaticState.Register` 4; `SelfCheck.Register` 1 | to be re-measured | `SDS_WithdrawTransaction.cs`, `SDS_WithdrawExecutor.cs`, `SDS_ReturnUtility.cs`, `SDS_ProducedThingMarker.cs`, `SDS_StockRules.cs`, `SDS_Availability.cs` |
-| Vanilla | `Fail` 50, `Warn` 18, `ErrorOnce` 130, `Ctx` 65; `StaticState.Register` 14; `ResetAll` 1; `SelfCheck.Register` 1; `SelfCheck.Run` 2; `RunLoadReport` 1 | 282 | `SDS_Vanilla.cs:44–60`, `SDS_GameComponent_Grid.cs`; `SDS_ReclaimRegistry.cs`, `SDS_Mirrors.cs`, `SDS_Buildings.cs` |
+| Vanilla | `Fail` 49, `Warn` 22, `ErrorOnce` 153, `Ctx` 67; `StaticState.Register` 20; `ResetAll` 1; `SelfCheck.Register` 1; `SelfCheck.Run` 1; `RunLoadReport` 1 | 315 | `SDS_Vanilla.cs:44–63`, `SDS_GameComponent_Grid.cs`; `SDS_ReclaimRegistry.cs`, `SDS_Mirrors.cs`, `SDS_Buildings.cs` |
 | Api | `ErrorOnce` 25; does not call `Fail` / `Warn` / assertions | 25 | `SDS_API.cs`, `SDS_API_Adapters.cs` |
 | ThirdModCompat | `ErrorOnce` 60; `CompatReportHub.Register` 26; `StaticState.Register` 2; implements `ISDSResettable` 2 | 90 | `SDS_ModCompat_CE.cs`, `SDS_CompatAdapter_CE.cs:52`, `SDS_CompatAdapter_MiliraExpanded.cs:52` |
 | Bootstrap | `ErrorOnce` 9; `SelfCheck.Run(false)` 1; `SelfCheck.Count` 2; `StaticState.RegisteredCount` 2; `CompatReportHub.LogAll` 1, `Has` 1, `Register` 1 | 17 | `SDS_Startup.cs:64,103,106,111–112`, `SDS_CompatLoader.cs:166,170` |

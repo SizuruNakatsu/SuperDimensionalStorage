@@ -276,7 +276,7 @@ When an endpoint and a vanilla candidate tie, the endpoint wins — this is an *
 
 ### 12.23 The Deposit Candidate Pool and the Self Port
 - Candidate pool = vanilla `SlotGroup` storage cells + vanilla non-`SlotGroup` containers confirmed to be storage classes + all available endpoints (Hyperdimensional Cores / Hyperdimensional Anchors / pawns with chips / mechanoids) + the self port.
-- The self port is an ordinary candidate participating in ordering by its real position; after endpoint resolution picks a winner, W62 folds the destination into the self port (`SDS_SelfDepositFold`, without changing the priority comparison), and once the item is in hand it is posted immediately through the single deposit entry point.
+- The self port is an ordinary candidate participating in ordering by its real position; for folding and posting semantics see W62 (one criterion for both the deposit and withdraw directions, judged at the moment of resolution; this section does not restate it).
 
 
 ### 12.24 Capacity Ownership-Group Granularity

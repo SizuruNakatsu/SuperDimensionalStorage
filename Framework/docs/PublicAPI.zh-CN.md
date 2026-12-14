@@ -70,6 +70,7 @@
 - Version 2（2026-10-27）：删除无采用的 `HasAvailable` / `GetAvailableCount(ThingDef)` / `RegisterWarehouseContainer`；`ReadStock` 在 G 关闭时返回 `GridUnavailable`（R17）。
 - Version 3（2026-10-28）：5 个公共辅助退出五轴契约（`GetAvailableCount` / `GetPreservedAvailableCount` / `IsMirror` / `TryGetDisplayKey` / `TryGetWithdrawCell`）。
 - Version 4（2026-11-12）：适配器桥随 ThirdModCompat 单程序集化改为 public 方法挂在 `SDS_API` 上；桥面不属于五轴契约，登记见《ModuleInterfaces.zh-CN.md》五。
+- 语义澄清（2026-12-12，**不升 Version**）：W70 起，「找」轴与"范围内是否有可用端点"所用的端点可用性 = 访问格对该 Pawn 未被原版判为禁取（含活动区）∧ 物理可达；`ISDS_Port.CanReach` 签名不变、定位仍为端点事实，但返回值语义按此收窄（活动区外端点不再算可用）。既有调用方无需改代码；若其缓存了"可用端点"，需按活动区变化失效。
 
 ### 二·六、适配器桥
 

@@ -412,10 +412,55 @@ namespace SuperDimensionalStorage
                     return "镜像取货/阵营门拒绝（W54）";
                 case SDS_AccessDenyReason.NoPort:
                     return "镜像取货/无可用端点（W54）";
+                case SDS_AccessDenyReason.AreaForbidden:
+                    return "镜像取货/端点全部被禁取（活动区，W70）";
                 case SDS_AccessDenyReason.Unreachable:
                     return "镜像取货/访问点不可达（W54）";
                 default:
                     return "镜像取货/解析异常（W54）";
+            }
+        }
+    }
+
+    /// <summary>
+    /// W54 失败收口（唯一实现）：以镜像为目标的 Job **不得**以 `Incompletable` 结束。
+    /// 原版 `Incompletable` 会走 `EndCurrentJob(startNewJob: true)` → `TryFindAndStartJob`，在同 tick
+    /// 重派同一 Job；镜像目标的失败通常发生在「人已走到访问点、动作点仍在真身格」的那一步，
+    /// 于是会层层嵌套到 10 次并爆 `started 10 jobs in one tick`（2026-12-12 两类红字）。
+    /// 统一改判原版「寻路失败」语义 `ErroredPather`：`EndCurrentJob` 命中后改派 `Wait 250` 并 return，
+    /// 天然带冷却、不在同 tick 重派（与 `Patch_SDS_MirrorTargetGoto` 的拒绝分支同口径）。
+    /// 非镜像目标、非 `Incompletable`、以及 Job 已不是当前 Job 时一律交回原版。
+    /// </summary>
+    [HarmonyPatch(typeof(JobDriver), nameof(JobDriver.EndJobWith))]
+    [HarmonyPriority(Priority.Low)]
+    internal static class Patch_SDS_MirrorJobIncompleteFailClosed
+    {
+        public static bool Prefix(JobDriver __instance, JobCondition condition)
+        {
+            if (condition != JobCondition.Incompletable || __instance == null)
+            {
+                return true;
+            }
+            Pawn pawn = __instance.pawn;
+            Job job = __instance.job;
+            // 与 JobDriver.EndJobWith 自身的前置一致：Pawn 未销毁且 Job 仍是当前 Job。
+            if (pawn == null || pawn.Destroyed || job == null || pawn.CurJob != job)
+            {
+                return true;
+            }
+            try
+            {
+                if (!SDS_MirrorJobTargets.AnyMirror(job))
+                {
+                    return true;
+                }
+                pawn.jobs.EndCurrentJob(JobCondition.ErroredPather);
+                return false;
+            }
+            catch (Exception e)
+            {
+                SDS_Diag.ErrorOnce("镜像 Job 失败收口异常（已交回原版）", e);
+                return true;
             }
         }
     }

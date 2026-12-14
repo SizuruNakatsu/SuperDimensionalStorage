@@ -161,6 +161,8 @@ namespace SuperDimensionalStorage
             bool[] satisfiedSlots, int remaining, Thing thing, Pawn billDoer, Map map)
         {
             // 与 RecipeDef.PotentiallyMissingIngredients 的四个条件逐项对齐。
+            // 镜像 / 金库的禁取由 W70 在 ForbidUtility.IsForbidden 上按「可用端点」回答，
+            // 这里不得再内联一份「镜像是否可取」，否则会出现第二份判据。
             if (billDoer != null && thing.IsForbidden(billDoer))
             {
                 return remaining;

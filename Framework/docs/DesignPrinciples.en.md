@@ -16,6 +16,8 @@ Corollary 3: The ports of the three share a single handle in implementation.
 
 Principle 3: This mod pursues only process uniqueness and logic uniqueness, not uniqueness of a concrete function. Logic uniqueness = a rule is defined once + every entry point calls it.
 
+Principle 4: Every time this mod modifies code, verify once that logic is unique, definitions are unique, implementations are unique, and there is no redundant or dead code.
+
 **Principle 3 applies to documents as well: the same rule may be defined in only one document; all other documents may only reference it and must not restate a second copy of the rule.**
 
 **This document keeps only the general principles, the document division of labor, and the change tiers; specific rules, fields, and processes always take the documents pointed to by ModuleRules.en.md §12 "Document Map" as the sole authority.**

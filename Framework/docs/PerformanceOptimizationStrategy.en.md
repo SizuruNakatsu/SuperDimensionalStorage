@@ -10,7 +10,7 @@
 
 1. **Single driver**: periodic work is centralized in `SDS_GameComponent_Grid.GameComponentTick`, tiered at 10 / 30 / 60 / 250 / 300 / 600 ticks; buildings' own `Tick` only serves as buffer fallback and power polling, never carrying heavy periodic work.
 2. **Invalidation before refresh**: read-side caches are driven by version numbers / dirty flags / map signatures; the cost of a static game converges to integer comparisons.
-3. **Zero cost without endpoints**: the first gate of every query patch is "does this map have an available endpoint"; maps not using this mod run at nearly zero overhead.
+3. **Zero cost without endpoints**: the first gate of every query patch is "is this map viewable (W69) and does it have a usable endpoint"; maps not using this mod run at nearly zero overhead.
 4. **Space for time**: Def judgments, display things, endpoint buildings, chip signatures, ledger-derived indexes, UI preserved lists, mirror indexes, and projection holders all have invalidation clocks and capacity caps.
 5. **Allocation discipline**: zero LINQ on hot paths; static scratch reuse; reflection probes resolved once; diagnostics build strings only on failure branches.
 
@@ -30,7 +30,7 @@
 | Mirror validity | `SDS_MirrorService.IsLiveOn` | Alive / spawned / same map / not unloaded; inlining a second copy is forbidden |
 | Endpoint enumeration | `SDS_VanillaState.StructuresOn` | Enumerates precisely by core / anchor Def, rebuilt by `EndpointVersion` |
 | Available / tradable count | `SDS_Availability` | The sole measure; `GetTradableCount` is not zeroed by category disabling |
-| Exposure measure | `SDS_Exposure.MapExposesGrid` | Delegates to `ISDS_PortProvider.IsLocalUsable`, memoized by same tick + `EndpointVersion` |
+| Exposure measure | `SDS_Exposure.MapExposesGrid` | Passes the W69 viewable check first (`Find.CurrentMap` / world-object table `Contains`, O(1)), then delegates to `ISDS_PortProvider.IsLocalUsable`, memoized by same tick + `EndpointVersion` |
 
 ---
 
@@ -45,7 +45,9 @@
 | 10 ticks | Core availability poll (truth source of global switch G) | `RegisterFact` only on change | `SDS_Buildings.cs` |
 | 30 ticks | Mirror sync effective cap; stock nudges; resource counter minimum interval; load retry; Milira hint | Each gated by its own `next*Tick` | `SDS_Mirrors.cs`, `SDS_GameComponent_Grid.cs`, `SDS_Exposure.cs`, `SDS_VanillaState.cs` |
 | 30 ticks | Anchor availability poll | `RegisterFact` only on change | `SDS_Buildings.cs` |
-| 30 ticks | Access point reachability cache | `ReachCacheTicks = 30` + version + capacity 128 | `SDS_AccessPoints.cs` |
+| 60 ticks | Access point usability cache (reachability + cell legality) | `ReachCacheTicks = 60` + version + capacity 128; activity-area changes take effect within at most 60 ticks (W70) | `SDS_AccessPoints.cs` |
+| Every call (O(1)) | W70 position-class forbid forwarding | Only mirrors / the vault enter; checks the `IsMirror` hash first, then reuses the access-point cache | `SDS_Search.cs`, `SDS_AccessPoints.cs` |
+| Every call (O(slot count)) | W70 cell-level forbid forwarding (hot path) | Fixed gate order: `SDS_MirrorRegistry.Any` → whether the current Job's slots contain "a mirror on that cell" → only then resolve endpoints; other cells / real things cost nothing extra | `SDS_Search.cs`, `SDS_AccessPoints.cs` |
 | Every tick (per Pawn) | W68 bill-ingredient reachability gate memoization | Returns immediately when same tick + `EndpointVersion` hits | `SDS_MirrorReachGate.cs` |
 | 60 ticks | Offer timeout reclamation / preserved supply cleanup | Returns immediately when the table is empty | `SDS_OfferBridge.cs` |
 | 60 ticks | UI preserved-list fallback refresh | `VersionTickThreshold = 60` | `SDS_UI.cs` |
@@ -56,7 +58,7 @@
 | 250 ticks | Mirror build-failure retry | `RetryIntervalTicks = 250` | `SDS_Mirrors.cs` |
 | 250 ticks | CE reload check cooldown | `CheckCooldownTicks = 250` | `SDS_ModCompat_CE.cs` |
 | 300 / 600 ticks | Wealth recount / apparel optimization nudge debounce | `WealthRecountIntervalTicks` / `ApparelNudgeIntervalTicks` | `SDS_GameComponent_Grid.cs` |
-| 600 ticks | Vault drop-point self-heal (W37, per map) | Early exit: no core / already on the core interaction cell / no mirrors / no free core cell; only resolves the core interaction cell, no radial / whole-map scan | `SDS_GameComponent_Grid.cs` (`SweepVaultAccessInvariants`), `SDS_Buildings.cs` (`EnforceAccessInvariant`) |
+| 600 ticks | Vault drop-point self-heal (W37, sweeping only player-viewable maps (W69)) | Early exit: this map is not viewable / no core / already on the core interaction cell / no free core cell; the sweep no longer requires the map to already have mirrors; only processes core interaction cells (only when no usable core cell exists does it clear one cell's storage zone), no radial / whole-map scan | `SDS_GameComponent_Grid.cs` (`SweepVaultAccessInvariants`), `SDS_Mirrors.cs` (`EnforceVaultAccessInvariant`), `SDS_Buildings.cs` (`ResolveVaultCell` / `TryClearStorageZoneAt` / `EnforceAccessInvariant`) |
 | 500 ticks | Source-exclusion markers / hauling transit table pruning | Clears immediately when full, ignoring the interval | `SDS_ProducedThingMarker.cs`, `SDS_Destinations.cs` |
 | 6000 ticks | W55 "category full" one-shot notice | `CapacityNoticeTicks = 6000` | `SDS_Destinations.cs` |
 | 60000 ticks | Source-exclusion marker lifetime / protected output lifetime | Expired cleanup | `SDS_ProducedThingMarker.cs`, `SDS_ReclaimRegistry.cs` |
@@ -120,10 +122,11 @@
 | Resource counter refresh | ≤ 30 ticks / map | O(defs × keys × groups × cells) + O(defs × preserved) | Per-def preserved temp amounts | Five-dimension versions + `% 204` + 30 ticks + 32 maps | `SDS_Exposure.cs` |
 | Bill ingredient check | Every frame of the bill UI / every check | O(entries + preserved) + sort (once per version) | Shared snapshot + preserved List | UI preserved-list version cache | `SDS_BillIngredientQuery.cs`, `SDS_UI.cs` |
 | Bill-ingredient candidates (W68 gate) | Per ingredient candidate item | O(1) (hit: per-Pawn per-tick cache; miss: falls to the 30-tick reachability cache) | None | Applies only to mirrors and valid Pawns | `SDS_MirrorReachGate.cs` |
-| Mirror sync | 30 ticks (when dirty) | Incremental O(changed keys × maps); full on load / endpoint changes | Changed-key List + single-key entries | Version + dirty + 30 ticks + full sync on overflow | `SDS_Mirrors.cs` |
+| Mirror sync | 30 ticks (when dirty) | Incremental O(changed keys × viewable maps); full on load / endpoint changes | Changed-key List + single-key entries | Version + dirty + 30 ticks + full sync on overflow | `SDS_Mirrors.cs` |
 | 250-tick reconciliation / priority sync | 250 ticks | O(SDS buildings) | Fact Lists | Precise enumeration by core / anchor Def | `SDS_GameComponent_Grid.cs`, `SDS_Buildings.cs` |
 | Vault drop-point ownership judgment | Every `IsFreeCell` (creation / self-heal, ≤600 ticks / map) | O(1) | None | Single-cell query via `HaulDestinationManager.SlotGroupAt` (one slot group per cell; overlap is an illegal state) | `SDS_Buildings.cs` (`IsFreeCell`) |
-| Vault drop-point self-heal (W37) | Every 600 ticks / map | O(enabled endpoints); an actual relocation is one-shot O(all mirror keys) | None | Returns immediately when no core / already on the core interaction cell / no mirrors / no free core cell; never enters radial / whole-map fallback | `SDS_GameComponent_Grid.cs` (`SweepVaultAccessInvariants`), `SDS_Buildings.cs` (`EnforceAccessInvariant` / `ResolveVaultCell`) |
+| Core interaction cell clearing (W37) | Per drop-cell resolution (creation / self-heal, ≤600 ticks / map), and only when the map has no usable core cell, triggered once | O(core endpoints) | None | Only on the cell with the smallest `thingIDNumber` and no obstacle other than a storage zone: `Zone.RemoveCell` + `CheckContiguous`; at most one cell cleared; never touches real things / buildings / terrain | `SDS_Buildings.cs` (`TryClearStorageZoneAt`) |
+| Vault drop-point self-heal (W37) | Every 600 ticks / player-viewable map (W69) | O(enabled endpoints); an actual relocation is one-shot O(all mirror keys) | None | Returns immediately when this map is not viewable / no core / already on the core interaction cell / no free core cell; when no vault exists, rebuilds via `TryPrepareMirrorCell` and schedules one full sync; never enters radial / whole-map fallback | `SDS_GameComponent_Grid.cs` (`SweepVaultAccessInvariants`), `SDS_Mirrors.cs` (`EnforceVaultAccessInvariant`), `SDS_Buildings.cs` (`EnforceAccessInvariant` / `ResolveVaultCell`) |
 | Window drawing | Every frame | O(visible rows) | Row objects (on rebuild) | Four-condition rebuild + virtual scrolling | `Window_SuperSpace.cs` |
 | Endpoint availability judgment | Every port query | O(structure facts) / O(1) | None | Chip signature cache; structure facts maintained as booleans | `SDS_StructureRegistry.cs`, `SDS_ImplantUtility.cs` |
 

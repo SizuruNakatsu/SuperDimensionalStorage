@@ -611,12 +611,6 @@ namespace SuperDimensionalStorage
             }
         }
 
-        private bool IsSelfWithdrawPoint()
-        {
-            Thing point = job != null ? job.GetTarget(WithdrawPointInd).Thing : null;
-            return point != null && ReferenceEquals(point, pawn);
-        }
-
         /// <summary>把 Job 队列还原成"真身 + 需要件数"的计划。</summary>
         private List<ThingCount> CurrentPlan()
         {
@@ -644,16 +638,8 @@ namespace SuperDimensionalStorage
             {
                 pawn.carryTracker.TryDropCarriedThing(pawn.Position, ThingPlaceMode.Near, out Thing _);
             }
-            Thing point = job.targetA.Thing;
-            if (!IsSelfWithdrawPoint() && !(point is Pawn))
-            {
-                if (!pawn.Reserve(job.targetA, job, 1, -1, null, errorOnFailed))
-                {
-                    SDS_Diag.Fail("取货/清单取物点不可预留", SDS_Diag.Ctx(pawn.Map, pawn, point, job));
-                    BackoffCurrentBill();
-                    return false;
-                }
-            }
+            // W43：取货端点不参与排他预留（与原版 JobDriver_HaulToTransporter 不预留运输舱本体同口径）；
+            // 保真货物的互斥只由账本预留承担（W11/W22）。
             // ★ 与原版 JobDriver_DoBill 同一口径：占住工作台本体 + 交互格。
             //   如果不占，WorkGiver_DoBill 下一 tick 仍看到这台工作台"未预留"，会重复派同一个取料 Job；
             //   第二个 Job 在首个 toil 预留保真库存时失败 → started 10 jobs in one tick 死循环。
@@ -688,7 +674,18 @@ namespace SuperDimensionalStorage
                 SDS_Rules.ReleaseJobReservation(job.loadID);
             });
             this.FailOnIncapable(PawnCapacityDefOf.Manipulation);
-            if (!IsSelfWithdrawPoint())
+            // W62 取出方向：取物点按当下判定折叠（自身即端点则原地取，否则改指常规端点）。
+            if (!SDS_SelfDepositFold.TryFoldTakePoint(pawn, job, WithdrawPointInd, out bool selfTakePoint))
+            {
+                // 折叠后的本人已不是端点、且本图没有别的可用端点：按不可完成结束。
+                yield return Toils_General.Do(delegate
+                {
+                    BackoffCurrentBill();
+                    EndJobWith(JobCondition.Incompletable);
+                });
+                yield break;
+            }
+            if (!selfTakePoint)
             {
                 if (job.targetA.Thing is Pawn)
                 {
@@ -718,7 +715,7 @@ namespace SuperDimensionalStorage
             });
 
             // 2. 走位（自身端口无需寻路）。
-            if (!IsSelfWithdrawPoint())
+            if (!selfTakePoint)
             {
                 Thing point = job.targetA.Thing;
                 PathEndMode mode = PathEndMode.Touch;

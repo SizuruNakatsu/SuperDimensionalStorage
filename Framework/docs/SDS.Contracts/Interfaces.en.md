@@ -121,6 +121,9 @@ public interface ISDS_Port
 {
     Thing Thing { get; } Pawn Pawn { get; } Map Map { get; } bool IsSelf { get; } bool Operational { get; }
     IntVec3 AccessCell { get; } PathEndMode AccessMode { get; }
+    // Semantics (W70): whether this actor can use this port right now = the access cell is not judged
+    // forbidden by vanilla for that actor (activity areas included) ∧ physically reachable.
+    // The signature and the "endpoint fact" role are unchanged; third parties should read the return value with these semantics.
     bool CanReach(Pawn actor); float RankDistanceSquared(IntVec3 reference);
 }
 

@@ -280,10 +280,12 @@ namespace SuperDimensionalStorage
         }
 
         /// <summary>
-        /// W37 / C2：每 600 tick 对每张图做一次金库落点自愈。
+        /// W37 / C2：每 600 tick 对每张「玩家可切视角的图」做一次金库落点自愈。
         /// 旋转核心交互格、在交互格上划存储区、端点增删都不推进任何版本号，
         /// 因此必须由本巡检提供「定时器」；早退条件与落点优先级在
         /// `Building_SDS_Vault.EnforceAccessInvariant`（唯一实现）。
+        /// 不可切视角的图不纳入巡检（W69）：玩家看不到，布局变更也不可能由玩家在该图产生；
+        /// 玩家位于口袋图时它同时是「当前图」，`IsPlayerViewable` 为真，照常自愈。
         /// </summary>
         private static void SweepVaultAccessInvariants()
         {
@@ -295,7 +297,11 @@ namespace SuperDimensionalStorage
             for (int i = 0; i < maps.Count; i++)
             {
                 Map map = maps[i];
-                if (map == null || map.Disposed)
+                if (map == null || map.Disposed || map.mapPawns == null)
+                {
+                    continue;
+                }
+                if (!SDS_Exposure.IsPlayerViewable(map))
                 {
                     continue;
                 }

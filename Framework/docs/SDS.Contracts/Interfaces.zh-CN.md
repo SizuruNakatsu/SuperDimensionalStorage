@@ -121,6 +121,8 @@ public interface ISDS_Port
 {
     Thing Thing { get; } Pawn Pawn { get; } Map Map { get; } bool IsSelf { get; } bool Operational { get; }
     IntVec3 AccessCell { get; } PathEndMode AccessMode { get; }
+    // 语义（W70）：该 actor 此刻能否使用本端口 = 访问格对该 actor 未被原版判为禁取（含活动区）∧ 物理可达。
+    // 签名与「端点事实」定位不变；第三方按此语义理解返回值。
     bool CanReach(Pawn actor); float RankDistanceSquared(IntVec3 reference);
 }
 

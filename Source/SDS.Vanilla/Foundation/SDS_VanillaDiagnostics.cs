@@ -110,7 +110,7 @@ namespace SuperDimensionalStorage
                 for (int i = 0; i < maps.Count; i++)
                 {
                     Map map = maps[i];
-                    if (map == null || map.Disposed)
+                    if (map == null || map.Disposed || !SDS_Exposure.IsPlayerViewable(map))
                     {
                         continue;
                     }
@@ -159,6 +159,10 @@ namespace SuperDimensionalStorage
             failures += jobMirrorFailures;
             lines.Add("[统计] W60 镜像 Job 目标：检查 " + jobMirrorChecks + " 项，失败 "
                 + jobMirrorFailures + " 项。");
+            // W70：镜像 / 金库的禁取由「是否存在可用端点」回答（实物重载 + 格级重载）；
+            // 命中 0 说明本档尚未触发转发（无镜像或无取用扫描），不记为失败。
+            lines.Add("[统计] W70 禁取转发：实物 " + Patch_SDS_ForbidMirrorByEndpoint.ForwardCount
+                + " / 格级 " + Patch_SDS_VaultCellForbidByEndpoint.ForwardCount + " 次。");
             lines.Add("[统计] Vanilla：检查 " + checkedCount + " 项，失败 " + failures + " 项。");
         }
 
@@ -233,7 +237,8 @@ namespace SuperDimensionalStorage
                 for (int i = 0; i < Find.Maps.Count; i++)
                 {
                     Map map = Find.Maps[i];
-                    if (map != null && (map.IsPlayerHome || HasPlayerSpawnedPawn(map)))
+                    // 判据用 W69 玩家可切视角（SDS_Exposure.IsPlayerViewable），与按图维护同口径。
+                    if (SDS_Exposure.IsPlayerViewable(map))
                     {
                         scanMaps.Add(map);
                     }
@@ -342,24 +347,6 @@ namespace SuperDimensionalStorage
                 + "，不可用 " + (colonistTotal - colonistOk));
             lines.Add("[载入] 机械体端点：总 " + mechTotal + "，可用 " + mechOk
                 + "，不可用 " + (mechTotal - mechOk));
-        }
-
-        private static bool HasPlayerSpawnedPawn(Map map)
-        {
-            if (map == null || map.mapPawns == null)
-            {
-                return false;
-            }
-            IReadOnlyList<Pawn> pawns = map.mapPawns.AllPawnsSpawned;
-            for (int i = 0; i < pawns.Count; i++)
-            {
-                Pawn pawn = pawns[i];
-                if (pawn != null && pawn.Spawned && pawn.Faction == Faction.OfPlayer)
-                {
-                    return true;
-                }
-            }
-            return false;
         }
     }
 }

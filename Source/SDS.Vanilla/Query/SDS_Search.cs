@@ -556,4 +556,93 @@ namespace SuperDimensionalStorage
             }
         }
     }
+
+    /// <summary>
+    /// W70：镜像 / 金库的「位置类禁取」按「该 Pawn 是否存在可用端点」回答，不按真身格回答。
+    /// 原版把「实物位置不在活动区 / 禁取格」实现为 `Thing.IsForbidden(pawn)`，镜像真身格固定为
+    /// 隐藏金库格（W37），因此不转发就会出现「锚点在活动区内、镜像仍被判禁取」。
+    /// 覆盖原版全部位置类取用门（账单 IHaulSource 循环与持有物、搬运来源、合并、进食等）；
+    /// 判据只在 `SDS_AccessPointResolver` 定义一次，这里只转发；非投影实物原样放行。
+    /// </summary>
+    [HarmonyPatch(typeof(ForbidUtility), nameof(ForbidUtility.IsForbidden),
+        new[] { typeof(Thing), typeof(Pawn) })]
+    [HarmonyPriority(Priority.Low)]
+    internal static class Patch_SDS_ForbidMirrorByEndpoint
+    {
+        /// <summary>本档累计转发次数（诊断用，E1 由 SDS_StaticState 清理）。</summary>
+        internal static int ForwardCount { get; private set; }
+
+        internal static void ResetDiagnostics()
+        {
+            ForwardCount = 0;
+        }
+
+        public static bool Prefix(Thing t, Pawn pawn, ref bool __result)
+        {
+            if (t == null || pawn == null)
+            {
+                return true;
+            }
+            try
+            {
+                if (!SDS_AccessPointResolver.TryForbidByEndpoint(t, pawn, out bool forbidden))
+                {
+                    return true;
+                }
+                ForwardCount++;
+                __result = forbidden;
+                return false;
+            }
+            catch (Exception e)
+            {
+                SDS_Diag.ErrorOnce("镜像禁取判定失败（已交回原版）", e);
+                return true;
+            }
+        }
+    }
+
+    /// <summary>
+    /// W70：镜像的「位置类禁取」还有第二个原版入口 —— `ToilFailConditions.FailOnForbidden` 直接拿
+    /// `Target.Cell` 调 `IntVec3.IsForbidden(actor)`，不经过实物重载。镜像的 `Target.Cell` 是金库格，
+    /// 于是「人已经走到访问点、格判还在真身格」会立刻 `Incompletable`，原版同 tick 重派同一 Job，
+    /// 10 次后爆 `started 10 jobs in one tick`（Ingest / HaulToContainer 两类红字的直接来源）。
+    /// 这里只转发唯一判据（`SDS_AccessPointResolver.TryForbidVaultCell`）：
+    /// 仅在「该 Pawn 当前 Job 的目标就是这一格上的镜像」时接管，真实物品与其它格一律交回原版。
+    /// </summary>
+    [HarmonyPatch(typeof(ForbidUtility), nameof(ForbidUtility.IsForbidden),
+        new[] { typeof(IntVec3), typeof(Pawn) })]
+    [HarmonyPriority(Priority.Low)]
+    internal static class Patch_SDS_VaultCellForbidByEndpoint
+    {
+        /// <summary>本档累计转发次数（诊断用，E1 由 SDS_StaticState 清理）。</summary>
+        internal static int ForwardCount { get; private set; }
+
+        internal static void ResetDiagnostics()
+        {
+            ForwardCount = 0;
+        }
+
+        public static bool Prefix(IntVec3 c, Pawn pawn, ref bool __result)
+        {
+            if (pawn == null)
+            {
+                return true;
+            }
+            try
+            {
+                if (!SDS_AccessPointResolver.TryForbidVaultCell(c, pawn, out bool forbidden))
+                {
+                    return true;
+                }
+                ForwardCount++;
+                __result = forbidden;
+                return false;
+            }
+            catch (Exception e)
+            {
+                SDS_Diag.ErrorOnce("金库格禁取判定失败（已交回原版）", e);
+                return true;
+            }
+        }
+    }
 }

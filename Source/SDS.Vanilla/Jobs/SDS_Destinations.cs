@@ -1523,11 +1523,11 @@ namespace SuperDimensionalStorage
             TakeCarriedIntoInventory();
 
             Thing endpoint = EndpointThing;
-            bool self = endpoint == null || endpoint == pawn;
             ISDS_Port port = null;
-            if (self)
+            if (SelfEndpoint)
             {
-                SDS_Host.Ports.TryGetSelfPort(pawn, out port);
+                // W62：自身端口解析只经唯一入口（含 Operational 复核），不直读 Provider。
+                SDS_SelfDepositFold.TryGetSelfPort(pawn, out port);
             }
             else
             {

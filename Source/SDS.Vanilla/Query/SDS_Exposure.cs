@@ -1,5 +1,6 @@
 using HarmonyLib;
 using RimWorld;
+using RimWorld.Planet;
 using System;
 using System.Collections.Generic;
 using System.Reflection;
@@ -148,12 +149,41 @@ namespace SuperDimensionalStorage
             return map;
         }
 
-        // ---------- 暴露口径 ----------
+        // ---------- 地图视角口径 / 暴露口径 ----------
 
-        /// <summary>该图是否把超维库存暴露给原版枚举：G + 本图存在可用端点（建筑或 B 端口）。</summary>
-        internal static bool MapExposesGrid(Map map)
+        /// <summary>
+        /// W69：玩家能否把视角切到这张图。
+        /// 判据不新造语义，与原版 `MapParent.GetGizmos` 的「显示地图」按钮同源：
+        /// 世界对象表里存在该图的 `MapParent` 且它可被选中；口袋图只进 `Find.World.pocketMaps`、
+        /// 不在世界对象表，因此只有作为「当前图」时才成立。
+        /// 除镜像删除 / 撤离外，按图维护 / 计数 / 诊断只处理返回 true 的图。
+        /// </summary>
+        // RULE:W69
+        internal static bool IsPlayerViewable(Map map)
         {
             if (map == null || map.Disposed)
+            {
+                return false;
+            }
+            if (Find.CurrentMap == map)
+            {
+                return true;
+            }
+            MapParent parent = map.Parent;
+            if (parent == null || parent.Destroyed || !parent.SelectableNow)
+            {
+                return false;
+            }
+            World world = Find.World;
+            return world != null && world.worldObjects != null && world.worldObjects.Contains(parent);
+        }
+
+        /// <summary>
+        /// 该图是否把超维库存暴露给原版枚举：玩家可切视角（W69） + G + 本图存在可用端点（建筑或 B 端口）。
+        /// </summary>
+        internal static bool MapExposesGrid(Map map)
+        {
+            if (map == null || map.Disposed || !IsPlayerViewable(map))
             {
                 return false;
             }

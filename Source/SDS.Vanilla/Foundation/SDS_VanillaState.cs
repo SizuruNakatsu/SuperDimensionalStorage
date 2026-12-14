@@ -943,6 +943,62 @@ namespace SuperDimensionalStorage
         internal delegate void SlotVisitor(LocalTargetInfo target, int slot, int subIndex);
 
         /// <summary>
+        /// 只读快查：该 Job 是否以镜像为目标（W54 失败收口用）。
+        /// 热路径（`IntVec3.IsForbidden` 每帧多次）不允许分配闭包，因此不复用 `ForEachSlot`；
+        /// 槽位集合以本类为唯一权威，新增槽位必须同时改 `ForEachSlot` 与下面两个快查。
+        /// </summary>
+        internal static bool AnyMirror(Job job)
+        {
+            return Scan(job, IntVec3.Invalid, false);
+        }
+
+        /// <summary>只读快查：该 Job 的任一槽位是否正指向「这一格上的镜像」（W70 格级投影用）。</summary>
+        internal static bool AnyMirrorAt(Job job, IntVec3 cell)
+        {
+            return Scan(job, cell, true);
+        }
+
+        private static bool Scan(Job job, IntVec3 cell, bool matchCell)
+        {
+            // 本图无镜像时的唯一网关：W70 的两个入口都不再各自判一次 Any。
+            if (job == null || !SDS_MirrorRegistry.Any)
+            {
+                return false;
+            }
+            return SlotMatches(job.targetA, cell, matchCell)
+                || SlotMatches(job.targetB, cell, matchCell)
+                || SlotMatches(job.targetC, cell, matchCell)
+                || QueueMatches(job.targetQueueA, cell, matchCell)
+                || QueueMatches(job.targetQueueB, cell, matchCell);
+        }
+
+        private static bool QueueMatches(List<LocalTargetInfo> queue, IntVec3 cell, bool matchCell)
+        {
+            if (queue == null)
+            {
+                return false;
+            }
+            for (int i = 0; i < queue.Count; i++)
+            {
+                if (SlotMatches(queue[i], cell, matchCell))
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        private static bool SlotMatches(LocalTargetInfo target, IntVec3 cell, bool matchCell)
+        {
+            Thing thing = target.Thing;
+            if (thing == null || !SDS_MirrorRegistry.IsMirror(thing))
+            {
+                return false;
+            }
+            return !matchCell || thing.PositionHeld == cell;
+        }
+
+        /// <summary>
         /// Job 槽位（A/B/C + targetQueueA/B）的唯一枚举实现。
         /// 队列倒序遍历：访问者可以原地删除当前条目而不跳项。
         /// </summary>

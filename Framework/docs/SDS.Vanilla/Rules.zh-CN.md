@@ -114,7 +114,7 @@
 - 9 个宿主实现类均为 `internal sealed`，带无参构造；`SDS_Host.Install` 可以早于 `SDS_GameComponent_Grid`，不得出现 NRE。
 - 宿主方法应尽量不向上抛异常；异常密集或会访问原版对象的实现使用 `try/catch` + `SDS_Diag.ErrorOnce` + 返回安全值。当前简单取值转发（`SDS_MedicalCareAdapter.Allows`、`SDS_VanillaServices.Allows/Priority/TryPlace/TryGiveToPawn`）未额外捕获，依赖被调方不抛；新增宿主方法必须显式处理异常。
 - 补丁安装失败：`SDS_Diag.Warn` + 继续；运行期补丁异常：`ErrorOnce` + 保留原版结果。
-- `SDS_Diag.Fail` 使用范围：金库 def 缺失 / 无空格 / 创建失败、投影取用或落地失败、取货点不可预留等数据一致性问题；正常拒绝（无库存、不可达、筛选拒绝）保持静默。
+- `SDS_Diag.Fail` 使用范围：金库 def 缺失 / 无空格 / 创建失败、投影取用或落地失败等数据一致性问题；正常拒绝（无库存、不可达、筛选拒绝、端点并发占用）保持静默。
 - 检查：`VanillaContractTests.HostImplementations_ConstructWithoutGameState`、`MirrorContractTests.*_NullInputs_AreSafe`、代码审查全部 `catch` 块。
 
 ## 八、医疗等级判据的唯一实现（S17）
@@ -161,11 +161,11 @@
 | W34 | 武器 / 衣物强制虚拟化只一次性迁移，不静默转换 | `SDS_Rules.ConvertPreservedGearToVirtual`（Bootstrap 直接调用）；Vanilla 的 `SDS_GameComponent_Grid` 壳不再承担模块面入口 |
 | W35 | `IsStudiable` 一律保真且先于默认虚拟判定 | 本模块只经 `SDS_Rules.TryGetStockKey` / 展示物键消费 |
 | W36 | 镜像不登记可研究缓存 | `Patch_SDS_MirrorNotStudiable` |
-| W37 | 金库落点规则：建库（初次进入存档 / 进入地图）= 核心交互格 → 带芯片殖民者所在地（锚点不参与落点）；自愈（每 600 tick / 图）**只搬向核心交互格**，本图无核心、核心格不可用、或金库已在某个核心交互格时保持不动，不跟随带芯片 Pawn（有锚点不算）。只接受空闲格，同档取 `thingIDNumber` 最小者，不做径向 / 全图兜底；销毁机制不变 | `SDS_Buildings.cs`（`ResolveVaultCell` / `EnforceAccessInvariant`）、`SDS_Mirrors.cs`、`SDS_GameComponent_Grid.cs` |
+| W37 | 金库落点规则：选格只有一条规则 —— 先取 `thingIDNumber` 最小的可用核心交互格；一个都不可用时，才对 `thingIDNumber` 最小、且只被储存区挡住的核心交互格执行一次清障（唯一实现 `TryClearStorageZoneAt`：只清 Zone 及其槽组，不清实物 / 建筑 / 地形，最多清一格），清后按同一判据重判，仍不可用则保持原格并按 `SDS_VaultCellBlockReason` 记原因（由 `ResolveVaultCell` 的 out 参数给出）；建库（初次进入存档 / 进入地图）= 核心交互格 → 带芯片殖民者所在地（锚点不参与落点）；自愈（每 600 tick / 图，只遍历**玩家可切视角**的图（W69）；不要求本图已有镜像）**只搬向核心交互格**，金库不存在时经 `TryPrepareMirrorCell` 补建并安排一次全量同步；本图无核心、核心格不可用、或金库已在某个核心交互格时保持不动，不跟随带芯片 Pawn（有锚点不算）。只接受空闲格，同档取 `thingIDNumber` 最小者，不做径向 / 全图兜底；销毁机制不变 | `SDS_Buildings.cs`（`ResolveVaultCell` / `TryClearStorageZoneAt` / `EnforceAccessInvariant`）、`SDS_Mirrors.cs`（`EnforceVaultAccessInvariant`）、`SDS_GameComponent_Grid.cs`（`SweepVaultAccessInvariants`） |
 | W38 | 装载行只从该行展示物所属的原版分组桶内取真身；未登记桶的 autoload 行按「展示物 + `TransferAsOne(PodsOrCaravanPacking)`」解析出它自己的那一个桶，不得按键聚合多桶；`HasJob` 与 `JobOn` 共用同一「可计划单位 > 0 且键可用量 > 0 且能决议取物点」判定，不可服务跳过该行，不得据此放行整台运输舱 | `SDS_TransportVirtual.cs`（`TrySelectLoadRow` / `ResolveRowBucket`）、`Patch_TransportLoad.cs`（`HasJobOnTransporter` / `JobOnTransporter`） |
 | W40 | 装舱记账按「真身 → 原版装载行」身份定位行：优先展示物登记桶包含该真身，其次封存品类键等于真身键；命中后真身放回该行 `things`，扣数 / 移除行 / 完成消息仍由原版执行；运输舱 / 传送门 / 穿梭机共用同一身份规则，不得依赖 `TransferAsOne` 同 def 回退定位 | `SDS_TransportVirtual.cs`（`NormalizeDepositedThing`）、`Patch_TransportLoad.cs`（`SubtractFromToLoadList` 前缀） |
 | W42 | 装载派活必须使用同一 tick 的判定快照：`HasJob` 生成并登记选择结果，`JobOn` 只消费该快照；不得在 `JobOn` 重新求值可变运行期状态（含 `FindThingToLoad`） | `SDS_TransportVirtual.cs`（`RememberSelection` / `TryTakeSelection`）、`Patch_TransportLoad.cs` |
-| W43 | 装载计划只在「本 tick 新建」或「仍是某个小人的当前 Job（含待执行队列）」时视为占用，否则选行时回收；`TryMakePreToilReservations` 失败必须显式释放；落点格守卫的 `JobOnThing` 探针期间不得登记计划（`IsProbing` 闸门） | `SDS_TransportVirtual.cs`（`BuildPendingBusy` / `MakeLoadJob`）、`JobDriver_SDS_CaravanJob.cs`（`TryMakePreToilReservations`）、`Patch_VanillaSeams.cs`（`SDS_CellOnlyWorkGiverPatches.IsProbing`） |
+| W43 | 装载计划只在「本 tick 新建」或「仍是某个小人的当前 Job（含待执行队列）」时视为占用，否则选行时回收；**取货端点（建筑 / 带芯片 Pawn / 自身端口）不参与排他预留**，装载腿与保真清单腿的 `TryMakePreToilReservations` 只做换活掉落与工作台 / 交互格预留（后者与原版 `DoBill` 同口径：工作台与交互格是产能资源，不是取货入口）；**货物互斥只由账本预留承担**（W11 / W22），禁止在端点物理对象上另立第二把锁；若将来在该阶段重新引入失败分支，必须同样本 tick 显式释放计划并接入失败退避；落点格守卫的 `JobOnThing` 探针期间不得登记计划（`IsProbing` 闸门） | `SDS_TransportVirtual.cs`（`BuildPendingBusy` / `MakeLoadJob`）、`JobDriver_SDS_CaravanJob.cs`（`TryMakePreToilReservations`）、`SDS_PreservedBill.cs`（`TryMakePreToilReservations`）、`Patch_VanillaSeams.cs`（`SDS_CellOnlyWorkGiverPatches.IsProbing`） |
 | W44 | 装载对话框刷新只清理展示物身份注册，不得清空其它容器的派活计划 / 同 tick 快照 / 保真桶绑定；全局清理只允许由 `SDS_StaticState.ResetAll` 触发 | `SDS_TransportVirtual.cs`（`ResetForDialog` / `Reset`） |
 | W45 | 保真桶身份按「桶内任一真身重叠即同桶」判定；对话框注入去重、装载中重开复用、跨容器展示物隔离共用这一判定，不得用桶首元素代表桶身份 | `SDS_Trade.cs`（`SDS_PreservedBuckets.SameBucket`）、`SDS_TransportVirtual.cs`（`ResolveBucketDisplay`）、`SDS_CaravanTransport.cs`（`TryScanRowIdentities`） |
 | W46 | 装载选件数量口径统一为「预留后可用量」（`SDS_Availability`：Total − Reserved，禁用归零）；选行门槛 / 单趟夹取 / 对话框注入 / 穿梭机 autoload 共用同一入口，不得另算物理存量；单趟夹取 = `min(欠量, 携带上限 MaxStackSpaceEver) ∩ 可用量（唯一实现 W56）`：携带部分唯一实现 `ClampCarry`（`ClampLoadTake` 与驱动器共用），可用量只经 `SDS_Availability`，不得内联同式 | `SDS_TransportVirtual.cs`（`ClampCarry` / `ClampLoadTake` / `LoadAvailable`）、`JobDriver_SDS_CaravanJob.cs` |
@@ -173,20 +173,22 @@
 | W48 | 装载行读档恢复对车运 / 运输舱 / 传送门同一口径：欠量取该行 `CountToTransfer − 未装实物`；展示物引用不跨存档，按身份 + 欠量重建，绑定同键且同一容器内未被其它行占用的分组桶，不得按键取第一个桶，也不得多行共享同一展示物；读档会丢弃纯超维行的容器必须按品类定位或按欠量重建行，不得按行号硬套（W39 已并入） | `SDS_TransportVirtual.cs`（`TryGetRestorableRowKey` / `TryGetRestoreDisplay` / `BuildRestoreBuckets`）、`SDS_VanillaState.cs`（`CollectTransportLoadRows` / `TryRestoreTransportLoadRows`）、`SDS_CaravanTransport.cs`（编成行身份） |
 | W49 | 在途物化标记只在交付期间有效，回充 / 落地 / 失败退路必须撤销 | `SDS_Implants.cs`（经 Core 统一撤销）、`SDS_Use.cs` |
 | W50 | 第三方自建清单只经唯一注入实现 | `SDS_CompatHosts.cs`、`SDS_TransportVirtual` |
-| W52 | 设置「允许优先级流出」开启且「最高优先级」关闭时，镜像进入原版搬运候选；只有存在严格更高优先级且允许进入的储存目的地、**且本图存在建筑端口与镜像所在格是本图某个可用端点的访问格**时才流出，账本只消耗 total − reserved，目标格 / 容器与镜像 Job 预留遵循原版；设置关闭、最高优先级开启、本图无建筑端口或金库落点不在访问格时不流出（仅有 Pawn 端点时取货点随人漂移）；流出前提 = 金库格当前是本图某可用端点的访问格（W37 不保证该式恒成立，不满足即不进候选），`IsFreeCell` 只把 edifice 建筑视为占格（管线等可站立非 edifice 建筑不占格） | `Patch_Mirrors.cs`、`SDS_Mirrors.cs` |
+| W52 | 设置「允许优先级流出」开启且「最高优先级」关闭时，镜像进入原版搬运候选；只有存在严格更高优先级且允许进入的储存目的地、**且本图存在建筑端口与镜像所在格是本图某个在位端点的访问格**时才流出，账本只消耗 total − reserved，目标格 / 容器与镜像 Job 预留遵循原版；设置关闭、最高优先级开启、本图无建筑端口或金库落点不在访问格时不流出（仅有 Pawn 端点时取货点随人漂移）；流出前提 = 金库格当前是本图某在位端点的访问格（W37 不保证该式恒成立，不满足即不进候选），`IsFreeCell` 只把 edifice 建筑视为占格（管线等可站立非 edifice 建筑不占格）；本行是图级前提（在位 = Operational 且访问格可作镜像落点），逐个 Pawn 的可用性按 W70 判 | `Patch_Mirrors.cs`、`SDS_Mirrors.cs` |
 | W53 | 镜像代表账本本身，不是可再入库的实物：`SDS_EndpointUtility.IsDepositable` 是「可存入实物」的唯一判据，端点接收（`IHaulDestination.Accepts`）、存入竞争与手动存入一律拒绝镜像；镜像的存储事实由每图仓库代理唯一提供（`CurrentHaulDestinationOf` 返回代理，`CurrentStoragePriorityOf` 取存档级优先级，`IsInAnyStorage` / `IsInValidStorage` 为真），W52 的「严格更高优先级才流出」据此成立 | `SDS_EndpointUtility.cs`、`SDS_Destinations.cs`、`SDS_MirrorBehavior.cs` |
-| W54 | 镜像真身位置（隐藏金库）永远不是取货点：镜像寻路、携带与存入执行器在任何情况下都不得按真身坐标走位；无可用端点时按原版「寻路失败」语义结束 Job（`JobCondition.ErroredPather`，由原版改派 `Wait 250` 冷却，不在同 tick 重派；fail-closed）；不在端口范围内的取货一律拒绝；镜像不得经 `ThingOwner` 进入小人所属 owner（背包 / 装备 / 衣物），第三方搬运（含 PUAH）的候选与派活一律排除镜像，卸货清单中的镜像引用按品类键映射回背包真身 | `SDS_JobTargets.cs`、`SDS_Mirrors.cs`、`SDS_Destinations.cs`、`SDS_Transmission.cs`、`SDS_ModCompat_PUAH.cs` |
+| W54 | 镜像真身位置（隐藏金库）永远不是取货点：镜像寻路、携带与存入执行器在任何情况下都不得按真身坐标走位，真身坐标同样不得参与原版活动区 / 禁取判定（端点可用性见 W70）；**以镜像为目标的 Job 不得以 `Incompletable` 结束**（会走同 tick 重派，统一改判 `ErroredPather` 由原版 `Wait 250` 冷却）；无可用端点时按原版「寻路失败」语义结束 Job（`JobCondition.ErroredPather`，由原版改派 `Wait 250` 冷却，不在同 tick 重派；fail-closed）；不在端口范围内的取货一律拒绝；镜像不得经 `ThingOwner` 进入小人所属 owner（背包 / 装备 / 衣物），第三方搬运（含 PUAH）的候选与派活一律排除镜像，卸货清单中的镜像引用按品类键映射回背包真身 | `SDS_JobTargets.cs`、`SDS_Mirrors.cs`、`SDS_Destinations.cs`、`SDS_Transmission.cs`、`SDS_ModCompat_PUAH.cs` |
 | W55 | 设置「最高优先级」开启时，超维空间在所有可存实物的搬运判定中视为最高优先级储存：`ListerHaulables.ShouldBeHaulable` 对「已 spawn、非镜像、未禁止、无在途产出标记、可存入且本图有可用端点」的实物返回 true；`SDS_DepositService` 的存入竞争同时忽略「已在最优储存」拒绝；`SDS_DestinationResolver.TryDecideCore` 的存入决议不再与原版目的地比较优先级，直接采用超维端点。功能性目的地与 owner 型容器内容物不在覆盖内；镜像仍按 W52/W53/W54 处理，设置关闭时零行为变化 | `Patch_Mirrors.cs`、`SDS_Destinations.cs` |
 | W57 | 所有玩家发起的手动存入入口（右键菜单、存入背包、第三方玩家 UI 的强制派活）必须共用同一手动决议 `SDS_DepositService.TryResolveManualDeposit`：手动 = forced，允许通过在途物化标记闸（`SDS_EndpointUtility.AcceptsForManual`）；自动搬运 / 回充 / 交付路径只允许 `AcceptsForAuto`，新增手动入口不得另写判定 | `SDS_Destinations.cs`、`SDS_EndpointUtility.cs` |
 | W58 | 数量缺失的唯一补齐点 = `Toils_Haul.ErrorCheckForCarry`：仅镜像 + `job.count ≤ 0` 时按该 Job 对镜像的 `Reservation.StackCount`（-1 = 整堆）恢复；无预留保持 1；只读、不写账、不预留；恢复后仍由原版夹取与 W56 收口 | `SDS_HaulCountIntent.cs` |
 | W59 | 消费点物化的唯一实现 = 直接消费型 driver 的 `Notify_Starting` 前置：Wear / Equip / UseItem 取 1 件；非工具使用者 Ingest 取 `max(1, job.count)`；落点 = 最近可达端点访问点；无端点 / 失败不接管，交回原版失败条件 | `SDS_MirrorConsumeSeams.cs` |
 | W60 | 镜像 Job 目标重映射与失效收口（保存 / 读档 / 运行期移除共用）：按「Job loadID + 槽位 + 品类键」落盘；镜像重建后换新镜像；同 key 无效镜像替换先建新镜像、按精确引用改指、再移除旧镜像（新建 / 落点 / 换新失败时回退关闭旧目标并移除）；仅处理仍指向旧镜像（读档清理后已 `Destroyed`）或已失效为 null 的槽，Job 已推进（槽已换成真身等存活物）时跳过、不覆盖、不结束；键失效时当前 Job 核心槽先结束 Job、队列槽只移除该条、排队 Job 出队后再丢弃目标（队列同步移除 countQueue）；任何情况下不写 `LocalTargetInfo.Invalid`；旧档无节点视为空 | `SDS_VanillaState.cs` |
 | W61 | 镜像预留不排他：`CanReserve` 对镜像一律放行（忽略 `maxPawns` / 其它预留），原版 `Reserve` 随之登记；`CanReserveStack` 返回镜像堆量；**G 关闭时两处一律拒绝 / 返回 0**（防 Job 死循环）；互斥由账本事务保证；非镜像路径零变化 | `SDS_MirrorReservations.cs` |
-| W62 | 任何「存入超维空间」的决议，若执行者是可用端口且可接收该实物，目的地必须折叠为执行者自身端口；物品到手后立刻经唯一存入入口入账；显式指定端口与取货 / 内部回充不适用 | `SDS_SelfDepositFold.cs`、`SDS_Destinations.cs` |
+| W62 | 任何超维空间的存入 / 取取决议，若执行者是可用端口且满足该方向的端点条件（存入 = 可接收该实物，取出 = 可供给该键），交付点 / 取物点必须折叠为执行者自身；存入到手即经唯一存入入口入账，取出不寻路、不判端点失效、不预留端点、直接物化；折叠按当下判定，执行者不是端点时一律按常规端点决议走位存取，折叠本身不改变端点排序与优先级比较；显式指定端点、非 Pawn 执行者与内部回充不适用 | `SDS_SelfDepositFold.cs`、`SDS_Destinations.cs`、`SDS_TransportVirtual.cs` |
 | W63 | cell-only Job 的最佳目的地是超维建筑端点且执行者自身端口不可用时，落点必须改写为该端点 `AccessCellOf`（基础站位口径，不可站时兜底建筑格，不保证可走），由唯一落格入口入账；落点不可达、无法解析或入账失败时按原版「无空余储存空间」退让或落地；最佳目的地基线 = `StoragePriority.Unstored`（与 cell-only WorkGiver 同口径） | `SDS_CellOnlyDestinationFold.cs`、`Patch_VanillaSeams.cs` |
 | W64 | 自建 `SDS_DepositToGrid` 的预留阶段只预留、不清洗：`targetQueueA` / `countQueue` / `targetA` 在派活时定型，`TryMakePreToilReservations` 不得删改队列；失效 / 被抢的目标由 `StartNextPickup` 跳过并记失败冷却；单目标预留失败不得让非排队 Job 启动失败（不得触发原版 `TryMakePreToilReservations returned false` 警告）；端点失效由首个 Toil 按不可完成结束 | `SDS_Destinations.cs`（`JobDriver_SDS_DepositToGrid`） |
 | W67 | 镜像只能经清单级阀门退出原版清单：①交易（本地商人 / 轨道 / 远程聚落与商队 / 赠送）在 `TradeDeal.Reset` 之后、展示物注入之前剥离；②通讯信标 / 轨道发射在 `TradeUtility.AllLaunchableThingsForTrade` 返回处剥离；③远征队编成在 `CaravanFormingUtility.AllReachableColonyItems` 返回处剥离；④运输舱 / 传送门装载复用 ③ 的同一清单（`TransporterUtility.AllSendableItems`），不另设挂点。四个场景共用 `SDS_MirrorValve` 的唯一判据与唯一剥离实现；判据只看 `SDS_MirrorRegistry.IsMirror` 登记身份（含自定义 `thingClass` 回退的实物类镜像），不得按 `ISDS_ProxyThing` 类型、`PlayerSellableNow` 谓词或代理实例字段判断；交易剥离后仅删除「确实移除过镜像且两侧皆空」的行 | `SDS_MirrorBehavior.cs`（`SDS_MirrorValve`）、`SDS_Trade.cs`（`Inject`） |
-| W68 | 镜像的账单取料候选必须与 W54 取货同口径：`WorkGiver_DoBill` 的两条取料入口（`TryFindBestBillIngredients` 覆盖的配方配料、`TryFindBestFixedIngredients` 覆盖的固定配料）在该 Pawn 无任何可达访问点（`SDS_AccessPointResolver.TryGetNearestReachable` 失败，含自身端口）时不得选中镜像；被拒绝时按原版缺料 / 不可达处理，不产生 Job、不写日志；非镜像、超维空间不可用（W61 已拒）与带芯片 Pawn（自身端口距离 0）行为不变；唯一实现 = `SDS_MirrorReachGate`，判据按 Pawn 每 tick 记忆化 | `SDS_MirrorReachGate.cs`（`SDS_MirrorReachGate`、`Patch_SDS_BillIngredientReachScope`、`Patch_SDS_MirrorIngredientReachGate`、`Patch_SDS_FixedIngredientReachGate`） |
+| W68 | 镜像的账单取料候选必须与 W54 取货同口径：`WorkGiver_DoBill` 的两条取料入口（`TryFindBestBillIngredients` 覆盖的配方配料、`TryFindBestFixedIngredients` 覆盖的固定配料）在该 Pawn 无任何可用访问点（W70：位置合法 ∧ 物理可达；`SDS_AccessPointResolver.TryGetNearestReachable` 失败，含自身端口）时不得选中镜像；被拒绝时按原版缺料 / 不可达处理，不产生 Job、不写日志；非镜像、超维空间不可用（W61 已拒）与带芯片 Pawn（自身端口距离 0）行为不变；唯一实现 = `SDS_MirrorReachGate`，判据按 Pawn 每 tick 记忆化 | `SDS_MirrorReachGate.cs`（`SDS_MirrorReachGate`、`Patch_SDS_BillIngredientReachScope`、`Patch_SDS_MirrorIngredientReachGate`、`Patch_SDS_FixedIngredientReachGate`） |
+| W69 | 玩家可切视角的图 = 世界地图上存在、可被玩家选中（`WorldObject.SelectableNow`）且仍持有地图的 `MapParent` 所对应的图，以及玩家当前正在查看的图；口袋图等无法从世界地图再次进入的图不属于。除镜像删除 / 撤离外，本 Mod 所有按图维护、按图计数、按图诊断的机制只处理玩家可切视角的图 | `SDS_Exposure.cs`（`IsPlayerViewable` / `MapExposesGrid`）、`SDS_GameComponent_Grid.cs`（`SweepVaultAccessInvariants`）、`SDS_VanillaDiagnostics.cs`（载入报数 / 逐图自检） |
+| W70 | 端点可用性 = 该端点访问格对该 Pawn 未被原版判为禁取（`IntVec3.IsForbidden(pawn)`，含活动区 / 小队距离）且从该 Pawn 物理可达（W54）；镜像 / 金库的一切原版位置类判定（`ForbidUtility.IsForbidden` 的实物重载与格级重载等）只按「该 Pawn 是否存在可用端点」回答，不得按真身格（隐藏金库）回答；格级重载只在该 Pawn 当前 Job 的目标就是该格上的镜像时接管，解析内部不重入投影；该接管只在原版本会因位置判禁取时生效（不在乎禁取的 Pawn / 玩家或宿主手动禁止标记 / 本人持有物一律交回原版，不得使端口比同点普通容器更受限）；存在可用端点即可用，全部不可用时按原版禁取 / 不可达 fail-closed；自身端口不参与位置合法性（W62），非镜像路径零变化；活动区改动最多 60 tick 生效（访问点缓存 TTL） | `SDS_AccessPoints.cs`（`IsUsable` / `IsCellLegal` / `CanUse` / `TryForbidByEndpoint`）、`SDS_EndpointHandle.cs`（`CanReach` 转发）、`SDS_Search.cs`（`Patch_SDS_ForbidMirrorByEndpoint`） |
 | E1 / E2 | 静态缓存注册制；开发期断言只记 Error | `SDS_Vanilla.RegisterAll`、`SDS_Diag` |
 
 > R1（读只读，含交易登记唯一写点）权威见 `SDS.Rules/Rules.zh-CN.md` §12.17；R2–R14 权威见 `SDS.Core/Rules.zh-CN.md` §12.26，本节不重复。
@@ -202,7 +204,7 @@
 | 选行 | W38 | 只从该行展示物所属的原版分组桶取真身 |
 | 装舱定位 | W40 | 按「真身 → 原版装载行」身份定位，不依赖同 def 回退 |
 | 派活快照 | W42 | HasJob 生成、JobOn 消费同一 tick 快照 |
-| 计划占用 | W43 | 本 tick / 当前 Job 才算占用；失败释放；探针期不登记 |
+| 计划占用 | W43 | 本 tick / 当前 Job 才算占用；端点不预留（互斥只在账本）；探针期不登记 |
 | 刷新范围 | W44 | 对话框刷新只清展示物身份，不清其它容器计划 |
 | 单趟数量 | W46 | 预留后可用量 + 携带上限夹取（夹取唯一实现 W56） |
 | 读档派活 | W47 | 按 loadID 预留键从唯一桶重建计划，fail-closed |
@@ -336,7 +338,7 @@
 ### 12.6 搜索口径（补充 §九）
 
 - 距离排序不判可达；走位 / 交付用「最近可达点」，两者不可互换。
-- 取货点 / 可达的唯一规则：自身端口可用且起点就是本人所在格时，自身端口即距离 0 的访问点（含可达）；否则取最近可用建筑访问点。`SDS_AccessPointResolver.TryGetNearestReachableAccess` 是唯一实现（S4），镜像走位、Job 物化、保真桥与可达性判定共用，不得各自另写。
+- 可达访问点的唯一规则：`SDS_AccessPointResolver.TryGetNearestReachableAccess` 是唯一实现（S4），镜像走位、Job 物化、保真桥与可达性判定共用，不得各自另写；起点就是本人所在格且自身端口可用时，自身端口即距离 0 的访问点（含可达）。取物点折叠（含「自身即端点则不走路」）见 W62，不在本节复述。
 - W54：镜像真身（隐藏金库）永远不是取货点。`Patch_SDS_MirrorTargetGoto` 解析不到端点时按目标不可达结束 Job，不得回落到真身坐标；`SDS_MirrorCarry` 对非芯片小人要求本人位于已解析访问点命中范围内，否则拒绝取货；存入执行器不得按真身坐标走位。镜像不得经 `ThingOwner` 进入小人所属 owner（背包 / 装备 / 衣物）——上手只能走 `SDS_MirrorCarry`；第三方搬运（含 PUAH）的候选 / 派活一律排除镜像，卸货清单里的镜像引用按品类键映射回背包真身，不得让第三方自己选目的地。
 - 平局口径：端点 vs 原版目的地取端点；端点之间按 `thingIDNumber` 稳定键（自身端口不再优先）。
 - 距离相等取镜像；超过 `maxDistance²` 放弃；比较键顺序按 S12。
@@ -382,7 +384,7 @@
 
 | 表示形态 | 枚举 | 搜索 | 计数 | 财富 | 可达 |
 |---|---|---|---|---|---|
-| 镜像 | 1 次/品类（金库格 / 区域 / 金库组），Map 级 0、由 `spawnedThings` 计 1 | 1 次候选，距离折算访问点 | 1，补丁校正后 = 账本量 | 规范图保留、非规范图扣本图镜像 | 任一访问点可达 |
+| 镜像 | 1 次/品类（金库格 / 区域 / 金库组），Map 级 0、由 `spawnedThings` 计 1 | 1 次候选，距离折算访问点 | 1，补丁校正后 = 账本量 | 规范图保留、非规范图扣本图镜像 | 任一可用访问点（位置合法 ∧ 可达，W70） |
 | 投影 | 直接子树 1，Map 级 0 | 0 | 0 | 0 | — |
 | 保真真身 | 0 | 0 | 仅 `CountAsResource` 另加 | 仅规范图补 1 次 | 0 |
 | 展示物 | 0 | 0 | 0（只读清单另补） | 0 | 0 |
@@ -392,12 +394,12 @@
 
 - `thingReq` 为 Undefined / Nothing / Everything 时不补候选。
 - 不支持的 `thingClass` 回退原版类镜像；强转子类可能失配。
-- 取货 / 访问点：带芯片小人 / 机械体自身端口距离 0，优先于建筑端点；可达性判定同口径（起点为本人所在格时，自身端口即距离 0 的访问点）。存入排序不再沿用该特例（见 §12.6 平局口径）。
-- 镜像真身坐标（隐藏金库）只用于计数 / 暴露，永远不用于寻路与取货；没有可用端点就按目标不可达结束（W54）。
+- 取货 / 访问点：带芯片小人 / 机械体自身端口按真实距离参与（本人所在格时为 0），排序不做自身优先；折叠与「自身即端点则不走路」见 W62。
+- 镜像真身坐标（隐藏金库）只用于计数 / 暴露，永远不用于寻路与取货，也不用于活动区 / 禁取判定（W70：可用性按端点访问格判；原版 `FailOnForbidden` 直接拿 `Target.Cell` 问禁取的格级入口同样按此回答，且只在该 Job 的目标就是该格上的镜像时接管）；没有可用端点就按目标不可达结束（W54），以镜像为目标的 Job 也不得以 `Incompletable` 结束（统一 `ErroredPather`，W54）。
 - 保真品类不进 `GenClosest`，由专用桥接管。
 - `RegionwiseBFSWorker` 未单独打补丁（镜像候选仍经 `ThingFromRegionListerReachable` 门控），第三方直调只见金库区域。
 - 原子加油走区域 BFS，没有访问点兜底（不接管）。
-- DoBill 原料按金库格算距离 / 半径；失败后由虚拟 / 保真兜底，并以 `HasReachableEndpointWithin` 遵守半径。
+- DoBill 原料按金库格算距离 / 半径；失败后由虚拟 / 保真兜底，并以 `HasReachableEndpointWithin` 遵守半径。半径与迷雾仍按真身格（未折算访问点），属于本节的已知边界；「能不能用」不由它们判定（位置合法性见 W70）。
 - 顺路合并可能选中镜像，于是改为去端点取货。
 - `ThingGrid` / `GenRadial` 不折算访问点距离。
 - Postfix 型适配器按 Global 语义与原版 best 二选一；只有 Prefix 型能强制执行区域优先（S9）。
@@ -412,7 +414,7 @@
 | 工作类型 | 接入 | 判据或原因 |
 |---|---|---|
 | 建造材料 | 接 | 不走 `IsInValidStorage` |
-| 维修 | 接 | `IsForbidden` + `CanReserve` |
+| 维修 | 接 | `IsForbidden`（W70：镜像 / 金库按可用端点判）+ `CanReserve` |
 | 装填发酵桶 | 接 | — |
 | 生化舱 | 接 | `CanAcceptNutrition` |
 | 生长舱 | 接 | 阈值 2.5 / 0 分两段 |

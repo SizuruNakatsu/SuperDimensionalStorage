@@ -24,17 +24,6 @@ namespace SuperDimensionalStorage
         internal const TargetIndex WithdrawPointInd = TargetIndex.A;
         internal const TargetIndex WorkTargetInd = TargetIndex.B;
 
-        /// <summary>取物点是不是「小人自身端口」（植入体芯片）：自身端口无需寻路 / 预留 / 消失判定。</summary>
-        private bool IsSelfWithdrawPoint()
-        {
-            if (job == null || pawn == null)
-            {
-                return false;
-            }
-            Thing point = job.GetTarget(WithdrawPointInd).Thing;
-            return point != null && ReferenceEquals(point, pawn);
-        }
-
         public override bool TryMakePreToilReservations(bool errorOnFailed)
         {
             // 手上若还拿着别的东西，先放下（与原版换活时的表现一致）。
@@ -42,19 +31,9 @@ namespace SuperDimensionalStorage
             {
                 pawn.carryTracker.TryDropCarriedThing(pawn.Position, ThingPlaceMode.Near, out Thing _);
             }
-            // 自身端口（植入体）不需要预留自己；人端口（另一个带芯片的小人 / 机械体）也不做常规预留。
-            Thing pointThing = job.targetA.Thing;
-            if (!IsSelfWithdrawPoint() && !(pointThing is Pawn))
-            {
-                if (!pawn.Reserve(job.targetA, job, 1, -1, null, errorOnFailed))
-                {
-                    SDS_Diag.Fail("取货/取物点不可预留", SDS_Diag.Ctx(pawn.Map, pawn, pointThing, job));
-                    // MakeNewToils（含 AddFinishAction）还没被调用，必须在这里显式释放计划。
-                    SDS_TransportVirtual.ForgetPendingLoadPlan(job.loadID);
-                    return false;
-                }
-            }
-            // 运输舱 / 传送门装载：不预留容器本体，与原版 JobDriver_HaulToTransporter 完全一致。
+            // W43：取货端点（建筑 / 带芯片 Pawn / 自身端口）不参与排他预留——
+            // 与原版 JobDriver_HaulToTransporter 不预留运输舱本体同一口径；货物互斥只由账本预留承担（W11/W22）。
+            // 这里不得返回 false：原版对非排队 Job 返回 false 会打红字并整单作废，而派活侧无法预检并发占用。
             return true;
         }
 
@@ -87,7 +66,14 @@ namespace SuperDimensionalStorage
             });
 
             this.FailOnIncapable(PawnCapacityDefOf.Manipulation);
-            if (!IsSelfWithdrawPoint())
+            // W62 取出方向：取物点按当下判定折叠（自身即端点则原地取，否则改指常规端点）。
+            if (!SDS_SelfDepositFold.TryFoldTakePoint(pawn, job, WithdrawPointInd, out bool selfTakePoint))
+            {
+                // 折叠后的本人已不是端点、且本图没有别的可用端点：按不可完成结束。
+                yield return Toils_General.Do(delegate { EndJobWith(JobCondition.Incompletable); });
+                yield break;
+            }
+            if (!selfTakePoint)
             {
                 if (job.targetA.Thing is Pawn)
                 {
@@ -151,7 +137,7 @@ namespace SuperDimensionalStorage
             });
 
             // 2. 走位（自身端口就在小人身上，不需要寻路）。
-            if (!IsSelfWithdrawPoint())
+            if (!selfTakePoint)
             {
                 bool pawnPoint = job.targetA.Thing is Pawn;
                 PathEndMode endMode = pawnPoint ? PathEndMode.Touch : PathEndMode.InteractionCell;

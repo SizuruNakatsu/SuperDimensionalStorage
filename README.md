@@ -10,7 +10,7 @@
 > Lightweight digital-storage mod for RimWorld 1.7.
 > All Hyperdimensional Space Cores, Hyperdimensional Space Anchors, colonists carrying a Hyperdimensional Space Chip (and their mechanoids) **share one single ultra-large-capacity Hyperdimensional Space** — virtual stock is fully visible, readable, findable, takeable and storable for vanilla systems, with no manual materialization.
 
-- **Version**: v3.3.4 (2026-12) · full history: [Changelog (English)](Framework/docs/CHANGELOG.en.md) / [更新日志 (中文)](Framework/docs/CHANGELOG.zh-CN.md)
+- **Version**: v3.3.5 (2026-12) · full history: [Changelog (English)](Framework/docs/CHANGELOG.en.md) / [更新日志 (中文)](Framework/docs/CHANGELOG.zh-CN.md)
 - **Game**: RimWorld 1.7 (.NET 10 runtime)
 - **Dependency**: [Harmony](https://steamcommunity.com/sharedfiles/filedetails/?id=2009463077)
 - **Author**: 中津静流 (Sizuru) · Art: PSIONIC海豹
@@ -182,7 +182,7 @@ Detailed evidence via email is the only official fast-feedback channel. The `[�
 > RimWorld 1.7 轻量化数字化存储 MOD。
 > 所有超维空间核心、超维空间锚点、携带超维空间芯片的殖民者（及其机械体）**共享同一个超大容量超维空间**——虚拟物资对原版机制完全可见、可读、可取、可存，无需手动实物化。
 
-- **当前版本**：v3.3.4（2026-12），完整版本历史见 [更新日志 (中文)](Framework/docs/CHANGELOG.zh-CN.md) / [Changelog (English)](Framework/docs/CHANGELOG.en.md)
+- **当前版本**：v3.3.5（2026-12），完整版本历史见 [更新日志 (中文)](Framework/docs/CHANGELOG.zh-CN.md) / [Changelog (English)](Framework/docs/CHANGELOG.en.md)
 - **游戏版本**：RimWorld 1.7（.NET 10 运行时）
 - **前置依赖**：[Harmony](https://steamcommunity.com/sharedfiles/filedetails/?id=2009463077)
 - **作者**：中津静流（Sizuru）　美术：PSIONIC海豹

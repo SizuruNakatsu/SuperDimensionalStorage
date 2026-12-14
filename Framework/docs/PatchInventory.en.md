@@ -89,8 +89,11 @@
 | `Patch_SDS_ClosestGlobalReachable` | `GenClosest.ClosestThing_Global_Reachable` | Seeing/Search | Projection | SDS.Vanilla/Interfaces §4.6 | R2, S4 | Same as above + reachability delegated to the `CanReach` patch |
 | `Patch_SDS_ClosestReachable` | `GenClosest.ClosestThingReachable` | Seeing/Search | Projection | SDS.Vanilla/Interfaces §4.6 | S9, S12 | Appends mirror candidates at the exit; the Postfix cannot distinguish Region / Global, so it picks between Global semantics and the vanilla best |
 | `Patch_SDS_ClosestRegionwisePrioritized` | `GenClosest.ClosestThing_Regionwise_ReachablePrioritized` | Seeing/Search | Projection | SDS.Vanilla/Interfaces §4.6 | S12 | Appends mirror candidates when a priority is given |
-| `Patch_SDS_ReachabilityMirror` | `Reachability.CanReach(IntVec3,LocalTargetInfo,PathEndMode,TraverseParms)` | Seeing/Search | Projection | SDS.Vanilla/Interfaces §4.6 | S10 | A mirror is reachable iff any access point is reachable |
-| `Patch_SDS_RegionReachabilityMirror` | `ReachabilityWithinRegion.ThingFromRegionListerReachable` | Seeing/Search | Projection | SDS.Vanilla/Interfaces §4.6 | S10 | Region-search candidates accept mirrors: a mirror likewise requires reachability from any access point (including S18), matching the W54 take-judgment scope |
+| `Patch_SDS_ReachabilityMirror` | `Reachability.CanReach(IntVec3,LocalTargetInfo,PathEndMode,TraverseParms)` | Seeing/Search | Projection | SDS.Vanilla/Interfaces §4.6 | S10 | A mirror is reachable iff any usable access point (cell legal ∧ reachable, W70) exists |
+| `Patch_SDS_RegionReachabilityMirror` | `ReachabilityWithinRegion.ThingFromRegionListerReachable` | Seeing/Search | Projection | SDS.Vanilla/Interfaces §4.6 | S10 | Region-search candidates accept mirrors: a mirror likewise requires any usable access point (cell legal ∧ reachable, W70), matching the W54 take-judgment scope |
+| `Patch_SDS_ForbidMirrorByEndpoint` | `ForbidUtility.IsForbidden(Thing,Pawn)` | Seeing/Search | Projection | SDS.Vanilla/Interfaces §4.6 | W70 | Mirror / vault "position-class forbiddance" is answered by "whether that Pawn has a usable endpoint", not by the true-body cell; covers bill `IHaulSource` loops and held things, hauling sources, merging, and ingestion; non-projection real things / pawns that don't care about forbiddance / manual forbid / self-held items are handed back to vanilla |
+| `Patch_SDS_VaultCellForbidByEndpoint` | `ForbidUtility.IsForbidden(IntVec3,Pawn)` | Seeing/Search | Projection | SDS.Vanilla/Interfaces §4.6 | W70 | Cell-level overload: vanilla `FailOnForbidden` asks forbiddance directly with `Target.Cell`, and the mirror's cell is the vault cell → forwards to the same criterion only when the target of that Pawn's current job is the mirror on this cell; real items / other cells / inside resolution are all handed back to vanilla |
+| `Patch_SDS_MirrorJobIncompleteFailClosed` | `JobDriver.EndJobWith(JobCondition)` | Consumption | Rule | SDS.Vanilla/Rules §10 | W54 | A job targeting a mirror must not end with `Incompletable` (it would re-dispatch in the same tick → 10 red errors per tick); uniformly re-judged as `ErroredPather` (vanilla Wait 250 cooldown); non-mirror / non-`Incompletable` / non-current-job are handed back to vanilla |
 | `Patch_SDS_StealValueIgnoresHiddenGrid` | `StealAIUtility.GetValue` | Seeing/Search | Projection | SDS.Vanilla/Rules §10 | S15 | The steal value of mirrors / vaults reads as 0 (companion: `HaulableEverOrMinifiable` adds no mirror candidates), so raid AI does not treat projections as stealable goods |
 | `Patch_SDS_MirrorTargetGoto` | `Toils_Goto.GotoThing` | Consumption | Projection | SDS.Vanilla/Interfaces §4.6 | S10 | When pathing to a mirror, the destination is switched to the access point |
 | `Patch_SDS_JobMirrorTargets` | `Pawn_JobTracker.StartJob` | Consumption | Projection | SDS.Vanilla/Rules §10 | W30 | By default Hand does not materialize; only escape-hatch Jobs explicitly registered as `SpawnedTarget` (bottle feeding) materialize during job assignment; the Postfix releases this Job's reservations on mirrors |
@@ -410,9 +413,9 @@
 |---|---|
 | `Patch_Mirrors.cs` | 14 |
 | `SDS_AccessPoints.cs` | 0 |
-| `SDS_Search.cs` | 6 |
+| `SDS_Search.cs` | 9 |
 | `SDS_ReturnAndReclaim.cs` | 0 |
-| `SDS_JobTargets.cs` | 4 |
+| `SDS_JobTargets.cs` | 5 |
 | `SDS_MirrorBehavior.cs` | 6 |
 | `SDS_StartCarryDepositFold.cs` | 1 |
 | `SDS_PreservedBill.cs` | 3 |
@@ -432,14 +435,14 @@
 | `SDS_HaulCountIntent.cs` | 1 |
 | `SDS_MirrorConsumeSeams.cs` | 4 |
 | `SDS_MirrorReservations.cs` | 2 |
-| **Total (attribute patches)** | **116** |
+| **Total (attribute patches)** | **119** |
 | Registry entries (19 guards + 10 projection owners, see §11) | 29 |
-| **Total (patch points)** | **145** |
+| **Total (patch points)** | **148** |
 | Dynamic patches (Pick Up And Haul / Combat Extended / UF Light Industries Furniture / Manipulator Beam Emitter / Milira Expanded - Future Technology / CeleTech Shuttle Extension / ProjectE — all in `SDS_ModCompat*.cs`: files split by responsibility within one directory, one per third party) | 7 groups (multi-target) |
 
 > The public API (`SDS_API`) is a code facade, not a Harmony patch, and is not counted in the table above; its contract is in [PublicAPI.en.md](PublicAPI.en.md). Phases 1–4 (the See/Read/Find/Store/Take facades + adapter migration) and the phase-5 thin adapters for Manipulator Beam Emitter / CeleTech Shuttle Extension are implemented; phase 6 has not started.
 
-> Source measurements are authoritative: attribute classes **116** + registry entries **29** = patch points **145** (reconciled by the checker on 2026-12-10; the attribute count covers both `[HarmonyPatch(...)]` and `[HarmonyPatch]`+`TargetMethod()` forms).
+> Source measurements are authoritative: attribute classes **119** + registry entries **29** = patch points **148** (reconciled by the checker on 2026-12-12; the attribute count covers both `[HarmonyPatch(...)]` and `[HarmonyPatch]`+`TargetMethod()` forms).
 > Source measurement: TargetMethod text keys deduplicated to **140** (see the §11 acceptance criteria; the difference comes from multiple classes hooking the same method).
 > `Patch_SDS_JobGiverHaul` **is still present**: it handles supplementary dispatch when vanilla `JobGiver_Haul` returns null — a different division of labor from `HaulToStorageJob`.
 > `Patch_SDS_JobReportHaulToContainer` is the 5th UI-side patch (`HaulToContainer.GetReport` override that does not call the base class).

@@ -126,7 +126,36 @@ namespace SuperDimensionalStorage
                     declared++;
                 }
             }
-            Assert.Equal(116, declared);
+            Assert.Equal(119, declared);
+        }
+
+        [Fact]
+        public void W70_ForbidMirrorByEndpointClass_IsPresent()
+        {
+            // W70：镜像 / 金库的禁取按「是否存在可用端点」回答（实物重载 + 格级重载）。
+            Assembly assembly = typeof(SDS_VanillaServices).Assembly;
+            string[] expected =
+            {
+                "Patch_SDS_ForbidMirrorByEndpoint",
+                "Patch_SDS_VaultCellForbidByEndpoint"
+            };
+            foreach (string name in expected)
+            {
+                Type type = assembly.GetType("SuperDimensionalStorage." + name, false);
+                Assert.NotNull(type);
+                Assert.True(type.GetCustomAttributes(typeof(HarmonyPatch), false).Length > 0, name);
+            }
+        }
+
+        [Fact]
+        public void W54_MirrorJobIncompleteFailClosedClass_IsPresent()
+        {
+            // W54：以镜像为目标的 Job 不得以 Incompletable 结束（同 tick 重派 → 红字）。
+            Assembly assembly = typeof(SDS_VanillaServices).Assembly;
+            Type type = assembly.GetType(
+                "SuperDimensionalStorage.Patch_SDS_MirrorJobIncompleteFailClosed", false);
+            Assert.NotNull(type);
+            Assert.True(type.GetCustomAttributes(typeof(HarmonyPatch), false).Length > 0);
         }
 
         [Fact]
@@ -253,6 +282,14 @@ namespace SuperDimensionalStorage
         {
             Assert.False(SDS_SelfDepositFold.TryResolve(null, null, false, out ISDS_Port port));
             Assert.Null(port);
+            // 取出方向：执行者不是端点时原样沿用已定的非自身端点；连端点都没有才算折叠失败。
+            Thing kept = CoreTestKit.Make(CoreTestKit.Def("W62TakePoint"));
+            Thing stored = kept;
+            Assert.True(SDS_SelfDepositFold.TryResolveTakePoint(null, ref stored));
+            Assert.Same(kept, stored);
+            Thing none = null;
+            Assert.False(SDS_SelfDepositFold.TryResolveTakePoint(null, ref none));
+            Assert.Null(none);
         }
 
         [Fact]
